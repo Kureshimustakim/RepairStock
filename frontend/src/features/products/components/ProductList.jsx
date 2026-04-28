@@ -1,0 +1,140 @@
+import { Card } from '../../../components/ui/card';
+import { Button } from '../../../components/ui/button';
+import {
+    Edit,
+    Trash,
+    AlertTriangle,
+    CheckCircle2,
+    XCircle,
+    ImageIcon
+} from 'lucide-react';
+import { cn } from '../../../lib/utils';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { axiosInstance } from '../../../App';
+import { toast } from 'sonner';
+
+export default function ProductList({ products, viewMode, onEdit, loading }) {
+    const queryClient = useQueryClient();
+
+    const deleteMutation = useMutation({
+        mutationFn: async (id) => {
+            await axiosInstance.delete(`/products/${id}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['products'] });
+            toast.success('Product deleted');
+        },
+        onError: () => {
+            toast.error('Failed to delete product - it may be linked to sales/orders');
+        }
+    });
+
+    const handleDelete = (id) => {
+        if (window.confirm('Are you sure you want to delete this product?')) {
+            deleteMutation.mutate(id);
+        }
+    };
+
+    const getStockStatus = (product) => {
+        if (product.current_stock === 0) return { color: 'text-red-500', icon: XCircle, label: 'Out of Stock' };
+        if (product.current_stock <= product.min_stock_level) return { color: 'text-orange-500', icon: AlertTriangle, label: 'Low Stock' };
+        return { color: 'text-green-500', icon: CheckCircle2, label: 'In Stock' };
+    };
+
+    const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(val);
+
+    if (loading) {
+        return <div className="text-center py-10">Loading products...</div>;
+    }
+
+    if (!products?.length) {
+        return (
+            <div className="text-center py-10">
+                <p className="text-muted-foreground">No products found.</p>
+            </div>
+        )
+    }
+
+    return (
+        <div className={cn(
+            "grid gap-6 animate-in fade-in-50",
+            viewMode === 'grid' ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid-cols-1"
+        )}>
+            {products.map((product) => {
+                const { color, icon: StatusIcon, label } = getStockStatus(product);
+                return (
+                    <Card key={product.id} className={cn("overflow-hidden group hover:shadow-lg transition-all", viewMode === 'list' && "flex flex-row items-center p-4 gap-6")}>
+                        {/* Image Section */}
+                        <div className={cn(
+                            "relative overflow-hidden bg-muted",
+                            viewMode === 'grid' ? "aspect-square" : "w-24 h-24 rounded-lg shrink-0"
+                        )}>
+                            {product.image_url ? (
+                                <img
+                                    src={process.env.REACT_APP_BACKEND_URL + product.image_url}
+                                    alt={product.name}
+                                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center">
+                                    <ImageIcon className="w-8 h-8 text-muted-foreground/30" />
+                                </div>
+                            )}
+                            {viewMode === 'grid' && (
+                                <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => onEdit(product)}>
+                                        <Edit className="w-4 h-4" />
+                                    </Button>
+                                    <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => handleDelete(product.id)}>
+                                        <Trash className="w-4 h-4" />
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Content Section */}
+                        <div className={cn("flex-1", viewMode === 'grid' ? "p-4" : "")}>
+                            <div className="flex justify-between items-start mb-2">
+                                <div>
+                                    <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">{product.category}</p>
+                                    <h3 className="font-bold truncate" title={product.name}>{product.name}</h3>
+                                </div>
+                                {viewMode === 'list' && (
+                                    <div className="flex items-center gap-4 text-right">
+                                        <div>
+                                            <p className="font-bold">{formatCurrency(product.retail_price)}</p>
+                                            <p className="text-xs text-muted-foreground">Cost: {formatCurrency(product.cost_price)}</p>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex items-center gap-2 text-sm mb-3">
+                                <StatusIcon className={cn("w-4 h-4", color)} />
+                                <span className={cn("font-medium", color)}>{label} ({product.current_stock})</span>
+                            </div>
+
+                            {viewMode === 'grid' && (
+                                <div className="flex items-center justify-between mt-4 pt-4 border-t">
+                                    <span className="font-bold text-lg">{formatCurrency(product.retail_price)}</span>
+                                    <span className="text-xs text-muted-foreground">SKU: {product.sku}</span>
+                                </div>
+                            )}
+
+                            {viewMode === 'list' && (
+                                <div className="flex gap-2 ml-auto">
+                                    <Button size="sm" variant="outline" onClick={() => onEdit(product)}>
+                                        <Edit className="w-4 h-4 mr-2" /> Edit
+                                    </Button>
+                                    <Button size="sm" variant="destructive" onClick={() => handleDelete(product.id)}>
+                                        <Trash className="w-4 h-4 mr-2" /> Delete
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                    </Card>
+                );
+            })}
+        </div>
+    );
+}

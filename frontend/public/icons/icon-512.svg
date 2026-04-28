@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 192 192">
+  <!-- Background -->
+  <rect width="192" height="192" rx="38" fill="#1e293b"/>
+
+  <!-- Phone body -->
+  <rect x="42" y="16" width="84" height="138" rx="14" fill="#f1f5f9"/>
+
+  <!-- Side volume buttons -->
+  <rect x="38" y="52" width="4" height="16" rx="2" fill="#94a3b8"/>
+  <rect x="38" y="74" width="4" height="16" rx="2" fill="#94a3b8"/>
+
+  <!-- Power button -->
+  <rect x="126" y="60" width="4" height="24" rx="2" fill="#94a3b8"/>
+
+  <!-- Screen -->
+  <rect x="50" y="30" width="68" height="104" rx="6" fill="#0f172a"/>
+
+  <!-- Speaker notch -->
+  <rect x="68" y="21" width="30" height="4" rx="2" fill="#94a3b8"/>
+
+  <!-- Front camera -->
+  <circle cx="109" cy="23" r="3.5" fill="#64748b"/>
+
+  <!-- Home indicator bar -->
+  <rect x="68" y="144" width="32" height="4" rx="2" fill="#94a3b8"/>
+
+  <!-- Badge separator ring (dark outline) -->
+  <circle cx="140" cy="146" r="34" fill="#1e293b"/>
+
+  <!-- Amber badge -->
+  <circle cx="140" cy="146" r="30" fill="#f59e0b"/>
+
+  <!-- Wrench icon (white) centered in badge -->
+  <g transform="translate(122, 128) scale(1.5)">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+          fill="white" stroke="white" stroke-width="0.3" stroke-linejoin="round"/>
+  </g>
+</svg>

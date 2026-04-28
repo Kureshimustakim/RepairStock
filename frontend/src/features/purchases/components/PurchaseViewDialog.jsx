@@ -1,0 +1,84 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
+import { Badge } from '../../../components/ui/badge';
+import { Separator } from '../../../components/ui/separator';
+import { Truck } from 'lucide-react';
+
+const fmt = (val) =>
+    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
+
+export default function PurchaseViewDialog({ open, onOpenChange, purchase }) {
+    if (!purchase) return null;
+
+    const methodLabel = {
+        cash: 'Cash', bank_transfer: 'Bank Transfer', credit: 'Credit',
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-[500px]">
+                <DialogHeader>
+                    <DialogTitle>Purchase Details</DialogTitle>
+                </DialogHeader>
+
+                {/* Header */}
+                <div className="flex justify-between text-sm text-muted-foreground mb-1">
+                    <span>{new Date(purchase.created_at).toLocaleString()}</span>
+                    <Badge className={purchase.due_amount > 0 ? 'bg-red-500' : 'bg-green-500'}>
+                        {purchase.due_amount > 0 ? 'Partial / Due' : 'Fully Paid'}
+                    </Badge>
+                </div>
+
+                {/* Supplier */}
+                <div className="rounded-md border p-3 bg-muted/30 space-y-1 text-sm">
+                    <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground flex items-center gap-1">
+                            <Truck className="w-3 h-3" /> Supplier
+                        </span>
+                        <span className="font-semibold">{purchase.supplier_name}</span>
+                    </div>
+                    <div className="flex justify-between">
+                        <span className="text-muted-foreground">Payment Method</span>
+                        <span className="capitalize">{methodLabel[purchase.payment_method] ?? purchase.payment_method}</span>
+                    </div>
+                </div>
+
+                {/* Items */}
+                <div className="space-y-1">
+                    <p className="text-xs font-semibold uppercase text-muted-foreground">Items</p>
+                    {purchase.items?.map((item, i) => (
+                        <div key={i} className="flex justify-between text-sm py-1.5 border-b last:border-0">
+                            <div>
+                                <span className="font-medium">{item.product_name}</span>
+                                <span className="text-muted-foreground ml-2 text-xs">× {item.quantity} @ {fmt(item.price)}</span>
+                            </div>
+                            <span className="font-semibold">{fmt(item.total)}</span>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Totals */}
+                <div className="space-y-1.5 text-sm pt-1">
+                    <Separator />
+                    <div className="flex justify-between font-bold text-base">
+                        <span>Total</span>
+                        <span>{fmt(purchase.total)}</span>
+                    </div>
+                    <div className="flex justify-between text-green-600">
+                        <span>Paid</span>
+                        <span>{fmt(purchase.paid_amount)}</span>
+                    </div>
+                    {purchase.due_amount > 0 && (
+                        <div className="flex justify-between text-red-500 font-semibold">
+                            <span>Balance Due</span>
+                            <span>{fmt(purchase.due_amount)}</span>
+                        </div>
+                    )}
+                </div>
+
+                {purchase.notes && (
+                    <p className="text-xs text-muted-foreground border-t pt-2">Notes: {purchase.notes}</p>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}

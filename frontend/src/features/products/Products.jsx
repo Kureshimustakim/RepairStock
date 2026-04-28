@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { axiosInstance } from '../../App';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
+import { Plus, Search, Grid, List, Download } from 'lucide-react';
+import ProductList from './components/ProductList';
+import ProductDialog from './components/ProductDialog';
+import { toast } from 'sonner';
+
+export default function Products() {
+    const [viewMode, setViewMode] = useState('grid');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [categoryFilter, setCategoryFilter] = useState('all');
+    const [stockFilter, setStockFilter] = useState('all');
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [editingProduct, setEditingProduct] = useState(null);
+
+    const { data: products = [], isLoading } = useQuery({
+        queryKey: ['products'],
+        queryFn: async () => {
+            const res = await axiosInstance.get('/products');
+            return res.data;
+        }
+    });
+
+    // Derived state for filtering
+    const filteredProducts = products.filter(product => {
+        const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            product.sku.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
+        const matchesStock = stockFilter === 'all' ||
+            (stockFilter === 'low' && product.current_stock <= product.min_stock_level) ||
+            (stockFilter === 'out' && product.current_stock === 0);
+
+        return matchesSearch && matchesCategory && matchesStock;
+    });
+
+    const categories = [...new Set(products.map(p => p.category))];
+
+    const handleEdit = (product) => {
+        setEditingProduct(product);
+        setDialogOpen(true);
+    };
+
+    const handleOpenAdd = () => {
+        setEditingProduct(null);
+        setDialogOpen(true);
+    };
+
+    const handleExport = () => {
+        const csvContent = [
+            ['Name', 'SKU', 'Category', 'Stock', 'Retail Price'],
+            ...filteredProducts.map(p => [
+                p.name, p.sku, p.category, p.current_stock, p.retail_price
+            ])
+        ].map(row => row.join(',')).join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'products_export.csv';
+        a.click();
+        toast.success("Products exported successfully");
+    };
+
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight text-gray-900">Products</h1>
+                    <p className="text-muted-foreground">Manage your inventory and stock levels</p>
+                </div>
+                <Button onClick={handleOpenAdd} className="gap-2">
+                    <Plus className="w-4 h-4" /> Add Product
+                </Button>
+            </div>
+
+            <div className="flex flex-col md:flex-row gap-4 items-center bg-card p-4 rounded-lg border">
+                <div className="relative flex-1 w-full">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search products..."
+                        className="pl-9"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                </div>
+                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                    <SelectTrigger className="w-full md:w-[180px]">
+                        <SelectValue placeholder="Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Categories</SelectItem>
+                        {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+                <Select value={stockFilter} onValueChange={setStockFilter}>
+                    <SelectTrigger className="w-full md:w-[180px]">
+                        <SelectValue placeholder="Stock Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Stock</SelectItem>
+                        <SelectItem value="low">Low Stock</SelectItem>
+                        <SelectItem value="out">Out of Stock</SelectItem>
+                    </SelectContent>
+                </Select>
+                <div className="flex gap-2">
+                    <Button variant="outline" size="icon" onClick={() => setViewMode('grid')} className={viewMode === 'grid' ? "bg-accent" : ""}>
+                        <Grid className="w-4 h-4" />
+                    </Button>
+                    <Button variant="outline" size="icon" onClick={() => setViewMode('list')} className={viewMode === 'list' ? "bg-accent" : ""}>
+                        <List className="w-4 h-4" />
+                    </Button>
+                    <Button variant="outline" size="icon" onClick={handleExport}>
+                        <Download className="w-4 h-4" />
+                    </Button>
+                </div>
+            </div>
+
+            <ProductList
+                products={filteredProducts}
+                viewMode={viewMode}
+                loading={isLoading}
+                onEdit={handleEdit}
+            />
+
+            <ProductDialog
+                open={dialogOpen}
+                onOpenChange={setDialogOpen}
+                product={editingProduct}
+            />
+        </div>
+    );
+}
