@@ -1,5 +1,6 @@
 from motor.motor_asyncio import AsyncIOMotorClient
 from app.core.config import settings
+import certifi
 import logging
 
 logger = logging.getLogger(__name__)
@@ -17,7 +18,16 @@ class Database:
             at_pos = masked_url.find("@")
             masked_url = masked_url[:protocol_end] + "***:***@" + masked_url[at_pos + 1:]
         logger.info(f"Connecting to MongoDB at {masked_url}...")
-        self.client = AsyncIOMotorClient(settings.MONGO_URL)
+        # tlsCAFile pinned to certifi's bundle: some hosts' system CA store
+        # fails to negotiate TLS with Atlas (SSL: TLSV1_ALERT_INTERNAL_ERROR
+        # during handshake) even with a current pymongo/motor. Only pass it
+        # for TLS connections (mongodb+srv://, i.e. Atlas) — passing any
+        # tls* kwarg implicitly forces TLS on, which breaks a plain local
+        # mongodb://localhost connection that never asked for it.
+        client_kwargs = {}
+        if settings.MONGO_URL.startswith("mongodb+srv://"):
+            client_kwargs["tlsCAFile"] = certifi.where()
+        self.client = AsyncIOMotorClient(settings.MONGO_URL, **client_kwargs)
         self.db = self.client[settings.DB_NAME]
         
         # Verify connection
