@@ -4,9 +4,8 @@ import AuthLayout from './AuthLayout';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
 import { toast } from 'sonner';
-import { User, Lock, Eye, EyeOff, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
 import { setSecureToken, removeToken, sanitizeInput, logSecurityEvent } from '../../utils/security';
 
 export default function Login({ setUser, portalType = 'staff' }) {
@@ -42,17 +41,13 @@ export default function Login({ setUser, portalType = 'staff' }) {
 
                 if (portalType === 'staff' && loggedInAsRetailer) {
                     removeToken();
-                    toast.error('Retailer accounts must log in via the Retailer Portal.', {
-                        description: 'Use the Retailer Portal login instead.',
-                    });
+                    toast.error('Retailer accounts must log in via the Retailer Portal.');
                     setLoading(false);
                     return;
                 }
                 if (portalType === 'retailer' && loggedInAsStaff) {
                     removeToken();
-                    toast.error('Staff accounts must log in via the Staff Login.', {
-                        description: 'Use the Staff Login instead.',
-                    });
+                    toast.error('Staff accounts must log in via the Staff Login.');
                     setLoading(false);
                     return;
                 }
@@ -60,10 +55,7 @@ export default function Login({ setUser, portalType = 'staff' }) {
                 setSecureToken(res.data.access_token);
                 setUser(loggedInUser);
                 logSecurityEvent('login_success', { username: sanitizedUsername });
-                toast.success('Login successful!', {
-                    description: `Welcome back, ${loggedInUser?.full_name || sanitizedUsername}`,
-                    icon: <ShieldCheck className="w-5 h-5 text-green-500" />,
-                });
+                toast.success(`Welcome back, ${loggedInUser?.full_name || sanitizedUsername}`);
                 setLoginAttempts(0);
             } else {
                 throw new Error('Invalid response from server');
@@ -77,79 +69,56 @@ export default function Login({ setUser, portalType = 'staff' }) {
 
             let errorMessage = 'Login failed';
             if (error.response) {
-                if (error.response.status === 429) {
-                    errorMessage = 'Too many login attempts. Please try again later.';
-                } else if (error.response.status === 401) {
-                    errorMessage = 'Invalid username or password.';
-                } else if (error.response.status === 423) {
-                    errorMessage = 'Account temporarily locked. Try again later.';
-                } else {
-                    errorMessage = error.response.data?.detail || `Server error: ${error.response.status}`;
-                }
+                if (error.response.status === 429) errorMessage = 'Too many attempts. Try again later.';
+                else if (error.response.status === 401) errorMessage = 'Invalid username or password.';
+                else if (error.response.status === 423) errorMessage = 'Account temporarily locked.';
+                else errorMessage = error.response.data?.detail || 'Server error';
             } else if (error.request) {
-                errorMessage = 'Cannot reach server. Please check your connection.';
-            } else {
-                errorMessage = error.message || 'Login failed';
+                errorMessage = 'Cannot reach server. Check your connection.';
             }
-
             toast.error(errorMessage);
         } finally {
             setLoading(false);
         }
     };
 
-    const accentColor = isRetailer ? 'indigo' : 'slate';
-
     return (
         <AuthLayout portalType={portalType}>
             {/* Header */}
-            <div className="mb-10">
-                <h2 className="text-4xl font-bold text-neutral-900 mb-3">
-                    {isRetailer ? 'Retailer Sign In' : 'Welcome back'}
+            <div className="mb-8">
+                <h2 className="text-4xl font-bold text-gray-900 tracking-tight">
+                    {isRetailer ? 'Retailer Sign In' : 'Sign in'}
                 </h2>
-                <p className="text-neutral-500 text-base">
+                <p className="text-gray-500 mt-2 text-lg">
                     {isRetailer
-                        ? 'Sign in to access your wholesale portal'
-                        : 'Sign in to your management dashboard'}
+                        ? 'Access your wholesale portal'
+                        : 'Enter your credentials to continue'}
                 </p>
             </div>
 
             {/* Form */}
-            <form onSubmit={handleLogin} className="space-y-6">
-                {/* Username */}
-                <div className="space-y-2">
-                    <Label htmlFor="username" className="text-base font-semibold text-neutral-700">
-                        Username
-                    </Label>
-                    <div className="relative">
-                        <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
-                        <Input
-                            id="username"
-                            type="text"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            required
-                            placeholder="Enter your username"
-                            className="pl-11 h-14 text-base bg-neutral-50 border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-400 focus:ring-indigo-400/20 rounded-xl"
-                        />
-                    </div>
+            <form onSubmit={handleLogin} className="space-y-5">
+                <div className="space-y-1.5">
+                    <label htmlFor="username" className="text-sm font-semibold text-gray-700">Username</label>
+                    <Input
+                        id="username"
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        required
+                        placeholder="Enter your username"
+                        className="h-13 text-base"
+                    />
                 </div>
 
-                {/* Password */}
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                        <Label htmlFor="password" className="text-base font-semibold text-neutral-700">
-                            Password
-                        </Label>
-                        <Link
-                            to="/forgot-password"
-                            className="text-sm text-indigo-600 hover:text-indigo-700 hover:underline font-medium"
-                        >
+                        <label htmlFor="password" className="text-sm font-semibold text-gray-700">Password</label>
+                        <Link to="/forgot-password" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">
                             Forgot password?
                         </Link>
                     </div>
                     <div className="relative">
-                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                         <Input
                             id="password"
                             type={showPassword ? 'text' : 'password'}
@@ -157,65 +126,55 @@ export default function Login({ setUser, portalType = 'staff' }) {
                             onChange={(e) => setPassword(e.target.value)}
                             required
                             placeholder="Enter your password"
-                            className="pl-11 pr-12 h-14 text-base bg-neutral-50 border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-400 focus:ring-indigo-400/20 rounded-xl"
+                            className="h-13 text-base pr-11"
                         />
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 transition-colors"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                         >
-                            {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                         </button>
                     </div>
                 </div>
 
-                {/* Submit */}
                 <Button
                     type="submit"
                     disabled={loading}
-                    className={`w-full h-14 text-base font-semibold rounded-xl flex items-center justify-center gap-2 mt-2 ${
-                        isRetailer
-                            ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                            : 'bg-slate-900 hover:bg-slate-800 text-white'
-                    }`}
+                    className="w-full h-13 text-base font-semibold rounded-lg bg-gray-900 hover:bg-gray-800 text-white"
                 >
                     {loading ? (
                         <>
-                            <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                             Signing in...
                         </>
                     ) : (
                         <>
                             Sign In
-                            <ArrowRight className="w-5 h-5" />
+                            <ArrowRight className="w-4 h-4 ml-2" />
                         </>
                     )}
                 </Button>
             </form>
 
             {/* Divider */}
-            <div className="my-7 flex items-center gap-3">
-                <div className="flex-1 h-px bg-neutral-200" />
-                <span className="text-sm text-neutral-400 font-medium">
-                    {isRetailer ? 'Not a retailer?' : 'Not staff?'}
-                </span>
-                <div className="flex-1 h-px bg-neutral-200" />
+            <div className="my-6 flex items-center gap-3">
+                <div className="flex-1 h-px bg-gray-200" />
+                <span className="text-sm text-gray-400">{isRetailer ? 'Not a retailer?' : 'Not staff?'}</span>
+                <div className="flex-1 h-px bg-gray-200" />
             </div>
 
             {/* Switch portal */}
             <Link
                 to={isRetailer ? '/login' : '/retailer/login'}
-                className="flex items-center justify-center gap-2 w-full h-14 rounded-xl border border-neutral-200 text-base font-medium text-neutral-600 hover:bg-neutral-50 hover:border-neutral-300 transition-colors"
+                className="flex items-center justify-center gap-2 w-full h-13 rounded-lg border border-gray-200 text-base font-medium text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors"
             >
                 {isRetailer ? 'Go to Staff Login' : 'Go to Retailer Portal'}
-                <ArrowRight className="w-5 h-5" />
+                <ArrowRight size={18} />
             </Link>
 
-            {/* Back to website */}
-            <p className="text-center text-xs text-neutral-400 mt-6">
-                <Link to="/" className="hover:text-neutral-600 hover:underline transition-colors">
-                    ← Back to website
-                </Link>
+            <p className="text-center text-sm text-gray-400 mt-6">
+                <Link to="/" className="hover:text-gray-600 transition-colors">← Back to website</Link>
             </p>
         </AuthLayout>
     );

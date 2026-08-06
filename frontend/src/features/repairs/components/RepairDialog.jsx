@@ -47,8 +47,8 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
 
     const filteredCustomers = customerSearch.length >= 2
         ? customers.filter(c =>
-            c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
-            c.phone.includes(customerSearch)
+            (c.name || '').toLowerCase().includes(customerSearch.toLowerCase()) ||
+            (c.phone || '').includes(customerSearch)
           ).slice(0, 6)
         : [];
 

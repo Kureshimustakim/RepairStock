@@ -9,7 +9,14 @@ class Database:
     db = None
 
     async def connect_to_database(self):
-        logger.info(f"Connecting to MongoDB at {settings.MONGO_URL}...")
+        # Log connection without exposing credentials
+        masked_url = settings.MONGO_URL
+        if "@" in masked_url:
+            # Mask credentials in the URL for logging
+            protocol_end = masked_url.find("://") + 3
+            at_pos = masked_url.find("@")
+            masked_url = masked_url[:protocol_end] + "***:***@" + masked_url[at_pos + 1:]
+        logger.info(f"Connecting to MongoDB at {masked_url}...")
         self.client = AsyncIOMotorClient(settings.MONGO_URL)
         self.db = self.client[settings.DB_NAME]
         

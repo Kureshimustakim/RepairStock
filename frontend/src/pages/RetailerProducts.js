@@ -60,46 +60,46 @@ export default function RetailerProducts() {
 
   return (
     <div className="space-y-6 animate-fadeIn" data-testid="retailer-products-page">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-gray-900 mb-1">
-              Wholesale Products
-            </h1>
-            <p className="text-muted-foreground">Bulk ordering at wholesale prices</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-3 bg-gray-100 p-2 rounded-xl border border-gray-200">
-              <Grid3x3 className={`w-5 h-5 ${bulkOrderMode ? 'text-indigo-600' : 'text-gray-400'}`} />
-              <Switch
-                checked={bulkOrderMode}
-                onCheckedChange={setBulkOrderMode}
-                className="data-[state=checked]:bg-indigo-500"
-              />
-              <List className={`w-5 h-5 ${!bulkOrderMode ? 'text-indigo-600' : 'text-gray-400'}`} />
-            </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900 mb-1">
+            Wholesale Products
+          </h1>
+          <p className="text-muted-foreground">Bulk ordering at wholesale prices</p>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 bg-gray-100 p-2 rounded-xl border border-gray-200">
+            <Grid3x3 className={`w-5 h-5 ${bulkOrderMode ? 'text-indigo-600' : 'text-gray-400'}`} />
+            <Switch
+              checked={bulkOrderMode}
+              onCheckedChange={setBulkOrderMode}
+              className="data-[state=checked]:bg-indigo-500"
+            />
+            <List className={`w-5 h-5 ${!bulkOrderMode ? 'text-indigo-600' : 'text-gray-400'}`} />
           </div>
         </div>
+      </div>
 
-        <Card className="card-premium p-4">
-          <div className="relative">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <Input
-              placeholder="Search products by name, category, or SKU..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-12 h-12 border-0 focus-visible:ring-0 text-base"
-            />
-          </div>
-        </Card>
+      <Card className="card-premium p-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Input
+            placeholder="Search products by name, category, or SKU..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 h-10"
+          />
+        </div>
+      </Card>
 
-        {bulkOrderMode ? (
-          <BulkQuickOrder products={filteredProducts} onCheckout={handleBulkCheckout} />
-        ) : (
-          <div className="text-center py-16">
-            <p className="text-muted-foreground">Traditional cart view coming soon</p>
-            <p className="text-muted-foreground text-sm mt-2">Use Bulk Order mode for faster ordering</p>
-          </div>
-        )}
+      {bulkOrderMode ? (
+        <BulkQuickOrder products={filteredProducts} onCheckout={handleBulkCheckout} />
+      ) : (
+        <div className="text-center py-16">
+          <p className="text-muted-foreground">Traditional cart view coming soon</p>
+          <p className="text-muted-foreground text-sm mt-2">Use Bulk Order mode for faster ordering</p>
+        </div>
+      )}
     </div>
   );
 }

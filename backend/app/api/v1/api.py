@@ -1,5 +1,5 @@
 from typing import List
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Query as FastAPIQuery
 from app.api import deps
 from app.api.v1.endpoints import (
     auth,
@@ -32,46 +32,8 @@ api_router.include_router(suppliers.router, prefix="/suppliers", tags=["Supplier
 api_router.include_router(sales.router, prefix="/sales", tags=["Sales"])
 api_router.include_router(purchases.router, prefix="/purchases", tags=["Purchases"])
 api_router.include_router(payments.router, prefix="/payments", tags=["Payments"])
-# repair-jobs route in server.py was /repair-jobs.
 api_router.include_router(repair.router, prefix="/repair-jobs", tags=["Repair Jobs"])
-# public tracking was /public/repair-tracking.
-# Inside repair.py I defined it as /public/tracking at router level.
-# If I include it with /repair-jobs prefix, it becomes /repair-jobs/public/tracking.
-# server.py had it at root level /api/public/repair-tracking.
-# I should maybe keep it separate or adjust prefix.
-# For now, it will be /api/v1/repair-jobs/public/tracking (slightly different but cleaner).
-# Or I can mount it separately?
-# Actually, let's keep it under repair-jobs for now.
-
-# orders.py handles both /retailer/orders and /rmas and /orders/status
-# In orders.py:
-# @router.post("/") -> /retailer/orders (Wait, server.py had /retailer/orders)
-# In my orders.py I defined @router.post("/") which means /api/v1/orders/
-# This changes the API path significantly.
-# server.py had:
-# /retailer/orders
-# /orders/{id}/status
-# /rmas
-#
-# I should splits orders.py into specific routers if I want to strictly preserve paths, OR just group them under logical resources.
-# Grouping under /retailer-orders might be better.
 api_router.include_router(orders.router, prefix="/orders", tags=["Orders"])
-# NOTE: My orders.py merged retailer orders and RMAs.
-# paths in orders.py:
-# / -> POST create retailer order (so /api/v1/orders/)
-# / -> GET retailer orders
-# /{id} -> GET retailer order
-# /credit/balance -> GET credit balance (so /api/v1/orders/credit/balance)
-# /{id}/status -> PUT status
-# /rmas -> POST create RMA (so /api/v1/orders/rmas)
-# /rmas -> GET RMAs (so /api/v1/orders/rmas)
-# /rmas/{id}/status -> PUT RMA status
-#
-# This seems reasonable: /api/v1/orders/rmas
-# server.py had /api/rmas.
-# Changing to /api/v1/orders/rmas is a breaking change for frontend but part of redesign.
-# I will proceed with this new structure but need to update frontend later.
-
 api_router.include_router(reports.router, prefix="/reports", tags=["Reports"])
 api_router.include_router(upload.router, prefix="/upload", tags=["Upload"])
 api_router.include_router(
@@ -148,3 +110,16 @@ async def retailer_payments_alias(
     current_user: User = Depends(deps.get_retailer_user)
 ):
     return await orders.create_retailer_payment(payment_input, current_user)
+
+
+# Legacy public repair tracking route (frontend calls /public/repair-tracking)
+
+@api_router.get("/public/repair-tracking")
+async def public_repair_tracking_alias(
+    request: Request,
+    job_id: str = FastAPIQuery(...),
+    phone_number: str = FastAPIQuery(...),
+):
+    return await repair.public_repair_tracking(
+        job_id=job_id, phone_number=phone_number, request=request
+    )

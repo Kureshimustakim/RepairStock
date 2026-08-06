@@ -1,4 +1,6 @@
 import os
+import secrets
+import logging
 from pathlib import Path
 from pydantic_settings import BaseSettings
 from dotenv import load_dotenv
@@ -6,6 +8,7 @@ from dotenv import load_dotenv
 # Load .env file
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 load_dotenv(ROOT_DIR / ".env")
+logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
@@ -18,11 +21,17 @@ class Settings(BaseSettings):
     DB_NAME: str = os.getenv("DB_NAME", "repair_stock")
 
     # Security
-    SECRET_KEY: str = os.getenv(
-        "SECRET_KEY", "your-super-secret-key-change-this-in-production"
-    )
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "")
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+    ALLOW_DEFAULT_ADMIN_BOOTSTRAP: bool = os.getenv(
+        "ALLOW_DEFAULT_ADMIN_BOOTSTRAP", "false"
+    ).lower() == "true"
+    BOOTSTRAP_ADMIN_USERNAME: str = os.getenv("BOOTSTRAP_ADMIN_USERNAME", "admin")
+    BOOTSTRAP_ADMIN_EMAIL: str = os.getenv(
+        "BOOTSTRAP_ADMIN_EMAIL", "admin@repairstock.com"
+    )
+    BOOTSTRAP_ADMIN_PASSWORD: str = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "")
 
     # SMS
     SMS_PROVIDER: str = os.getenv("SMS_PROVIDER", "twilio")
@@ -53,3 +62,10 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+if not settings.SECRET_KEY:
+    settings.SECRET_KEY = secrets.token_urlsafe(64)
+    logger.warning(
+        "SECRET_KEY is not configured; using an ephemeral runtime secret. "
+        "Set SECRET_KEY in environment for persistent auth tokens."
+    )

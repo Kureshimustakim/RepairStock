@@ -78,14 +78,11 @@ export function setSecureToken(token) {
     }
     const encrypted = encryptToken(token);
     if (encrypted) {
-      // Use sessionStorage for better security (cleared on tab close)
+      // Use sessionStorage only (cleared on tab close for better security)
       sessionStorage.setItem(TOKEN_KEY, encrypted);
-      // Also store in localStorage with expiration aligned to backend (24 hours)
+      // Store expiration timestamp separately so we can check timeout
       const expiration = Date.now() + (24 * 60 * 60 * 1000); // 24 hours
-      localStorage.setItem(TOKEN_KEY, JSON.stringify({
-        token: encrypted,
-        expires: expiration
-      }));
+      sessionStorage.setItem(TOKEN_KEY + '_expires', String(expiration));
     }
   } catch (error) {
     console.error('Error storing token:', error);
@@ -97,22 +94,19 @@ export function setSecureToken(token) {
  */
 export function getSecureToken() {
   try {
-    // First try sessionStorage
-    const sessionToken = sessionStorage.getItem(TOKEN_KEY);
-    if (sessionToken) {
-      return decryptToken(sessionToken);
-    }
-
-    // Fallback to localStorage with expiration check
-    const stored = localStorage.getItem(TOKEN_KEY);
-    if (stored) {
-      const data = JSON.parse(stored);
-      if (data.expires && Date.now() > data.expires) {
-        // Token expired
+    // Check expiration first
+    const expiresStr = sessionStorage.getItem(TOKEN_KEY + '_expires');
+    if (expiresStr) {
+      const expires = Number(expiresStr);
+      if (Date.now() > expires) {
         removeToken();
         return null;
       }
-      return decryptToken(data.token);
+    }
+
+    const sessionToken = sessionStorage.getItem(TOKEN_KEY);
+    if (sessionToken) {
+      return decryptToken(sessionToken);
     }
 
     return null;
@@ -128,6 +122,8 @@ export function getSecureToken() {
 export function removeToken() {
   try {
     sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY + '_expires');
+    // Also clean up any legacy localStorage entries
     localStorage.removeItem(TOKEN_KEY);
   } catch (error) {
     console.error('Error removing token:', error);
@@ -205,6 +201,9 @@ export function validatePasswordStrength(password) {
 
 /**
  * Generate CSRF token
+ * NOTE: CSRF protection requires server-side validation to be effective.
+ * This is a placeholder for future implementation with a CSRF-aware backend.
+ * @deprecated Not currently enforced server-side
  */
 export function generateCSRFToken() {
   const array = new Uint8Array(32);
@@ -214,6 +213,7 @@ export function generateCSRFToken() {
 
 /**
  * Store CSRF token
+ * @deprecated Not currently enforced server-side
  */
 export function setCSRFToken(token) {
   try {
@@ -225,6 +225,7 @@ export function setCSRFToken(token) {
 
 /**
  * Get CSRF token
+ * @deprecated Not currently enforced server-side
  */
 export function getCSRFToken() {
   try {
@@ -236,14 +237,14 @@ export function getCSRFToken() {
 }
 
 /**
- * Check session timeout (8 hours default)
+ * Check session timeout (24 hours)
  */
 export function checkSessionTimeout() {
-  const stored = localStorage.getItem(TOKEN_KEY);
-  if (stored) {
+  const expiresStr = sessionStorage.getItem(TOKEN_KEY + '_expires');
+  if (expiresStr) {
     try {
-      const data = JSON.parse(stored);
-      if (data.expires && Date.now() > data.expires) {
+      const expires = Number(expiresStr);
+      if (Date.now() > expires) {
         removeToken();
         return true; // Session expired
       }
@@ -258,14 +259,12 @@ export function checkSessionTimeout() {
  * Get time until session expires (in minutes)
  */
 export function getSessionTimeRemaining() {
-  const stored = localStorage.getItem(TOKEN_KEY);
-  if (stored) {
+  const expiresStr = sessionStorage.getItem(TOKEN_KEY + '_expires');
+  if (expiresStr) {
     try {
-      const data = JSON.parse(stored);
-      if (data.expires) {
-        const remaining = data.expires - Date.now();
-        return Math.max(0, Math.floor(remaining / 60000)); // Convert to minutes
-      }
+      const expires = Number(expiresStr);
+      const remaining = expires - Date.now();
+      return Math.max(0, Math.floor(remaining / 60000)); // Convert to minutes
     } catch (error) {
       console.error('Error calculating session time:', error);
     }

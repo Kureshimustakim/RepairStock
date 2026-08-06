@@ -1,6 +1,7 @@
 from typing import List, Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Request
+from pymongo import ReturnDocument
 from app.api import deps
 from app.db.session import db_manager
 from app.core import security
@@ -11,9 +12,50 @@ from app.services.sms import send_repair_status_sms
 import logging
 
 # rate limiting for public tracking (prevent brute force)
-_public_tracking_attempts = {}
+# Uses an OrderedDict with a max size cap to prevent unbounded memory growth.
+from collections import OrderedDict
+
 _PUBLIC_TRACKING_WINDOW = 60 * 60  # 1 hour
 _PUBLIC_TRACKING_LIMIT = 20
+_PUBLIC_TRACKING_MAX_IPS = 10000  # Max tracked IPs to prevent memory exhaustion
+
+
+class _BoundedRateLimiter:
+    """Simple bounded rate limiter that evicts oldest IPs when full."""
+
+    def __init__(self, max_ips: int, window: int, limit: int):
+        self._store: OrderedDict = OrderedDict()
+        self._max_ips = max_ips
+        self._window = window
+        self._limit = limit
+
+    def is_rate_limited(self, key: str) -> bool:
+        now_ts = datetime.now(timezone.utc).timestamp()
+        attempts = self._store.get(key, [])
+        # Filter to only recent attempts within the window
+        attempts = [ts for ts in attempts if now_ts - ts < self._window]
+
+        if len(attempts) >= self._limit:
+            self._store[key] = attempts
+            return True
+
+        attempts.append(now_ts)
+        self._store[key] = attempts
+        # Move to end (most recently used)
+        self._store.move_to_end(key)
+
+        # Evict oldest entries if we exceed max tracked IPs
+        while len(self._store) > self._max_ips:
+            self._store.popitem(last=False)
+
+        return False
+
+
+_public_tracking_limiter = _BoundedRateLimiter(
+    max_ips=_PUBLIC_TRACKING_MAX_IPS,
+    window=_PUBLIC_TRACKING_WINDOW,
+    limit=_PUBLIC_TRACKING_LIMIT,
+)
 
 
 router = APIRouter()
@@ -22,14 +64,18 @@ logger = logging.getLogger(__name__)
 async def generate_job_id() -> str:
     """Generate human-readable job ID (e.g., REP-2025-001)"""
     year = datetime.now(timezone.utc).year
-    # Get count of jobs this year
-    if db_manager.db is not None:
-        count = await db_manager.db.repair_jobs.count_documents({
-            "job_id": {"$regex": f"^REP-{year}-"}
-        })
-    else:
-        count = 0
-    return f"REP-{year}-{count + 1:03d}"
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+    counter = await db_manager.db.counters.find_one_and_update(
+        {"_id": f"repair_jobs:{year}"},
+        {"$inc": {"seq": 1}},
+        upsert=True,
+        return_document=ReturnDocument.AFTER,
+    )
+    return f"REP-{year}-{counter['seq']:03d}"
 
 @router.post("/", response_model=RepairJob)
 async def create_repair_job(
@@ -48,17 +94,39 @@ async def create_repair_job(
     repair_dict["status"] = "Pending"
     repair_dict["created_by"] = current_user.username
 
-    # Deduct inventory for parts used
-    if repair_input.parts_used:
-        for part in repair_input.parts_used:
+    deducted_parts = []
+    try:
+        # Deduct inventory for parts used with stock checks
+        if repair_input.parts_used:
+            for part in repair_input.parts_used:
+                result = await db_manager.db.products.update_one(
+                    {"id": part.product_id, "current_stock": {"$gte": part.quantity}},
+                    {"$inc": {"current_stock": -part.quantity}},
+                )
+                if result.modified_count == 0:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"Insufficient stock for part {part.product_id}",
+                    )
+                deducted_parts.append(part)
+
+        repair_obj = RepairJob(**repair_dict)
+        doc = repair_obj.model_dump()
+        await db_manager.db.repair_jobs.insert_one(doc)
+    except HTTPException:
+        for part in deducted_parts:
             await db_manager.db.products.update_one(
                 {"id": part.product_id},
-                {"$inc": {"current_stock": -part.quantity}}
+                {"$inc": {"current_stock": part.quantity}},
             )
-
-    repair_obj = RepairJob(**repair_dict)
-    doc = repair_obj.model_dump()
-    await db_manager.db.repair_jobs.insert_one(doc)
+        raise
+    except Exception as e:
+        for part in deducted_parts:
+            await db_manager.db.products.update_one(
+                {"id": part.product_id},
+                {"$inc": {"current_stock": part.quantity}},
+            )
+        raise HTTPException(status_code=500, detail="Failed to create repair job") from e
 
     logger.info(f"Repair job created: {job_id} by {current_user.username}")
     return repair_obj
@@ -140,35 +208,83 @@ async def update_repair_job(
         update_dict["notes"] = repair_update.notes
 
     if repair_update.parts_used is not None:
+        # Deduct inventory for new parts (compare with existing parts)
+        old_parts = job.get("parts_used", [])
+        old_parts_map = {}
+        for p in old_parts:
+            pid = p.get("product_id") if isinstance(p, dict) else p.product_id
+            qty = p.get("quantity", 0) if isinstance(p, dict) else p.quantity
+            old_parts_map[pid] = old_parts_map.get(pid, 0) + qty
+
+        new_parts_map = {}
+        for p in repair_update.parts_used:
+            new_parts_map[p.product_id] = new_parts_map.get(p.product_id, 0) + p.quantity
+
+        # Calculate the delta for each product and deduct/restore accordingly
+        all_product_ids = set(list(old_parts_map.keys()) + list(new_parts_map.keys()))
+        deducted_deltas = []
+        try:
+            for pid in all_product_ids:
+                old_qty = old_parts_map.get(pid, 0)
+                new_qty = new_parts_map.get(pid, 0)
+                delta = new_qty - old_qty  # positive = need to deduct more
+                if delta > 0:
+                    result = await db_manager.db.products.update_one(
+                        {"id": pid, "current_stock": {"$gte": delta}},
+                        {"$inc": {"current_stock": -delta}},
+                    )
+                    if result.modified_count == 0:
+                        raise HTTPException(
+                            status_code=409,
+                            detail=f"Insufficient stock for part {pid}",
+                        )
+                    deducted_deltas.append((pid, delta))
+                elif delta < 0:
+                    # Restore stock for removed parts
+                    await db_manager.db.products.update_one(
+                        {"id": pid},
+                        {"$inc": {"current_stock": -delta}},  # -delta is positive
+                    )
+        except HTTPException:
+            # Rollback any deductions made in this loop
+            for pid, qty in deducted_deltas:
+                await db_manager.db.products.update_one(
+                    {"id": pid},
+                    {"$inc": {"current_stock": qty}},
+                )
+            raise
+
         update_dict["parts_used"] = [p.model_dump() for p in repair_update.parts_used]
 
     # Handle payment status change — record payment when marked Paid
     if repair_update.payment_status and repair_update.payment_status != job.get("payment_status"):
         update_dict["payment_status"] = repair_update.payment_status
         if repair_update.payment_status == "Paid":
-            customer_id = job.get("customer_id")
             amount = (
                 repair_update.actual_cost
                 or job.get("actual_cost")
                 or job.get("cost_estimate", 0)
             )
-            payment_dict = {
-                "entity_type": "customer",
-                "entity_id": customer_id or job_id,
-                "entity_name": job.get("customer_name", ""),
-                "amount": amount,
-                "payment_method": "Repair",
-                "notes": f"Payment for repair job {job_id}",
-                "created_by": current_user.username,
-            }
-            payment_obj = Payment(**payment_dict)
-            await db_manager.db.payments.insert_one(payment_obj.model_dump())
-            # Update customer outstanding balance if linked
+            # Only create a payment record if customer is linked AND has outstanding balance
+            # (This avoids creating misleading credits in the ledger for walk-in cash repairs)
+            customer_id = job.get("customer_id")
             if customer_id:
-                await db_manager.db.customers.update_one(
-                    {"id": customer_id},
-                    {"$inc": {"outstanding_balance": -amount}}
+                customer = await db_manager.db.customers.find_one(
+                    {"id": customer_id}, {"_id": 0, "outstanding_balance": 1}
                 )
+                # Only record as payment if customer actually has outstanding balance
+                if customer and customer.get("outstanding_balance", 0) > 0:
+                    payment_dict = {
+                        "entity_type": "customer",
+                        "entity_id": customer_id,
+                        "entity_name": job.get("customer_name", ""),
+                        "amount": min(amount, customer.get("outstanding_balance", 0)),
+                        "payment_method": "Repair",
+                        "notes": f"Payment for repair job {job_id}",
+                        "created_by": current_user.username,
+                    }
+                    payment_obj = Payment(**payment_dict)
+                    await db_manager.db.payments.insert_one(payment_obj.model_dump())
 
     if update_dict:
         update_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -188,18 +304,12 @@ async def public_repair_tracking(job_id: str, phone_number: str, request: Reques
 
     # Rate limit by client IP to avoid brute-force attempts
     client_ip = request.client.host if request.client else "unknown"
-    now_ts = datetime.now(timezone.utc).timestamp()
 
-    attempts = _public_tracking_attempts.get(client_ip, [])
-    attempts = [ts for ts in attempts if now_ts - ts < _PUBLIC_TRACKING_WINDOW]
-    if len(attempts) >= _PUBLIC_TRACKING_LIMIT:
+    if _public_tracking_limiter.is_rate_limited(client_ip):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many tracking attempts from this IP. Please try again later.",
         )
-
-    attempts.append(now_ts)
-    _public_tracking_attempts[client_ip] = attempts
     
     # Sanitize inputs
     sanitized_job_id = security.sanitize_input(job_id, max_length=50)
@@ -225,4 +335,89 @@ async def public_repair_tracking(job_id: str, phone_number: str, request: Reques
         "actual_cost": job.get("actual_cost"),
         "created_at": job.get("created_at"),
         "updated_at": job.get("updated_at"),
+    }
+
+
+@router.delete("/{job_id}")
+async def cancel_repair_job(
+    job_id: str,
+    current_user: User = Depends(deps.get_admin_user),
+):
+    """Cancel a repair job — restores parts to inventory. Admin only."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    job = await db_manager.db.repair_jobs.find_one({"job_id": job_id}, {"_id": 0})
+    if not job:
+        raise HTTPException(status_code=404, detail="Repair job not found")
+
+    if job.get("status") == "Completed":
+        raise HTTPException(status_code=400, detail="Cannot cancel a completed repair job")
+
+    # Restore parts to inventory
+    if job.get("parts_used"):
+        for part in job["parts_used"]:
+            pid = part.get("product_id") if isinstance(part, dict) else part.product_id
+            qty = part.get("quantity", 0) if isinstance(part, dict) else part.quantity
+            if qty > 0:
+                await db_manager.db.products.update_one(
+                    {"id": pid},
+                    {"$inc": {"current_stock": qty}}
+                )
+
+    # Delete related payment records
+    await db_manager.db.payments.delete_many(
+        {"notes": {"$regex": f"repair job {job_id}"}}
+    )
+
+    # Delete the repair job
+    await db_manager.db.repair_jobs.delete_one({"job_id": job_id})
+
+    return {"message": f"Repair job {job_id} cancelled — parts restored to inventory"}
+
+
+@router.get("/{job_id}/receipt")
+async def get_repair_receipt(
+    job_id: str,
+    current_user: User = Depends(deps.get_staff_or_admin_user)
+):
+    """Generate receipt data for a repair job."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    job = await db_manager.db.repair_jobs.find_one({"job_id": job_id}, {"_id": 0})
+    if not job:
+        raise HTTPException(status_code=404, detail="Repair job not found")
+
+    parts_total = 0.0
+    if job.get("parts_used"):
+        for part in job["parts_used"]:
+            qty = part.get("quantity", 0)
+            price = part.get("unit_price", 0)
+            parts_total += qty * price
+
+    return {
+        "shop_name": "Real Mobile Care",
+        "shop_tagline": "RepairStock — Your Trusted Repair Partner",
+        "job_id": job.get("job_id"),
+        "date": job.get("created_at"),
+        "completed_at": job.get("completed_at"),
+        "customer_name": job.get("customer_name"),
+        "customer_phone": job.get("customer_phone"),
+        "device_model": job.get("device_model"),
+        "imei": job.get("imei"),
+        "problem": job.get("problem"),
+        "status": job.get("status"),
+        "parts_used": job.get("parts_used", []),
+        "parts_total": parts_total,
+        "cost_estimate": job.get("cost_estimate", 0),
+        "actual_cost": job.get("actual_cost"),
+        "payment_status": job.get("payment_status", "Unpaid"),
+        "notes": job.get("notes"),
     }

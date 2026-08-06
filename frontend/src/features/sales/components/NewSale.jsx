@@ -45,9 +45,10 @@ export default function NewSale({ onComplete, onCancel }) {
 
     // Filter products for POS grid
     const filteredProducts = useMemo(() => {
+        const query = searchQuery.toLowerCase();
         return products.filter(p =>
-            p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            p.sku.toLowerCase().includes(searchQuery.toLowerCase())
+            (p.name || '').toLowerCase().includes(query) ||
+            (p.sku || '').toLowerCase().includes(query)
         );
     }, [products, searchQuery]);
 

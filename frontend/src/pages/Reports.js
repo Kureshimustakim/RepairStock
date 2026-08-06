@@ -119,7 +119,7 @@ export default function Reports() {
     <div className="space-y-8 animate-fadeIn" data-testid="reports-page">
       {/* Premium Header */}
       <div>
-        <h1 className="text-4xl font-bold text-gradient-primary mb-2">
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900">
           Reports
         </h1>
         <p className="text-gray-600 text-base font-medium">Generate detailed business reports</p>
@@ -131,6 +131,7 @@ export default function Reports() {
           <TabsTrigger value="profit" data-testid="profit-loss-tab" className="rounded-lg font-semibold">Profit/Loss</TabsTrigger>
           <TabsTrigger value="customer" data-testid="customer-statement-tab" className="rounded-lg font-semibold">Customer Statement</TabsTrigger>
           <TabsTrigger value="supplier" data-testid="supplier-statement-tab" className="rounded-lg font-semibold">Supplier Statement</TabsTrigger>
+          <TabsTrigger value="outstanding" className="rounded-lg font-semibold">Outstanding</TabsTrigger>
         </TabsList>
 
         {/* Sales Report */}
@@ -185,7 +186,7 @@ export default function Reports() {
           {salesReport && (
             <Card className="card-premium p-6 premium-surface">
               <div className="space-y-6">
-                <h3 className="text-2xl font-bold text-gradient-primary">Sales Summary</h3>
+                <h3 className="text-2xl font-bold text-gray-900">Sales Summary</h3>
                 <div className="grid grid-cols-3 gap-6">
                   <Card className="card-premium p-6 premium-surface hover-lift">
                     <div className="flex items-center justify-between">
@@ -279,7 +280,7 @@ export default function Reports() {
           {profitLossReport && (
             <Card className="card-premium p-6 premium-surface">
               <div className="space-y-6">
-                <h3 className="text-2xl font-bold text-gradient-primary">Profit & Loss Summary</h3>
+                <h3 className="text-2xl font-bold text-gray-900">Profit & Loss Summary</h3>
                 <div className="grid grid-cols-3 gap-6">
                   <Card className="card-premium p-6 premium-surface hover-lift">
                     <div className="flex items-center justify-between">
@@ -496,7 +497,108 @@ export default function Reports() {
             </Card>
           )}
         </TabsContent>
+
+        {/* Outstanding Report */}
+        <TabsContent value="outstanding" className="space-y-6">
+          <OutstandingReport />
+        </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function OutstandingReport() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const fetchOutstanding = async () => {
+    setLoading(true);
+    try {
+      const res = await axiosInstance.get('/reports/outstanding');
+      setData(res.data);
+    } catch (error) {
+      toast.error('Failed to load outstanding report');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOutstanding();
+  }, []);
+
+  if (loading) return <p className="text-center py-8 text-gray-500">Loading...</p>;
+  if (!data) return null;
+
+  return (
+    <div className="space-y-6">
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="card-premium p-6 premium-surface">
+          <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Total Receivable</p>
+          <p className="text-3xl font-bold text-green-600">₹{(data.receivable.total || 0).toLocaleString('en-IN')}</p>
+          <p className="text-xs text-gray-500 mt-1">{data.receivable.count} parties</p>
+        </Card>
+        <Card className="card-premium p-6 premium-surface">
+          <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Total Payable</p>
+          <p className="text-3xl font-bold text-red-600">₹{(data.payable.total || 0).toLocaleString('en-IN')}</p>
+          <p className="text-xs text-gray-500 mt-1">{data.payable.count} parties</p>
+        </Card>
+        <Card className="card-premium p-6 premium-surface">
+          <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Net Position</p>
+          <p className={`text-3xl font-bold ${data.net_position >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            ₹{Math.abs(data.net_position || 0).toLocaleString('en-IN')}
+            <span className="text-sm font-normal ml-2">{data.net_position >= 0 ? '(You are owed)' : '(You owe)'}</span>
+          </p>
+        </Card>
+      </div>
+
+      {/* Parties Lists */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card className="card-premium p-6 premium-surface">
+          <h3 className="font-bold text-lg mb-4 text-green-700">
+            <Users className="w-5 h-5 inline mr-2" />
+            Customers Who Owe You
+          </h3>
+          {data.receivable.parties.length === 0 ? (
+            <p className="text-gray-500 text-sm">No outstanding receivables</p>
+          ) : (
+            <div className="space-y-2">
+              {data.receivable.parties.map((party) => (
+                <div key={party.id} className="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-100">
+                  <div>
+                    <p className="font-semibold text-sm">{party.name}</p>
+                    <p className="text-xs text-gray-500">{party.phone}</p>
+                  </div>
+                  <p className="font-bold text-green-700">₹{(party.outstanding_balance || 0).toLocaleString('en-IN')}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card className="card-premium p-6 premium-surface">
+          <h3 className="font-bold text-lg mb-4 text-red-700">
+            <Truck className="w-5 h-5 inline mr-2" />
+            Suppliers You Owe
+          </h3>
+          {data.payable.parties.length === 0 ? (
+            <p className="text-gray-500 text-sm">No outstanding payables</p>
+          ) : (
+            <div className="space-y-2">
+              {data.payable.parties.map((party) => (
+                <div key={party.id} className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-100">
+                  <div>
+                    <p className="font-semibold text-sm">{party.name}</p>
+                    <p className="text-xs text-gray-500">{party.phone}</p>
+                  </div>
+                  <p className="font-bold text-red-700">₹{(party.outstanding_balance || 0).toLocaleString('en-IN')}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

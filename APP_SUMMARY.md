@@ -99,21 +99,24 @@ RepairStock is a full-stack repair shop management system for mobile phone repai
   - `/about`
   - `/contact`
 - Auth:
-  - `/auth/login`
-  - `/auth/signup`
-  - `/auth/forgot-password`
-  - `/auth/reset-password`
+  - `/login`
+  - `/retailer/login`
+  - `/signup`
+  - `/forgot-password`
+  - `/reset-password`
 - Staff/Admin:
   - `/staff/dashboard`
-  - `/staff/products`
+  - `/staff/inventory`
   - `/staff/customers`
   - `/staff/suppliers`
   - `/staff/sales`
   - `/staff/purchases`
   - `/staff/payments`
+  - `/staff/orders`
+  - `/staff/rmas`
   - `/staff/repairs`
   - `/staff/reports`
-  - `/staff/users`
+  - `/staff/settings` (admin only)
 - Retailer:
   - `/retailer/dashboard`
   - `/retailer/products`
@@ -164,10 +167,11 @@ cd backend
 cd frontend
 npm install
 npm start
+# yarn install && yarn start also works
 ```
 
 ## Notes
 
-- The app auto-creates a default admin if no `admin` user exists.
+- The app auto-creates a bootstrap admin (`admin` / `admin123`) if no `admin` user exists.
 - The frontend can override the backend URL at runtime with `?api=http://HOST:8000`.
 - Use this file first for a quick application overview instead of reading every source file.

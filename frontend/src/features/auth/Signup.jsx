@@ -7,19 +7,36 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { toast } from 'sonner';
 import { User, Mail, Lock } from 'lucide-react';
-import { setSecureToken, sanitizeInput, logSecurityEvent } from '../../utils/security';
+import { setSecureToken, sanitizeInput, logSecurityEvent, validatePasswordStrength } from '../../utils/security';
 
 export default function Signup({ setUser }) {
     const [username, setUsername] = useState('');
+    const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [passwordErrors, setPasswordErrors] = useState([]);
+
+    const handlePasswordChange = (value) => {
+        setPassword(value);
+        if (value) {
+            const { errors } = validatePasswordStrength(value);
+            setPasswordErrors(errors);
+        } else {
+            setPasswordErrors([]);
+        }
+    };
 
     const handleSignup = async (e) => {
         e.preventDefault();
         if (password !== confirmPassword) {
             toast.error('Passwords do not match');
+            return;
+        }
+        const { isValid } = validatePasswordStrength(password);
+        if (!isValid) {
+            toast.error('Please fix password requirements');
             return;
         }
 
@@ -28,14 +45,14 @@ export default function Signup({ setUser }) {
             const payload = {
                 username: sanitizeInput(username),
                 email: sanitizeInput(email),
+                full_name: sanitizeInput(fullName),
                 password,
             };
             logSecurityEvent('signup_attempt', { username: payload.username, email: payload.email });
             const res = await axiosInstance.post('/auth/register', payload);
             if (res.data && res.data.id) {
-                // Backend returns user directly from register endpoint, not Token
-                // For signup, we auto-login after registration
-                // Make a separate login call or update backend to return token
+                // /auth/register returns the created user, not a token, so signup
+                // does not auto-login by design — the user logs in separately below.
                 logSecurityEvent('signup_success', { username: payload.username });
                 toast.success('Account created successfully! Please log in.');
                 // Redirect to login
@@ -64,7 +81,7 @@ export default function Signup({ setUser }) {
                 <h2 className="text-4xl font-bold text-neutral-900 mb-3">
                     Create an Account
                 </h2>
-                <p className="text-neutral-500 text-lg font-medium">Join RepairStock today</p>
+                <p className="text-neutral-500 text-lg font-medium">Join Real Mobile Care today</p>
             </div>
 
             <form onSubmit={handleSignup} className="space-y-6">
@@ -81,6 +98,21 @@ export default function Signup({ setUser }) {
                         required
                         className="h-14 rounded-xl bg-neutral-50 border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-400 focus:ring-indigo-400/20"
                         placeholder="Pick a username"
+                    />
+                </div>
+                <div>
+                    <Label htmlFor="fullName" className="text-neutral-700 font-semibold text-sm flex items-center gap-2">
+                        <User className="w-4 h-4 text-indigo-400" />
+                        Full Name
+                    </Label>
+                    <Input
+                        id="fullName"
+                        type="text"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        required
+                        className="h-14 rounded-xl bg-neutral-50 border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-400 focus:ring-indigo-400/20"
+                        placeholder="Your full name"
                     />
                 </div>
                 <div>
@@ -107,11 +139,21 @@ export default function Signup({ setUser }) {
                         id="password"
                         type="password"
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={(e) => handlePasswordChange(e.target.value)}
                         required
                         className="h-14 rounded-xl bg-neutral-50 border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-400 focus:ring-indigo-400/20"
                         placeholder="Create a strong password"
                     />
+                    {password && passwordErrors.length > 0 && (
+                        <ul className="mt-2 text-xs text-red-500 space-y-1">
+                            {passwordErrors.map((err, i) => (
+                                <li key={i}>• {err}</li>
+                            ))}
+                        </ul>
+                    )}
+                    {password && passwordErrors.length === 0 && (
+                        <p className="mt-2 text-xs text-green-600">✓ Password meets all requirements</p>
+                    )}
                 </div>
                 <div>
                     <Label htmlFor="confirmPassword" className="text-neutral-700 font-semibold text-sm flex items-center gap-2">
@@ -127,6 +169,12 @@ export default function Signup({ setUser }) {
                         className="h-14 rounded-xl bg-neutral-50 border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-400 focus:ring-indigo-400/20"
                         placeholder="Re-enter your password"
                     />
+                    {confirmPassword && password !== confirmPassword && (
+                        <p className="mt-2 text-xs text-red-500">• Passwords do not match</p>
+                    )}
+                    {confirmPassword && password === confirmPassword && (
+                        <p className="mt-2 text-xs text-green-600">✓ Passwords match</p>
+                    )}
                 </div>
 
                 <Button

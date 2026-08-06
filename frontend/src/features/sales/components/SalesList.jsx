@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     Table,
     TableBody,
@@ -10,11 +11,31 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
-import { ShoppingCart, Eye, Pencil } from 'lucide-react';
+import { ShoppingCart, Eye, Pencil, Trash2 } from 'lucide-react';
+import { axiosInstance } from '../../../App';
+import { toast } from 'sonner';
 import SaleEditDialog from './SaleEditDialog';
 
 export default function SalesList({ sales, loading, onViewSale }) {
     const [editSale, setEditSale] = useState(null);
+    const queryClient = useQueryClient();
+
+    const cancelMutation = useMutation({
+        mutationFn: async (saleId) => await axiosInstance.delete(`/sales/${saleId}`),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['sales'] });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
+            queryClient.invalidateQueries({ queryKey: ['customers'] });
+            toast.success('Sale cancelled — stock restored');
+        },
+        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to cancel sale'),
+    });
+
+    const handleCancel = (sale) => {
+        if (window.confirm(`Cancel sale to "${sale.customer_name}" for ₹${sale.total}? This will restore stock and reverse the balance.`)) {
+            cancelMutation.mutate(sale.id);
+        }
+    };
 
     if (loading) {
         return <div className="text-center py-10">Loading sales history...</div>;
@@ -61,15 +82,18 @@ export default function SalesList({ sales, loading, onViewSale }) {
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant={sale.due_amount > 0 ? "destructive" : "success"} className={sale.due_amount > 0 ? "bg-red-500" : "bg-green-500"}>
-                                            {sale.due_amount > 0 ? 'Due: ' + sale.due_amount : 'Paid'}
+                                            {sale.due_amount > 0 ? `Due: ₹${sale.due_amount.toFixed(2)}` : 'Paid'}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right space-x-1">
                                         <Button variant="ghost" size="sm" onClick={() => onViewSale(sale)}>
-                                            <Eye className="w-4 h-4 mr-2" /> View
+                                            <Eye className="w-4 h-4 mr-1" /> View
                                         </Button>
                                         <Button variant="ghost" size="sm" onClick={() => setEditSale(sale)}>
-                                            <Pencil className="w-4 h-4 mr-2" /> Edit
+                                            <Pencil className="w-4 h-4 mr-1" /> Edit
+                                        </Button>
+                                        <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-700" onClick={() => handleCancel(sale)}>
+                                            <Trash2 className="w-4 h-4 mr-1" /> Cancel
                                         </Button>
                                     </TableCell>
                                 </TableRow>

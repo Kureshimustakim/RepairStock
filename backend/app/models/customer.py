@@ -11,6 +11,7 @@ class Customer(BaseModel):
     email: Optional[EmailStr] = None
     address: Optional[str] = None
     customer_type: str = "walk_in"  # walk_in or retailer
+    portal_user_id: Optional[str] = None
     total_purchases: float = 0.0
     outstanding_balance: float = 0.0
     created_at: str = Field(

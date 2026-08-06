@@ -29,6 +29,7 @@ class User(BaseModel):
     phone: Optional[str] = None
     role: str  # admin, staff, or retailer
     permissions: Optional[UserPermissions] = None
+    loyalty_points: int = 0
     created_at: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )

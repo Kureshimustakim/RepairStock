@@ -10,7 +10,9 @@ root.render(
   </React.StrictMode>,
 );
 
-if ("serviceWorker" in navigator) {
+// Skip inside the Capacitor native shell: the app is already bundled locally,
+// and a persisted WebView cache can serve a stale UI after an app update.
+if ("serviceWorker" in navigator && !window.Capacitor) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/service-worker.js")

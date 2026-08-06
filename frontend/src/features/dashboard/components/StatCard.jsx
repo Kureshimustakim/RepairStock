@@ -1,8 +1,14 @@
-import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card';
-import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Card } from '../../../components/ui/card';
 import { Skeleton } from '../../../components/ui/skeleton';
 
-export default function StatCard({ title, value, change, icon: Icon, type, loading }) {
+const GRADIENTS = {
+    green: { bg: 'gradient-success', text: 'text-green-600' },
+    blue: { bg: 'gradient-secondary', text: 'text-blue-600' },
+    purple: { bg: 'gradient-primary', text: 'text-indigo-600' },
+    amber: { bg: 'gradient-warning', text: 'text-amber-600' },
+};
+
+export default function StatCard({ title, value, change, icon: Icon, type, color = 'blue', loading }) {
     const formatValue = (val) => {
         if (type === 'currency') {
             return new Intl.NumberFormat('en-IN', {
@@ -15,47 +21,41 @@ export default function StatCard({ title, value, change, icon: Icon, type, loadi
         return new Intl.NumberFormat('en-IN').format(val);
     };
 
+    const gradient = GRADIENTS[color] || GRADIENTS.blue;
+
     if (loading) {
         return (
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
+            <Card className="card-premium p-6 premium-surface">
+                <div className="flex items-center justify-between">
+                    <div className="space-y-2">
                         <Skeleton className="h-4 w-[100px]" />
-                    </CardTitle>
-                    <Skeleton className="h-4 w-4 rounded-full" />
-                </CardHeader>
-                <CardContent>
-                    <Skeleton className="h-8 w-[60px] mb-1" />
-                    <Skeleton className="h-3 w-[80px]" />
-                </CardContent>
+                        <Skeleton className="h-8 w-[80px]" />
+                    </div>
+                    <Skeleton className="h-14 w-14 rounded-2xl" />
+                </div>
             </Card>
-        )
+        );
     }
 
     return (
-        <Card className="border border-slate-200 bg-white/90">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-900">
-                    {title}
-                </CardTitle>
-                <Icon className="h-4 w-4 text-slate-500" />
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold text-slate-900">{formatValue(value)}</div>
-                <p className="text-xs text-slate-500 flex items-center mt-1">
-                    {change !== 0 && (
-                        change > 0 ? (
-                            <ArrowUpRight className="mr-1 h-3 w-3 text-emerald-500" />
-                        ) : (
-                            <ArrowDownRight className="mr-1 h-3 w-3 text-red-500" />
-                        )
+        <Card className="card-premium p-6 premium-surface hover-lift">
+            <div className="flex items-center justify-between">
+                <div>
+                    <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">{title}</p>
+                    <p className={`text-3xl font-bold ${gradient.text}`}>{formatValue(value)}</p>
+                    {change !== undefined && change !== 0 && (
+                        <p className="text-xs text-gray-400 mt-1">
+                            <span className={change > 0 ? 'text-green-500' : 'text-red-500'}>
+                                {change > 0 ? '+' : ''}{change}%
+                            </span>
+                            {' '}from last month
+                        </p>
                     )}
-                    <span className={change > 0 ? "text-emerald-500" : change < 0 ? "text-red-500" : "text-slate-500"}>
-                        {Math.abs(change)}%
-                    </span>
-                    <span className="ml-1 text-slate-500">from last month</span>
-                </p>
-            </CardContent>
+                </div>
+                <div className={`w-14 h-14 rounded-2xl ${gradient.bg} shadow-glow flex items-center justify-center`}>
+                    <Icon className="w-7 h-7 text-white" />
+                </div>
+            </div>
         </Card>
     );
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dev/sideload builds only: allows plain HTTP to any host, so this survives
+     the dev machine's LAN IP changing between networks during testing.
+     Remove this exception (and the manifest reference to it) before a
+     production/Play Store release once the backend is served over HTTPS. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

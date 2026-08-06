@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 @router.post("/", response_model=Product)
 async def create_product(
-    product_input: ProductCreate, current_user: User = Depends(deps.get_current_user)
+    product_input: ProductCreate, current_user: User = Depends(deps.get_staff_or_admin_user)
 ):
     product_obj = Product(**product_input.model_dump())
     doc = product_obj.model_dump()
@@ -68,7 +68,7 @@ async def get_product(product_id: str, current_user: User = Depends(deps.get_cur
 async def update_product(
     product_id: str,
     product_input: ProductCreate,
-    current_user: User = Depends(deps.get_current_user),
+    current_user: User = Depends(deps.get_staff_or_admin_user),
 ):
     doc = product_input.model_dump()
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -84,3 +84,85 @@ async def delete_product(product_id: str, current_user: User = Depends(deps.get_
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")
     return {"message": "Product deleted successfully"}
+
+
+from pydantic import BaseModel
+from typing import Optional as OptionalType
+
+class StockAdjustment(BaseModel):
+    quantity: int  # positive = add, negative = remove
+    reason: str  # Damaged, Lost, Correction, Opening Stock, Found, Other
+    notes: OptionalType[str] = None
+
+
+@router.post("/{product_id}/adjust-stock")
+async def adjust_stock(
+    product_id: str,
+    adjustment: StockAdjustment,
+    current_user: User = Depends(deps.get_staff_or_admin_user),
+):
+    """Adjust stock with audit trail. Positive = add, Negative = remove."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    product = await db_manager.db.products.find_one({"id": product_id}, {"_id": 0})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    new_stock = product.get("current_stock", 0) + adjustment.quantity
+    if new_stock < 0:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot reduce stock below 0. Current: {product.get('current_stock', 0)}, Adjustment: {adjustment.quantity}"
+        )
+
+    await db_manager.db.products.update_one(
+        {"id": product_id},
+        {"$set": {"current_stock": new_stock, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+
+    # Record in audit trail
+    audit_record = {
+        "event": "stock_adjustment",
+        "product_id": product_id,
+        "product_name": product.get("name"),
+        "old_stock": product.get("current_stock", 0),
+        "new_stock": new_stock,
+        "quantity": adjustment.quantity,
+        "reason": adjustment.reason,
+        "notes": adjustment.notes,
+        "created_by": current_user.username,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db_manager.db.inventory_audit.insert_one(audit_record)
+
+    return {
+        "message": f"Stock adjusted: {product.get('current_stock', 0)} → {new_stock}",
+        "product_id": product_id,
+        "old_stock": product.get("current_stock", 0),
+        "new_stock": new_stock,
+        "reason": adjustment.reason,
+    }
+
+
+@router.get("/{product_id}/stock-history")
+async def get_stock_history(
+    product_id: str,
+    current_user: User = Depends(deps.get_staff_or_admin_user),
+):
+    """Get stock movement history for a product."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    history = await db_manager.db.inventory_audit.find(
+        {"product_id": product_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+
+    return history

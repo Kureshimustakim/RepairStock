@@ -4,14 +4,15 @@ import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Plus, Search, RefreshCw, LayoutGrid } from 'lucide-react';
 import { Input } from '../../components/ui/input';
-import { Card, CardContent } from '../../components/ui/card';
 import RepairDialog from './components/RepairDialog';
 import RepairKanban from './components/RepairKanban';
+import RepairReceipt from './components/RepairReceipt';
 
 export default function Repairs() {
     const [searchQuery, setSearchQuery] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingJob, setEditingJob] = useState(null);
+    const [receiptJobId, setReceiptJobId] = useState(null);
 
     const { data: jobs = [], isLoading, refetch } = useQuery({
         queryKey: ['repair-jobs'],
@@ -19,9 +20,9 @@ export default function Repairs() {
     });
 
     const filteredJobs = jobs.filter(job =>
-        job.customer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.device_model.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.job_id.toLowerCase().includes(searchQuery.toLowerCase())
+        (job.customer_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (job.device_model || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (job.job_id || '').toLowerCase().includes(searchQuery.toLowerCase())
     );
 
     const handleEdit = (job) => {
@@ -67,13 +68,19 @@ export default function Repairs() {
             </div>
 
             <div className="flex-1 min-h-0">
-                <RepairKanban jobs={filteredJobs} onEdit={handleEdit} />
+                <RepairKanban jobs={filteredJobs} onEdit={handleEdit} onPrintReceipt={(job) => setReceiptJobId(job.job_id)} />
             </div>
 
             <RepairDialog
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
                 jobToEdit={editingJob}
+            />
+
+            <RepairReceipt
+                open={!!receiptJobId}
+                onOpenChange={(open) => { if (!open) setReceiptJobId(null); }}
+                jobId={receiptJobId}
             />
         </div>
     );

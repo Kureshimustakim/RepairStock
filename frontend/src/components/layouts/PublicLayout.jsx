@@ -34,10 +34,15 @@ const PublicLayout = ({ children }) => {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="h-16 flex items-center justify-between">
                         {/* Logo */}
-                        <Link to="/" className="flex items-center space-x-3">
-                            <div className="hidden sm:block">
-                                <h1 className="text-lg font-bold text-neutral-900">RepairStock</h1>
-                                <p className="text-xs text-neutral-500">Mobile Repair Experts</p>
+                        <Link to="/" className="flex items-center space-x-2">
+                            <div className="w-8 h-8 rounded-full bg-black flex items-center justify-center">
+                                <svg width="14" height="14" viewBox="0 0 32 32" fill="none">
+                                    <polygon points="16,4 28,27 4,27" fill="white" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h1 className="text-lg font-bold text-neutral-900 leading-none">RepairStock</h1>
+                                <p className="text-[10px] text-neutral-400 font-medium">Real Mobile Care</p>
                             </div>
                         </Link>
 
@@ -138,18 +143,18 @@ const PublicLayout = ({ children }) => {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
                     {/* Newsletter */}
                     <div style={{ background: 'linear-gradient(to right, #192953, #1e40af)', borderRadius: 12, padding: '2rem', marginBottom: '3rem' }}>
-                        <div className="grid md:grid-cols-2 gap-8 items-center">
+                        <div className="grid md:grid-cols-2 gap-6 items-center">
                             <div>
                                 <h3 style={{ color: '#ffffff', fontWeight: 700, fontSize: '1.25rem', marginBottom: '0.4rem' }}>Subscribe to Our Updates</h3>
                                 <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.9rem' }}>Get repair tips, special offers, and service updates</p>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-col sm:flex-row gap-2">
                                 <input
                                     type="email"
                                     placeholder="Enter your email"
-                                    style={{ flex: 1, padding: '0.75rem 1rem', borderRadius: 8, border: 'none', fontSize: '0.9rem', color: '#1f2937', background: '#ffffff' }}
+                                    style={{ flex: 1, padding: '0.75rem 1rem', borderRadius: 8, border: 'none', fontSize: '0.9rem', color: '#1f2937', background: '#ffffff', minWidth: 0 }}
                                 />
-                                <button style={{ padding: '0.75rem 1.25rem', background: '#ffffff', color: '#1d4ed8', fontWeight: 700, borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: '0.9rem' }}>
+                                <button style={{ padding: '0.75rem 1.25rem', background: '#ffffff', color: '#1d4ed8', fontWeight: 700, borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: '0.9rem', whiteSpace: 'nowrap', flexShrink: 0 }}>
                                     Subscribe
                                 </button>
                             </div>

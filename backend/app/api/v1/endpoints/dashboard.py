@@ -24,13 +24,25 @@ async def get_dashboard_stats(
 
         all_sales = await db_manager.db.sales.find({}, {"_id": 0, "total": 1, "created_at": 1}).to_list(10000)
 
+        # Also include retailer orders (approved/shipped/delivered)
+        all_retailer_orders = await db_manager.db.retailer_orders.find(
+            {"status": {"$in": ["Approved", "Shipped", "Delivered"]}},
+            {"_id": 0, "total": 1, "created_at": 1}
+        ).to_list(10000)
+
         total_sales_today = sum(
             s.get("total", 0) for s in all_sales
             if s.get("created_at") and datetime.fromisoformat(s["created_at"]) >= today
+        ) + sum(
+            o.get("total", 0) for o in all_retailer_orders
+            if o.get("created_at") and datetime.fromisoformat(o["created_at"]) >= today
         )
         total_sales_month = sum(
             s.get("total", 0) for s in all_sales
             if s.get("created_at") and datetime.fromisoformat(s["created_at"]) >= month_start
+        ) + sum(
+            o.get("total", 0) for o in all_retailer_orders
+            if o.get("created_at") and datetime.fromisoformat(o["created_at"]) >= month_start
         )
 
         total_customers = await db_manager.db.customers.count_documents({})
@@ -66,3 +78,81 @@ async def get_dashboard_stats(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch dashboard stats: {str(e)}")
+
+
+
+@router.get("/day-summary")
+async def day_end_summary(
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Day-end summary — today's sales, collections, expenses, repairs."""
+    if db_manager.db is None:
+        raise HTTPException(status_code=503, detail="Database connection not available")
+
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_iso = today.isoformat()
+
+    # Today's sales
+    sales_today = await db_manager.db.sales.find(
+        {"created_at": {"$gte": today_iso}},
+        {"_id": 0, "total": 1, "paid_amount": 1, "due_amount": 1}
+    ).to_list(1000)
+
+    total_sales = sum(s.get("total", 0) for s in sales_today)
+    total_collected_sales = sum(s.get("paid_amount", 0) for s in sales_today)
+    total_credit_given = sum(s.get("due_amount", 0) for s in sales_today)
+
+    # Today's payments received (from customers)
+    payments_in = await db_manager.db.payments.find(
+        {"entity_type": "customer", "created_at": {"$gte": today_iso}},
+        {"_id": 0, "amount": 1}
+    ).to_list(1000)
+    total_payments_in = sum(p.get("amount", 0) for p in payments_in)
+
+    # Today's payments out (to suppliers)
+    payments_out = await db_manager.db.payments.find(
+        {"entity_type": "supplier", "created_at": {"$gte": today_iso}},
+        {"_id": 0, "amount": 1}
+    ).to_list(1000)
+    total_payments_out = sum(p.get("amount", 0) for p in payments_out)
+
+    # Today's purchases
+    purchases_today = await db_manager.db.purchases.find(
+        {"created_at": {"$gte": today_iso}},
+        {"_id": 0, "total": 1, "paid_amount": 1}
+    ).to_list(1000)
+    total_purchases = sum(p.get("total", 0) for p in purchases_today)
+
+    # Today's repairs
+    repairs_today = await db_manager.db.repair_jobs.find(
+        {"created_at": {"$gte": today_iso}},
+        {"_id": 0, "status": 1, "actual_cost": 1, "cost_estimate": 1}
+    ).to_list(1000)
+    repairs_count = len(repairs_today)
+    repairs_completed = len([r for r in repairs_today if r.get("status") == "Completed"])
+
+    # Cash in hand estimate (collected from sales + payments in - payments out)
+    cash_in_hand = total_collected_sales + total_payments_in - total_payments_out
+
+    return {
+        "date": today_iso[:10],
+        "sales": {
+            "count": len(sales_today),
+            "total": total_sales,
+            "collected": total_collected_sales,
+            "credit_given": total_credit_given,
+        },
+        "collections": {
+            "from_customers": total_payments_in,
+            "to_suppliers": total_payments_out,
+        },
+        "purchases": {
+            "count": len(purchases_today),
+            "total": total_purchases,
+        },
+        "repairs": {
+            "new": repairs_count,
+            "completed": repairs_completed,
+        },
+        "cash_in_hand_estimate": cash_in_hand,
+    }

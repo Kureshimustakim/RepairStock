@@ -213,7 +213,7 @@ export default function Users() {
       {/* Premium Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-bold text-gradient-primary mb-2">
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
             User Management
           </h1>
           <p className="text-gray-600 text-base font-medium">Manage system users and permissions</p>
@@ -234,7 +234,7 @@ export default function Users() {
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-bold text-gradient-primary">Add New User</DialogTitle>
+              <DialogTitle className="text-2xl font-bold text-gray-900">Add New User</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">

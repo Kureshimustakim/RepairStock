@@ -63,8 +63,8 @@ export default function Suppliers() {
     };
 
     const filteredSuppliers = suppliers.filter(s =>
-        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.phone.includes(searchQuery)
+        (s.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (s.phone || '').includes(searchQuery)
     );
 
     const stats = {
@@ -172,7 +172,7 @@ export default function Suppliers() {
                                 <div>
                                     <span className="text-muted-foreground">Due: </span>
                                     <span className={supplier.outstanding_balance > 0 ? "font-bold text-red-600" : "font-bold text-green-600"}>
-                                        ₹{supplier.outstanding_balance || 0}
+                                        ₹{(supplier.outstanding_balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </span>
                                 </div>
                             </div>

@@ -24,7 +24,7 @@ export default function RecentSales({ className, sales, loading }) {
                     </CardDescription>
                 </div>
                 <Button asChild size="sm" className="ml-auto gap-1">
-                    <Link to="/sales">
+                    <Link to="/staff/sales">
                         View All <ArrowUpRight className="h-4 w-4" />
                     </Link>
                 </Button>
@@ -37,7 +37,7 @@ export default function RecentSales({ className, sales, loading }) {
                         <p className="text-sm text-muted-foreground">No recent sales found.</p>
                     ) : (
                         sales?.map((sale, i) => (
-                            <div key={i} className="flex items-center">
+                            <div key={sale.id || i} className="flex items-center">
                                 <Avatar className="h-9 w-9">
                                     <AvatarImage src={`https://ui-avatars.com/api/?name=${sale.customer_name}&background=random`} alt="Avatar" />
                                     <AvatarFallback>{sale.customer_name?.charAt(0)}</AvatarFallback>
@@ -45,10 +45,10 @@ export default function RecentSales({ className, sales, loading }) {
                                 <div className="ml-4 space-y-1">
                                     <p className="text-sm font-medium leading-none">{sale.customer_name}</p>
                                     <p className="text-xs text-muted-foreground">
-                                        {sale.product_name}
+                                        {sale.items?.length || 0} item(s)
                                     </p>
                                 </div>
-                                <div className="ml-auto font-medium">+{formatCurrency(sale.total_amount || 0)}</div>
+                                <div className="ml-auto font-medium">+{formatCurrency(sale.total || 0)}</div>
                             </div>
                         ))
                     )}

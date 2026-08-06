@@ -1,15 +1,10 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.responses import Response
-from starlette.requests import Request
-from starlette.types import ASGIApp
 from fastapi.staticfiles import StaticFiles
 from app.api.v1.api import api_router
 from app.core.config import settings
-from app.db.session import db_manager, Database
+from app.db.session import db_manager
 import logging
 from datetime import datetime, timezone
 
@@ -20,59 +15,88 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Security Headers Middleware
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        response = await call_next(request)
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["X-XSS-Protection"] = "1; mode=block"
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
-        # Relax CSP for Swagger UI docs pages (they load assets from cdn.jsdelivr.net)
-        if request.url.path in ("/docs", "/redoc"):
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; "
-                "script-src 'self' 'unsafe-inline' cdn.jsdelivr.net; "
-                "style-src 'self' 'unsafe-inline' cdn.jsdelivr.net; "
-                "img-src 'self' data: fastapi.tiangolo.com;"
-            )
-        else:
-            response.headers["Content-Security-Policy"] = "default-src 'self'"
-        return response
+DOCS_CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' cdn.jsdelivr.net; "
+    "img-src 'self' data: fastapi.tiangolo.com;"
+)
+DEFAULT_CSP = "default-src 'self'"
+
+SECURITY_HEADERS = [
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"x-xss-protection", b"1; mode=block"),
+    (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
+    (b"referrer-policy", b"strict-origin-when-cross-origin"),
+    (b"permissions-policy", b"geolocation=(), microphone=(), camera=()"),
+]
+
+
+# Security Headers Middleware - plain ASGI middleware (not BaseHTTPMiddleware,
+# which has a known deadlock bug under abandoned/disconnected requests)
+class SecurityHeadersMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        csp = DOCS_CSP if scope["path"] in ("/docs", "/redoc") else DEFAULT_CSP
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = message.setdefault("headers", [])
+                headers.extend(SECURITY_HEADERS)
+                headers.append((b"content-security-policy", csp.encode()))
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
     await db_manager.connect_to_database()
     
-    # Ensure default admin exists
-    try:
-        admin = await db_manager.db.users.find_one({"username": "admin"}, {"_id": 0})
-        if not admin:
-            # Create default admin
-            from app.core import security
-            from app.models.user import UserPermissions
-            import uuid
-            
-            hashed_pw = security.get_password_hash("admin123")
-            admin_doc = {
-                "id": str(uuid.uuid4()),
-                "username": "admin",
-                "email": "admin@repairstock.com",
-                "full_name": "System Administrator",
-                "role": "admin",
-                "permissions": UserPermissions(users=True).model_dump(),
-                "hashed_password": hashed_pw,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "failed_login_attempts": 0,
-                "lockout_until": None,
-            }
-            await db_manager.db.users.insert_one(admin_doc)
-            logger.info("Created default admin user")
-    except Exception as e:
-        logger.error(f"Failed to check/create admin: {e}")
+    # Optional bootstrap admin creation (disabled by default)
+    if settings.ALLOW_DEFAULT_ADMIN_BOOTSTRAP:
+        try:
+            admin = await db_manager.db.users.find_one(
+                {"username": settings.BOOTSTRAP_ADMIN_USERNAME}, {"_id": 0}
+            )
+            if not admin:
+                if not settings.BOOTSTRAP_ADMIN_PASSWORD:
+                    logger.warning(
+                        "Admin bootstrap is enabled but BOOTSTRAP_ADMIN_PASSWORD is empty; skipping admin creation."
+                    )
+                else:
+                    from app.core import security
+                    from app.models.user import UserPermissions
+                    import uuid
+
+                    hashed_pw = security.get_password_hash(
+                        settings.BOOTSTRAP_ADMIN_PASSWORD
+                    )
+                    admin_doc = {
+                        "id": str(uuid.uuid4()),
+                        "username": settings.BOOTSTRAP_ADMIN_USERNAME,
+                        "email": settings.BOOTSTRAP_ADMIN_EMAIL,
+                        "full_name": "System Administrator",
+                        "role": "admin",
+                        "permissions": UserPermissions(users=True).model_dump(),
+                        "hashed_password": hashed_pw,
+                        "created_at": datetime.now(timezone.utc).isoformat(),
+                        "failed_login_attempts": 0,
+                        "lockout_until": None,
+                    }
+                    await db_manager.db.users.insert_one(admin_doc)
+                    logger.warning(
+                        "Created bootstrap admin user from environment configuration."
+                    )
+        except Exception as e:
+            logger.error(f"Failed to check/create bootstrap admin: {e}")
 
     yield
 

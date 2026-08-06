@@ -20,10 +20,18 @@ export default function RetailerInvoices() {
     const q = searchQuery.toLowerCase();
     setFilteredOrders(
       orders.filter((o) =>
-        o.order_id.toLowerCase().includes(q)
+        (o.order_id || '').toLowerCase().includes(q)
       )
     );
   }, [searchQuery, orders]);
+
+  const escapeHtml = (value) =>
+    String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
 
   const fetchOrders = async () => {
     try {
@@ -43,8 +51,22 @@ export default function RetailerInvoices() {
 
   const handlePrint = (order) => {
     const win = window.open('', '_blank');
+    const safeOrderId = escapeHtml(order.order_id || 'N/A');
+    const safeStatus = escapeHtml(order.status || 'Unknown');
+    const safePaymentStatus = escapeHtml(order.payment_status || 'Unpaid');
+    const safeDate = escapeHtml(
+      order.created_at ? new Date(order.created_at).toLocaleDateString() : '-'
+    );
+    const itemRows = (order.items || []).map((item) => `
+            <tr>
+              <td>${escapeHtml(item.product_name || '-')}</td>
+              <td>${escapeHtml(item.quantity ?? '-')}</td>
+              <td>₹${Number(item.unit_price ?? 0).toFixed(2)}</td>
+              <td>₹${Number(item.total ?? 0).toFixed(2)}</td>
+            </tr>
+          `).join('');
     win.document.write(`
-      <html><head><title>Invoice ${order.order_id}</title>
+      <html><head><title>Invoice ${safeOrderId}</title>
       <style>
         body { font-family: Arial, sans-serif; padding: 40px; color: #111; }
         h1 { font-size: 22px; margin-bottom: 4px; }
@@ -55,22 +77,15 @@ export default function RetailerInvoices() {
         .total { font-size: 16px; font-weight: bold; margin-top: 20px; text-align: right; }
         .footer { margin-top: 40px; font-size: 12px; color: #888; border-top: 1px solid #eee; padding-top: 16px; }
       </style></head><body>
-      <h1>Invoice — ${order.order_id}</h1>
-      <div class="meta">Date: ${new Date(order.created_at).toLocaleDateString()} &nbsp;|&nbsp; Status: ${order.status} &nbsp;|&nbsp; Payment: ${order.payment_status}</div>
+      <h1>Invoice — ${safeOrderId}</h1>
+      <div class="meta">Date: ${safeDate} &nbsp;|&nbsp; Status: ${safeStatus} &nbsp;|&nbsp; Payment: ${safePaymentStatus}</div>
       <table>
         <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead>
         <tbody>
-          ${(order.items || []).map(item => `
-            <tr>
-              <td>${item.product_name}</td>
-              <td>${item.quantity}</td>
-              <td>₹${item.unit_price?.toFixed(2) ?? '-'}</td>
-              <td>₹${item.subtotal?.toFixed(2) ?? '-'}</td>
-            </tr>
-          `).join('')}
+          ${itemRows}
         </tbody>
       </table>
-      <div class="total">Total: ₹${order.total?.toFixed(2) ?? '-'}</div>
+      <div class="total">Total: ₹${Number(order.total ?? 0).toFixed(2)}</div>
       <div class="footer">RepairStock &nbsp;|&nbsp; Thank you for your business!</div>
       </body></html>
     `);

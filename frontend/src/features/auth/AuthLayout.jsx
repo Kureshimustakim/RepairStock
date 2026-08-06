@@ -1,158 +1,99 @@
-import { Smartphone } from 'lucide-react';
-
 export default function AuthLayout({ children, portalType = 'staff' }) {
     const isRetailer = portalType === 'retailer';
-
-    const bg = isRetailer
-        ? 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)'
-        : 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)';
-
-    const accentColor = isRetailer ? '#818cf8' : '#38bdf8';
-    const accentBg    = isRetailer ? 'rgba(129,140,248,0.25)' : 'rgba(56,189,248,0.2)';
-    const accentText  = isRetailer ? '#c7d2fe' : '#bae6fd';
 
     const features = isRetailer
         ? ['Wholesale pricing & bulk ordering', 'Real-time order tracking', 'Khata / ledger management', 'RMA & return requests']
         : ['Repair job tracking & Kanban board', 'Inventory & stock management', 'Sales, purchases & payments', 'Reports & business analytics'];
 
-    const stats = isRetailer
-        ? [{ value: 'B2B', label: 'Wholesale' }, { value: 'Live', label: 'Order Tracking' }, { value: 'Secure', label: 'Transactions' }]
-        : [{ value: '100%', label: 'Stock Visibility' }, { value: 'Live', label: 'Repair Updates' }, { value: 'PDF', label: 'Reports' }];
-
     return (
-        <div className="min-h-screen flex">
+        <div className="min-h-screen flex bg-gray-50 relative overflow-hidden">
 
-            {/* ── Left Panel ── */}
+            {/* ── Left side — Half moon / curved dark shape ── */}
             <div
-                className="hidden lg:flex lg:w-1/2 flex-col justify-between overflow-hidden relative"
-                style={{ background: bg, padding: '3.5rem' }}
+                className="hidden lg:flex fixed top-0 left-0 bottom-0 w-[48%] flex-col justify-between z-10"
+                style={{
+                    background: '#0a0f1a',
+                    borderRadius: '0 50% 50% 0',
+                    boxShadow: '20px 0 60px rgba(0,0,0,0.3)',
+                }}
             >
-                {/* Decorative circle — top right, pushed far enough not to overlap text */}
-                <div style={{
-                    position: 'absolute', width: 360, height: 360,
-                    top: -120, right: -120,
-                    borderRadius: '50%',
-                    background: accentColor,
-                    opacity: 0.08,
-                    pointerEvents: 'none',
-                }} />
-                {/* Decorative circle — bottom left */}
-                <div style={{
-                    position: 'absolute', width: 280, height: 280,
-                    bottom: -90, left: -90,
-                    borderRadius: '50%',
-                    background: accentColor,
-                    opacity: 0.08,
-                    pointerEvents: 'none',
-                }} />
-                {/* Subtle grid */}
-                <div style={{
-                    position: 'absolute', inset: 0,
-                    backgroundImage: 'linear-gradient(rgba(255,255,255,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.05) 1px,transparent 1px)',
-                    backgroundSize: '44px 44px',
-                    pointerEvents: 'none',
-                }} />
+                {/* Subtle inner glow */}
+                <div className="absolute inset-0 overflow-hidden" style={{ borderRadius: '0 50% 50% 0' }}>
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full"
+                        style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.03) 0%, transparent 70%)' }}
+                    />
+                </div>
 
-                {/* All content above decorations */}
-                <div style={{ position: 'relative', zIndex: 10, display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
-
-                    {/* Logo */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{
-                            width: 44, height: 44, borderRadius: 12,
-                            background: accentColor,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}>
-                            <Smartphone size={22} color="#ffffff" />
+                {/* Content */}
+                <div className="relative z-10 flex flex-col h-full justify-between p-12 pr-24">
+                    {/* Logo + Brand — BIG and prominent */}
+                    <div className="flex items-center gap-4">
+                        <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-xl">
+                            <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+                                <polygon points="16,4 28,27 4,27" fill="black" />
+                            </svg>
                         </div>
-                        <span style={{ color: '#ffffff', fontWeight: 800, fontSize: '1.4rem', letterSpacing: '-0.02em' }}>
-                            RepairStock
-                        </span>
+                        <div className="flex flex-col leading-tight">
+                            <span className="text-white font-bold text-2xl tracking-tight">RepairStock</span>
+                            <span className="text-white/50 text-sm font-medium">Real Mobile Care</span>
+                        </div>
                     </div>
 
                     {/* Center content */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-
-                        {/* Badge */}
-                        <div style={{
-                            display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-                            padding: '0.4rem 1rem', borderRadius: 999,
-                            background: accentBg,
-                            border: `1px solid ${accentColor}60`,
-                            width: 'fit-content',
-                        }}>
-                            <span style={{ width: 8, height: 8, borderRadius: '50%', background: accentColor, display: 'inline-block' }} />
-                            <span style={{ color: accentText, fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-                                {isRetailer ? 'Retailer Portal' : 'Staff Portal'}
-                            </span>
-                        </div>
-
-                        {/* Heading + description */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                            <h1 style={{ color: '#ffffff', fontWeight: 800, fontSize: '3rem', lineHeight: 1.15, letterSpacing: '-0.02em', margin: 0 }}>
-                                {isRetailer ? <>Your wholesale<br />business, simplified.</> : <>Manage your shop<br />with confidence.</>}
+                    <div className="space-y-8">
+                        <div className="space-y-4">
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/10">
+                                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                                <span className="text-white/80 text-xs font-semibold uppercase tracking-wider">
+                                    {isRetailer ? 'Retailer Portal' : 'Staff Portal'}
+                                </span>
+                            </div>
+                            <h1 className="text-white text-5xl font-bold leading-tight tracking-tight">
+                                Your business,<br />simplified<br />with us.
                             </h1>
-                            <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1.1rem', lineHeight: 1.65, margin: 0 }}>
+                            <p className="text-white/50 text-base leading-relaxed max-w-[280px]">
                                 {isRetailer
-                                    ? 'Browse wholesale catalog, place bulk orders, and track your ledger — all in one place.'
-                                    : 'Repairs, inventory, sales, customers and reports — everything your shop needs.'}
+                                    ? 'Browse catalog, place orders, and track your ledger.'
+                                    : 'Repairs, inventory, sales, customers and reports — all in one place.'}
                             </p>
                         </div>
 
                         {/* Feature list */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                        <div className="space-y-3">
                             {features.map((item) => (
-                                <div key={item} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    <div style={{
-                                        width: 24, height: 24, borderRadius: '50%',
-                                        background: accentBg,
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                        flexShrink: 0,
-                                    }}>
-                                        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke={accentText} strokeWidth="2.5">
+                                <div key={item} className="flex items-center gap-3">
+                                    <div className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
+                                        <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="3">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
                                     </div>
-                                    <span style={{ color: '#ffffff', fontSize: '1rem' }}>{item}</span>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Stat strip */}
-                        <div style={{
-                            display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)',
-                            gap: '1rem', paddingTop: '1.5rem',
-                            borderTop: '1px solid rgba(255,255,255,0.15)',
-                        }}>
-                            {stats.map((stat) => (
-                                <div key={stat.label} style={{ textAlign: 'center' }}>
-                                    <p style={{ color: '#ffffff', fontWeight: 800, fontSize: '1.3rem', margin: 0 }}>{stat.value}</p>
-                                    <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.8rem', marginTop: '0.2rem' }}>{stat.label}</p>
+                                    <span className="text-white/70 text-sm">{item}</span>
                                 </div>
                             ))}
                         </div>
                     </div>
 
                     {/* Footer */}
-                    <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.82rem', margin: 0 }}>
-                        © {new Date().getFullYear()} RepairStock. All rights reserved.
+                    <p className="text-white/30 text-xs">
+                        © {new Date().getFullYear()} Real Mobile Care
                     </p>
                 </div>
             </div>
 
             {/* ── Right Panel — Form ── */}
-            <div className="w-full lg:w-1/2 flex items-center justify-center bg-white" style={{ padding: '3rem 4rem' }}>
-                <div style={{ width: '100%', maxWidth: 560 }}>
+            <div className="w-full lg:ml-[48%] flex items-center justify-center px-6 py-12 lg:px-16 min-h-screen">
+                <div className="w-full max-w-md">
                     {/* Mobile logo */}
-                    <div className="lg:hidden" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '2.5rem' }}>
-                        <div style={{
-                            width: 36, height: 36, borderRadius: 10,
-                            background: isRetailer ? '#4f46e5' : '#0f172a',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}>
-                            <Smartphone size={18} color="#ffffff" />
+                    <div className="lg:hidden flex items-center gap-3 mb-10">
+                        <div className="w-9 h-9 rounded-full bg-gray-900 flex items-center justify-center">
+                            <svg width="16" height="16" viewBox="0 0 32 32" fill="none">
+                                <polygon points="16,4 28,27 4,27" fill="white" />
+                            </svg>
                         </div>
-                        <span style={{ fontWeight: 700, color: '#111827', fontSize: '1.1rem' }}>RepairStock</span>
+                        <div className="flex flex-col leading-tight">
+                            <span className="font-bold text-gray-900 text-lg">RepairStock</span>
+                            <span className="text-gray-400 text-[10px] font-medium">Real Mobile Care</span>
+                        </div>
                     </div>
 
                     {children}

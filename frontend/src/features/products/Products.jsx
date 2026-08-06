@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Plus, Search, Grid, List, Download } from 'lucide-react';
 import ProductList from './components/ProductList';
 import ProductDialog from './components/ProductDialog';
+import StockAdjustDialog from './components/StockAdjustDialog';
 import { toast } from 'sonner';
 
 export default function Products() {
@@ -16,6 +17,7 @@ export default function Products() {
     const [stockFilter, setStockFilter] = useState('all');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null);
+    const [adjustProduct, setAdjustProduct] = useState(null);
 
     const { data: products = [], isLoading } = useQuery({
         queryKey: ['products'],
@@ -27,8 +29,9 @@ export default function Products() {
 
     // Derived state for filtering
     const filteredProducts = products.filter(product => {
-        const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            product.sku.toLowerCase().includes(searchQuery.toLowerCase());
+        const query = searchQuery.toLowerCase();
+        const matchesSearch = (product.name || '').toLowerCase().includes(query) ||
+            (product.sku || '').toLowerCase().includes(query);
         const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
         const matchesStock = stockFilter === 'all' ||
             (stockFilter === 'low' && product.current_stock <= product.min_stock_level) ||
@@ -125,12 +128,19 @@ export default function Products() {
                 viewMode={viewMode}
                 loading={isLoading}
                 onEdit={handleEdit}
+                onAdjustStock={(product) => setAdjustProduct(product)}
             />
 
             <ProductDialog
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
                 product={editingProduct}
+            />
+
+            <StockAdjustDialog
+                open={!!adjustProduct}
+                onOpenChange={(open) => { if (!open) setAdjustProduct(null); }}
+                product={adjustProduct}
             />
         </div>
     );

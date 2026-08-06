@@ -11,29 +11,97 @@ router = APIRouter()
 async def create_purchase(
     purchase_input: PurchaseCreate, current_user: User = Depends(deps.get_current_user)
 ):
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
     purchase_dict = purchase_input.model_dump()
     purchase_dict["created_by"] = current_user.username
     purchase_obj = Purchase(**purchase_dict)
     doc = purchase_obj.model_dump()
 
-    # Update product stock
-    for item in purchase_input.items:
-        await db_manager.db.products.update_one(
-            {"id": item.product_id}, {"$inc": {"current_stock": item.quantity}}
+    updated_stock = []
+    supplier_balance_applied = False
+    try:
+        # Update product stock
+        for item in purchase_input.items:
+            result = await db_manager.db.products.update_one(
+                {"id": item.product_id}, {"$inc": {"current_stock": item.quantity}}
+            )
+            if result.matched_count == 0:
+                raise HTTPException(
+                    status_code=404, detail=f"Product not found: {item.product_id}"
+                )
+            updated_stock.append(item)
+
+        # Update supplier balance
+        supplier_result = await db_manager.db.suppliers.update_one(
+            {"id": purchase_input.supplier_id},
+            {
+                "$inc": {
+                    "total_supplied": purchase_input.total,
+                    "outstanding_balance": purchase_input.due_amount,
+                }
+            },
         )
+        if supplier_result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Supplier not found")
+        supplier_balance_applied = True
 
-    # Update supplier balance
-    await db_manager.db.suppliers.update_one(
-        {"id": purchase_input.supplier_id},
-        {
-            "$inc": {
-                "total_supplied": purchase_input.total,
-                "outstanding_balance": purchase_input.due_amount,
+        await db_manager.db.purchases.insert_one(doc)
+    except HTTPException:
+        for item in updated_stock:
+            await db_manager.db.products.update_one(
+                {"id": item.product_id}, {"$inc": {"current_stock": -item.quantity}}
+            )
+        if supplier_balance_applied:
+            await db_manager.db.suppliers.update_one(
+                {"id": purchase_input.supplier_id},
+                {
+                    "$inc": {
+                        "total_supplied": -purchase_input.total,
+                        "outstanding_balance": -purchase_input.due_amount,
+                    }
+                },
+            )
+        raise
+    except Exception as e:
+        for item in updated_stock:
+            await db_manager.db.products.update_one(
+                {"id": item.product_id}, {"$inc": {"current_stock": -item.quantity}}
+            )
+        if supplier_balance_applied:
+            await db_manager.db.suppliers.update_one(
+                {"id": purchase_input.supplier_id},
+                {
+                    "$inc": {
+                        "total_supplied": -purchase_input.total,
+                        "outstanding_balance": -purchase_input.due_amount,
+                    }
+                },
+            )
+        raise HTTPException(status_code=500, detail="Failed to create purchase") from e
+
+    # Auto-create payment record if paid_amount > 0 (audit trail)
+    if purchase_input.paid_amount > 0:
+        try:
+            from app.models.payment import Payment
+            payment_dict = {
+                "entity_type": "supplier",
+                "entity_id": purchase_input.supplier_id,
+                "entity_name": purchase_input.supplier_name,
+                "amount": purchase_input.paid_amount,
+                "payment_method": purchase_input.payment_method,
+                "notes": f"Payment at purchase (Purchase #{purchase_obj.id[:8]})",
+                "created_by": current_user.username,
             }
-        },
-    )
+            payment_obj_record = Payment(**payment_dict)
+            await db_manager.db.payments.insert_one(payment_obj_record.model_dump())
+        except Exception:
+            pass  # Non-critical
 
-    await db_manager.db.purchases.insert_one(doc)
     return purchase_obj
 
 @router.get("/", response_model=List[Purchase])
@@ -51,3 +119,141 @@ async def get_purchase(
     if not purchase:
         raise HTTPException(status_code=404, detail="Purchase not found")
     return Purchase(**purchase)
+
+
+@router.put("/{purchase_id}", response_model=Purchase)
+async def update_purchase(
+    purchase_id: str,
+    purchase_input: PurchaseCreate,
+    current_user: User = Depends(deps.get_staff_or_admin_user),
+):
+    """Update a purchase — adjusts stock and supplier balance based on differences."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    old_purchase = await db_manager.db.purchases.find_one({"id": purchase_id}, {"_id": 0})
+    if not old_purchase:
+        raise HTTPException(status_code=404, detail="Purchase not found")
+
+    # --- Reverse old stock changes ---
+    for item in old_purchase.get("items", []):
+        await db_manager.db.products.update_one(
+            {"id": item["product_id"]},
+            {"$inc": {"current_stock": -item["quantity"]}},
+        )
+
+    # --- Reverse old supplier balance ---
+    old_supplier_id = old_purchase.get("supplier_id")
+    if old_supplier_id:
+        await db_manager.db.suppliers.update_one(
+            {"id": old_supplier_id},
+            {
+                "$inc": {
+                    "total_supplied": -old_purchase.get("total", 0),
+                    "outstanding_balance": -old_purchase.get("due_amount", 0),
+                }
+            },
+        )
+
+    # --- Apply new stock changes ---
+    for item in purchase_input.items:
+        result = await db_manager.db.products.update_one(
+            {"id": item.product_id},
+            {"$inc": {"current_stock": item.quantity}},
+        )
+        if result.matched_count == 0:
+            # Rollback: re-apply old stock
+            for old_item in old_purchase.get("items", []):
+                await db_manager.db.products.update_one(
+                    {"id": old_item["product_id"]},
+                    {"$inc": {"current_stock": old_item["quantity"]}},
+                )
+            if old_supplier_id:
+                await db_manager.db.suppliers.update_one(
+                    {"id": old_supplier_id},
+                    {
+                        "$inc": {
+                            "total_supplied": old_purchase.get("total", 0),
+                            "outstanding_balance": old_purchase.get("due_amount", 0),
+                        }
+                    },
+                )
+            raise HTTPException(status_code=404, detail=f"Product not found: {item.product_id}")
+
+    # --- Apply new supplier balance ---
+    supplier_result = await db_manager.db.suppliers.update_one(
+        {"id": purchase_input.supplier_id},
+        {
+            "$inc": {
+                "total_supplied": purchase_input.total,
+                "outstanding_balance": purchase_input.due_amount,
+            }
+        },
+    )
+    if supplier_result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Supplier not found")
+
+    # --- Update the purchase document ---
+    update_doc = purchase_input.model_dump()
+    update_doc["created_by"] = old_purchase.get("created_by", current_user.username)
+
+    await db_manager.db.purchases.update_one(
+        {"id": purchase_id}, {"$set": update_doc}
+    )
+
+    updated = await db_manager.db.purchases.find_one({"id": purchase_id}, {"_id": 0})
+    return Purchase(**updated)
+
+
+@router.delete("/{purchase_id}")
+async def delete_purchase(
+    purchase_id: str,
+    current_user: User = Depends(deps.get_admin_user),
+):
+    """Delete a purchase — reverses stock and supplier balance. Admin only."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    purchase = await db_manager.db.purchases.find_one({"id": purchase_id}, {"_id": 0})
+    if not purchase:
+        raise HTTPException(status_code=404, detail="Purchase not found")
+
+    # Reverse stock (with guard against negative)
+    for item in purchase.get("items", []):
+        product = await db_manager.db.products.find_one(
+            {"id": item["product_id"]}, {"_id": 0, "current_stock": 1}
+        )
+        if product:
+            new_stock = max(0, product.get("current_stock", 0) - item["quantity"])
+            await db_manager.db.products.update_one(
+                {"id": item["product_id"]},
+                {"$set": {"current_stock": new_stock}},
+            )
+
+    # Reverse supplier balance
+    if purchase.get("supplier_id"):
+        await db_manager.db.suppliers.update_one(
+            {"id": purchase["supplier_id"]},
+            {
+                "$inc": {
+                    "total_supplied": -purchase.get("total", 0),
+                    "outstanding_balance": -purchase.get("due_amount", 0),
+                }
+            },
+        )
+
+    # Delete related payment records (auto-created at purchase time)
+    await db_manager.db.payments.delete_many(
+        {"notes": {"$regex": f"Purchase #{purchase_id[:8]}"}}
+    )
+
+    # Delete the purchase
+    await db_manager.db.purchases.delete_one({"id": purchase_id})
+
+    return {"message": "Purchase deleted — stock and supplier balance reversed"}

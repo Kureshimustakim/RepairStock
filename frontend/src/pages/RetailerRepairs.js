@@ -107,12 +107,11 @@ export default function RetailerRepairs() {
                 <h2 className="text-xl font-bold text-neutral-900">{jobData.job_id}</h2>
                 <p className="text-neutral-500 text-sm mt-0.5">{jobData.device_model}</p>
               </div>
-              <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${
-                jobData.status === 'Completed' ? 'bg-green-100 text-green-700 border-green-200' :
-                jobData.status === 'Ready for Pickup' ? 'bg-blue-100 text-blue-700 border-blue-200' :
-                jobData.status === 'In Progress' ? 'bg-yellow-100 text-yellow-700 border-yellow-200' :
-                'bg-neutral-100 text-neutral-600 border-neutral-200'
-              }`}>
+              <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${jobData.status === 'Completed' ? 'bg-green-100 text-green-700 border-green-200' :
+                  jobData.status === 'Ready for Pickup' ? 'bg-blue-100 text-blue-700 border-blue-200' :
+                    jobData.status === 'In Progress' ? 'bg-yellow-100 text-yellow-700 border-yellow-200' :
+                      'bg-neutral-100 text-neutral-600 border-neutral-200'
+                }`}>
                 {jobData.status}
               </span>
             </div>
@@ -131,8 +130,8 @@ export default function RetailerRepairs() {
                 <IndianRupee className="w-5 h-5 text-indigo-500 mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-1">Cost Estimate</p>
-                  <p className="text-sm font-bold text-neutral-900">₹{jobData.cost_estimate?.toFixed(2)}</p>
-                  {jobData.actual_cost && (
+                  <p className="text-sm font-bold text-neutral-900">₹{(jobData.cost_estimate ?? 0).toFixed(2)}</p>
+                  {jobData.actual_cost != null && (
                     <p className="text-xs text-neutral-500 mt-0.5">Actual: ₹{jobData.actual_cost.toFixed(2)}</p>
                   )}
                 </div>

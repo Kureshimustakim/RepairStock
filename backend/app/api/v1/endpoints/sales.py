@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from app.api import deps
 from app.db.session import db_manager
 from app.models.sales import Sale, SaleCreate, SaleItem
+from app.models.payment import Payment
 from app.models.user import User
 from app.services.sms import send_sale_thank_you_message
 
@@ -12,32 +13,85 @@ router = APIRouter()
 
 @router.post("/", response_model=Sale)
 async def create_sale(
-    sale_input: SaleCreate, current_user: User = Depends(deps.get_current_user)
+    sale_input: SaleCreate, current_user: User = Depends(deps.get_staff_or_admin_user)
 ):
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
     sale_dict = sale_input.model_dump()
     sale_dict["created_by"] = current_user.username
     sale_obj = Sale(**sale_dict)
     doc = sale_obj.model_dump()
 
-    # Update product stock
-    for item in sale_input.items:
-        await db_manager.db.products.update_one(
-            {"id": item.product_id}, {"$inc": {"current_stock": -item.quantity}}
-        )
+    updated_stock = []
+    customer_balance_applied = False
+    try:
+        # Update product stock with optimistic concurrency checks
+        for item in sale_input.items:
+            result = await db_manager.db.products.update_one(
+                {"id": item.product_id, "current_stock": {"$gte": item.quantity}},
+                {"$inc": {"current_stock": -item.quantity}},
+            )
+            if result.modified_count == 0:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Insufficient or changed stock for product {item.product_id}",
+                )
+            updated_stock.append(item)
 
-    # Update customer balance
-    if sale_input.customer_id:
-        await db_manager.db.customers.update_one(
-            {"id": sale_input.customer_id},
-            {
-                "$inc": {
-                    "total_purchases": sale_input.total,
-                    "outstanding_balance": sale_input.due_amount,
-                }
-            },
-        )
+        # Update customer balance
+        if sale_input.customer_id:
+            customer_result = await db_manager.db.customers.update_one(
+                {"id": sale_input.customer_id},
+                {
+                    "$inc": {
+                        "total_purchases": sale_input.total,
+                        "outstanding_balance": sale_input.due_amount,
+                    }
+                },
+            )
+            if customer_result.matched_count == 0:
+                raise HTTPException(status_code=404, detail="Customer not found")
+            customer_balance_applied = True
 
-    await db_manager.db.sales.insert_one(doc)
+        await db_manager.db.sales.insert_one(doc)
+    except HTTPException:
+        for item in updated_stock:
+            await db_manager.db.products.update_one(
+                {"id": item.product_id},
+                {"$inc": {"current_stock": item.quantity}},
+            )
+        if sale_input.customer_id and customer_balance_applied:
+            await db_manager.db.customers.update_one(
+                {"id": sale_input.customer_id},
+                {
+                    "$inc": {
+                        "total_purchases": -sale_input.total,
+                        "outstanding_balance": -sale_input.due_amount,
+                    }
+                },
+            )
+        raise
+    except Exception as e:
+        for item in updated_stock:
+            await db_manager.db.products.update_one(
+                {"id": item.product_id},
+                {"$inc": {"current_stock": item.quantity}},
+            )
+        if sale_input.customer_id and customer_balance_applied:
+            await db_manager.db.customers.update_one(
+                {"id": sale_input.customer_id},
+                {
+                    "$inc": {
+                        "total_purchases": -sale_input.total,
+                        "outstanding_balance": -sale_input.due_amount,
+                    }
+                },
+            )
+        raise HTTPException(status_code=500, detail="Failed to create sale") from e
 
     if sale_input.customer_id:
         try:
@@ -53,9 +107,27 @@ async def create_sale(
         except Exception:
             pass
 
+    # Auto-create payment record if paid_amount > 0 (audit trail)
+    if sale_input.paid_amount > 0:
+        try:
+            payment_dict = {
+                "entity_type": "customer",
+                "entity_id": sale_input.customer_id or sale_obj.id,
+                "entity_name": sale_input.customer_name,
+                "amount": sale_input.paid_amount,
+                "payment_method": sale_input.payment_method,
+                "notes": f"Payment at sale (Sale #{sale_obj.id[:8]})",
+                "created_by": current_user.username,
+            }
+            payment_obj = Payment(**payment_dict)
+            await db_manager.db.payments.insert_one(payment_obj.model_dump())
+        except Exception:
+            pass  # Non-critical — sale is already recorded
+
     return sale_obj
 
 
+@router.get("", response_model=List[Sale])
 @router.get("/", response_model=List[Sale])
 async def get_sales(current_user: User = Depends(deps.get_current_user)):
     sales = (
@@ -75,41 +147,75 @@ async def get_sale(sale_id: str, current_user: User = Depends(deps.get_current_u
 
 
 class SalePaymentUpdate(BaseModel):
-    paid_amount: float
-    payment_method: str
+    payment_method: Optional[str] = None
     notes: Optional[str] = None
 
 
 @router.put("/{sale_id}", response_model=Sale)
-async def update_sale_payment(
+async def update_sale(
     sale_id: str,
     update: SalePaymentUpdate,
     current_user: User = Depends(deps.get_current_user),
 ):
-    """Update payment details for a sale (paid amount, method, notes)."""
+    """Update sale metadata (payment method, notes). Use Payments page to record payments."""
     sale = await db_manager.db.sales.find_one({"id": sale_id}, {"_id": 0})
     if not sale:
         raise HTTPException(status_code=404, detail="Sale not found")
 
-    new_due = max(0.0, sale["total"] - update.paid_amount)
-    update_doc = {
-        "paid_amount": update.paid_amount,
-        "due_amount": new_due,
-        "payment_method": update.payment_method,
-    }
+    update_doc = {}
+    if update.payment_method is not None:
+        update_doc["payment_method"] = update.payment_method
     if update.notes is not None:
         update_doc["notes"] = update.notes
 
-    # Adjust customer outstanding balance if customer is linked
-    if sale.get("customer_id"):
-        old_due = sale.get("due_amount", 0.0)
-        balance_change = old_due - new_due  # positive → customer paid more → reduce balance
-        if balance_change != 0:
-            await db_manager.db.customers.update_one(
-                {"id": sale["customer_id"]},
-                {"$inc": {"outstanding_balance": -balance_change}},
-            )
+    if update_doc:
+        await db_manager.db.sales.update_one({"id": sale_id}, {"$set": update_doc})
 
-    await db_manager.db.sales.update_one({"id": sale_id}, {"$set": update_doc})
     updated = await db_manager.db.sales.find_one({"id": sale_id}, {"_id": 0})
     return Sale(**updated)
+
+
+@router.delete("/{sale_id}")
+async def cancel_sale(
+    sale_id: str,
+    current_user: User = Depends(deps.get_admin_user),
+):
+    """Cancel/void a sale — restores stock and reverses customer balance. Admin only."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    sale = await db_manager.db.sales.find_one({"id": sale_id}, {"_id": 0})
+    if not sale:
+        raise HTTPException(status_code=404, detail="Sale not found")
+
+    # Restore stock for all items
+    for item in sale.get("items", []):
+        await db_manager.db.products.update_one(
+            {"id": item["product_id"]},
+            {"$inc": {"current_stock": item["quantity"]}},
+        )
+
+    # Reverse customer balance if linked
+    if sale.get("customer_id"):
+        await db_manager.db.customers.update_one(
+            {"id": sale["customer_id"]},
+            {
+                "$inc": {
+                    "total_purchases": -sale.get("total", 0),
+                    "outstanding_balance": -sale.get("due_amount", 0),
+                }
+            },
+        )
+
+    # Delete related payment records for this sale
+    await db_manager.db.payments.delete_many(
+        {"notes": {"$regex": f"Sale #{sale_id[:8]}"}}
+    )
+
+    # Delete the sale
+    await db_manager.db.sales.delete_one({"id": sale_id})
+
+    return {"message": "Sale cancelled — stock restored and balance reversed"}

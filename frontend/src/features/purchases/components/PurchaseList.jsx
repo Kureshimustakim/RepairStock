@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     Table,
     TableBody,
@@ -9,9 +10,29 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
-import { ShoppingBag, Eye, Truck } from 'lucide-react';
+import { ShoppingBag, Eye, Truck, Pencil, Trash2 } from 'lucide-react';
+import { axiosInstance } from '../../../App';
+import { toast } from 'sonner';
 
-export default function PurchaseList({ purchases, loading, onViewPurchase }) {
+export default function PurchaseList({ purchases, loading, onViewPurchase, onEditPurchase }) {
+    const queryClient = useQueryClient();
+
+    const deleteMutation = useMutation({
+        mutationFn: async (purchaseId) => await axiosInstance.delete(`/purchases/${purchaseId}`),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['purchases'] });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
+            queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+            toast.success('Purchase deleted — stock and balance reversed');
+        },
+        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to delete purchase'),
+    });
+
+    const handleDelete = (purchase) => {
+        if (window.confirm(`Delete purchase from "${purchase.supplier_name}" for ₹${purchase.total}? This will reverse stock and supplier balance.`)) {
+            deleteMutation.mutate(purchase.id);
+        }
+    };
     if (loading) {
         return <div className="text-center py-10">Loading purchase history...</div>;
     }
@@ -63,12 +84,18 @@ export default function PurchaseList({ purchases, loading, onViewPurchase }) {
                                 </TableCell>
                                 <TableCell>
                                     <Badge variant={purchase.due_amount > 0 ? "destructive" : "success"} className={purchase.due_amount > 0 ? "bg-red-500" : "bg-green-500"}>
-                                        {purchase.due_amount > 0 ? `Due: ${purchase.due_amount}` : 'Paid'}
+                                        {purchase.due_amount > 0 ? `Due: ₹${purchase.due_amount.toLocaleString('en-IN')}` : 'Paid'}
                                     </Badge>
                                 </TableCell>
-                                <TableCell className="text-right">
+                                <TableCell className="text-right space-x-1">
                                     <Button variant="ghost" size="sm" onClick={() => onViewPurchase(purchase)}>
-                                        <Eye className="w-4 h-4 mr-2" /> View
+                                        <Eye className="w-4 h-4 mr-1" /> View
+                                    </Button>
+                                    <Button variant="ghost" size="sm" onClick={() => onEditPurchase(purchase)}>
+                                        <Pencil className="w-4 h-4 mr-1" /> Edit
+                                    </Button>
+                                    <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-700" onClick={() => handleDelete(purchase)}>
+                                        <Trash2 className="w-4 h-4 mr-1" /> Delete
                                     </Button>
                                 </TableCell>
                             </TableRow>

@@ -101,6 +101,28 @@ async def register(
 
         await db_manager.db.users.insert_one(doc)
 
+        # Auto-create customer record for retailer users
+        if user_input.role == "retailer" and user_input.phone:
+            existing_customer = await db_manager.db.customers.find_one(
+                {"phone": security.sanitize_input(user_input.phone, max_length=20)}, {"_id": 0, "id": 1}
+            )
+            if not existing_customer:
+                from app.models.customer import Customer
+                customer_obj = Customer(
+                    name=security.sanitize_input(user_input.full_name, max_length=100),
+                    phone=security.sanitize_input(user_input.phone, max_length=20),
+                    email=user_input.email.lower().strip() if user_input.email else None,
+                    customer_type="retailer",
+                    portal_user_id=user_id,
+                )
+                await db_manager.db.customers.insert_one(customer_obj.model_dump())
+            else:
+                # Link existing customer to this user
+                await db_manager.db.customers.update_one(
+                    {"id": existing_customer["id"]},
+                    {"$set": {"customer_type": "retailer", "portal_user_id": user_id}}
+                )
+
         client_ip = request.client.host if request.client else "unknown"
         creator = current_user.username if current_user else "anonymous"
         logger.info(f"User created: {sanitized_username} by {creator} from {client_ip}")
@@ -121,7 +143,7 @@ async def register(
         raise
     except Exception as e:
         logger.error(f"Error creating user: {str(e)}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to create user: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to create user")
 
 
 @router.post("/login", response_model=Token)
@@ -241,10 +263,9 @@ async def forgot_password(request_data: ForgotPasswordRequest):
         )
         sent = send_password_reset_email(user["email"], reset_token)
         if not sent:
-            # SMTP not configured — log the reset link so it can be used manually
+            # SMTP not configured — log that a reset was requested (without exposing the token)
             logger.warning(
-                f"SMTP not configured. Password reset link for {user['email']}: "
-                f"{settings.FRONTEND_URL}/reset-password?token={reset_token}"
+                f"SMTP not configured. Password reset requested for {user['email']} but email could not be sent."
             )
         else:
             logger.info(f"Password reset email sent to {user['email']}")

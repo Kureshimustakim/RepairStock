@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
-import { axiosInstance } from '../App';
+import { axiosInstance, buildBackendAssetUrl } from '../App';
 import { toast } from 'sonner';
 
 export default function ImageUpload({ value, onChange, onRemove }) {
@@ -48,7 +48,7 @@ export default function ImageUpload({ value, onChange, onRemove }) {
                 {value ? (
                     <div className="relative w-40 h-40 rounded-xl overflow-hidden border border-white/10 group">
                         <img
-                            src={process.env.REACT_APP_BACKEND_URL + value}
+                            src={buildBackendAssetUrl(value)}
                             alt="Product"
                             className="w-full h-full object-cover transition-transform group-hover:scale-110"
                         />

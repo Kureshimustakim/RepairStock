@@ -10,10 +10,10 @@ import {
 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { axiosInstance } from '../../../App';
+import { axiosInstance, buildBackendAssetUrl } from '../../../App';
 import { toast } from 'sonner';
 
-export default function ProductList({ products, viewMode, onEdit, loading }) {
+export default function ProductList({ products, viewMode, onEdit, onAdjustStock, loading }) {
     const queryClient = useQueryClient();
 
     const deleteMutation = useMutation({
@@ -71,7 +71,7 @@ export default function ProductList({ products, viewMode, onEdit, loading }) {
                         )}>
                             {product.image_url ? (
                                 <img
-                                    src={process.env.REACT_APP_BACKEND_URL + product.image_url}
+                                    src={buildBackendAssetUrl(product.image_url)}
                                     alt={product.name}
                                     className="w-full h-full object-cover transition-transform group-hover:scale-105"
                                 />
@@ -123,6 +123,9 @@ export default function ProductList({ products, viewMode, onEdit, loading }) {
 
                             {viewMode === 'list' && (
                                 <div className="flex gap-2 ml-auto">
+                                    <Button size="sm" variant="outline" onClick={() => onAdjustStock && onAdjustStock(product)}>
+                                        Stock
+                                    </Button>
                                     <Button size="sm" variant="outline" onClick={() => onEdit(product)}>
                                         <Edit className="w-4 h-4 mr-2" /> Edit
                                     </Button>

@@ -18,19 +18,30 @@ const RetailerLayout = ({ user, children, onLogout }) => {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [balance, setBalance] = useState(null);
     const [pendingOrders, setPendingOrders] = useState(null);
+    const [showProfile, setShowProfile] = useState(false);
     const location = useLocation();
 
     useEffect(() => {
         axiosInstance.get('/retailer/credit-balance')
             .then(res => setBalance(res.data))
-            .catch(() => {});
+            .catch(() => { });
         axiosInstance.get('/retailer/orders')
             .then(res => {
                 const pending = res.data.filter(o => o.status === 'Pending').length;
                 setPendingOrders(pending);
             })
-            .catch(() => {});
+            .catch(() => { });
     }, []);
+
+    // Close profile dropdown on outside click
+    useEffect(() => {
+        if (!showProfile) return;
+        const handler = (e) => {
+            if (!e.target.closest('[data-profile-retailer]')) setShowProfile(false);
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, [showProfile]);
 
     const navigation = [
         { name: 'Dashboard', href: '/retailer/dashboard', icon: Home },
@@ -39,7 +50,6 @@ const RetailerLayout = ({ user, children, onLogout }) => {
         { name: 'Ledger', href: '/retailer/ledger', icon: History },
         { name: 'Repair Service', href: '/retailer/repairs', icon: Wrench },
         { name: 'Invoices', href: '/retailer/invoices', icon: FileText },
-        { name: 'Account', href: '/retailer/account', icon: Settings },
     ];
 
     const isActive = (path) => location.pathname === path;
@@ -51,24 +61,26 @@ const RetailerLayout = ({ user, children, onLogout }) => {
                 <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
                     {/* Logo & Brand */}
                     <Link to="/retailer/dashboard" className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-primary-500 rounded-lg flex items-center justify-center text-white font-bold">
-                            RS
+                        <div className="w-10 h-10 bg-gray-900 rounded-full flex items-center justify-center">
+                            <svg width="18" height="18" viewBox="0 0 32 32" fill="none">
+                                <polygon points="16,4 28,27 4,27" fill="white" />
+                            </svg>
                         </div>
                         <div className="hidden sm:block">
-                            <h1 className="text-lg font-bold text-neutral-900">RepairStock</h1>
-                            <p className="text-xs text-neutral-500">Retailer Portal</p>
+                            <h1 className="text-lg font-bold text-gray-900">RepairStock</h1>
+                            <p className="text-xs text-gray-500">Real Mobile Care</p>
                         </div>
                     </Link>
 
                     {/* Desktop Navigation */}
                     <nav className="hidden lg:flex items-center space-x-1">
-                        {navigation.slice(0, 5).map((item) => (
+                        {navigation.map((item) => (
                             <Link
                                 key={item.href}
                                 to={item.href}
                                 className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center space-x-2 ${isActive(item.href)
-                                        ? 'text-primary-600 bg-primary-50'
-                                        : 'text-neutral-600 hover:text-primary-600 hover:bg-neutral-50'
+                                    ? 'text-blue-600 bg-blue-50'
+                                    : 'text-gray-700 hover:text-blue-600 hover:bg-gray-50'
                                     }`}
                             >
                                 <item.icon size={18} />
@@ -79,38 +91,54 @@ const RetailerLayout = ({ user, children, onLogout }) => {
 
                     {/* Right Actions */}
                     <div className="flex items-center space-x-2 sm:space-x-4">
-                        {/* Notifications */}
-                        <button className="relative p-2 text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors">
-                            <Bell size={20} />
-                            <span className="absolute top-1 right-1 w-2 h-2 bg-danger-500 rounded-full"></span>
-                        </button>
-
-                        {/* Messages */}
-                        <button className="hidden sm:block p-2 text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors">
-                            <MessageSquare size={20} />
-                        </button>
-
-                        {/* User Menu */}
-                        <div className="flex items-center space-x-3 pl-4 border-l border-neutral-200">
-                            <div className="hidden sm:block text-right">
-                                <p className="text-sm font-medium text-neutral-900">{user?.username}</p>
-                                <p className="text-xs text-neutral-500">{user?.full_name}</p>
+                        {/* User avatar + dropdown */}
+                        <div className="relative flex items-center gap-3 pl-2 ml-2 border-l border-gray-200" data-profile-retailer>
+                            <div className="hidden sm:flex flex-col items-end leading-tight">
+                                <span className="text-sm font-bold text-gray-900">{user?.full_name || user?.username}</span>
+                                <span className="text-[11px] text-gray-500">@{user?.username}</span>
                             </div>
-                            <button className="w-10 h-10 bg-secondary-500 rounded-full flex items-center justify-center text-white font-bold hover:bg-secondary-600 transition-colors">
+                            <button
+                                aria-label="Profile menu"
+                                onClick={() => setShowProfile(v => !v)}
+                                className="w-10 h-10 bg-gray-900 rounded-full flex items-center justify-center text-white text-sm font-bold hover:ring-2 hover:ring-gray-300 transition-all"
+                            >
                                 {user?.username?.charAt(0).toUpperCase()}
                             </button>
-                            <button
-                                onClick={onLogout}
-                                className="hidden sm:block p-2 text-neutral-600 hover:text-danger-600 hover:bg-danger-50 rounded-lg transition-colors"
-                            >
-                                <LogOut size={18} />
-                            </button>
+
+                            {showProfile && (
+                                <div className="absolute top-full right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 z-50 overflow-hidden">
+                                    <div className="px-4 py-3 border-b border-gray-100">
+                                        <p className="font-semibold text-sm text-gray-900">{user?.full_name || user?.username}</p>
+                                        <p className="text-xs text-gray-500">{user?.email}</p>
+                                        <span className="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wide bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                                            Retailer
+                                        </span>
+                                    </div>
+                                    <div className="p-1">
+                                        <Link
+                                            to="/retailer/account"
+                                            onClick={() => setShowProfile(false)}
+                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+                                        >
+                                            <Settings size={14} />
+                                            Account Settings
+                                        </Link>
+                                        <button
+                                            onClick={onLogout}
+                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                        >
+                                            <LogOut size={14} />
+                                            Logout
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {/* Mobile Menu Toggle */}
                         <button
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                            className="lg:hidden p-2 hover:bg-neutral-100 rounded-lg transition-colors"
+                            className="lg:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-700"
                         >
                             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
                         </button>
@@ -119,7 +147,7 @@ const RetailerLayout = ({ user, children, onLogout }) => {
 
                 {/* Mobile Navigation */}
                 {mobileMenuOpen && (
-                    <div className="lg:hidden border-t border-neutral-200 bg-white">
+                    <div className="lg:hidden border-t border-gray-200 bg-white">
                         <nav className="px-4 py-3 space-y-2">
                             {navigation.map((item) => (
                                 <Link
@@ -127,8 +155,8 @@ const RetailerLayout = ({ user, children, onLogout }) => {
                                     to={item.href}
                                     onClick={() => setMobileMenuOpen(false)}
                                     className={`block px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-2 ${isActive(item.href)
-                                            ? 'text-primary-600 bg-primary-50'
-                                            : 'text-neutral-600 hover:bg-neutral-50'
+                                        ? 'text-blue-600 bg-blue-50'
+                                        : 'text-gray-700 hover:bg-gray-50'
                                         }`}
                                 >
                                     <item.icon size={18} />
@@ -141,24 +169,24 @@ const RetailerLayout = ({ user, children, onLogout }) => {
             </header>
 
             {/* Quick Info Bar */}
-            <div className="bg-white border-b border-neutral-200">
+            <div className="bg-white border-b border-gray-200">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                         <div>
-                            <p className="text-xs text-neutral-500 font-medium">Pending Orders</p>
-                            <p className="text-lg font-bold text-neutral-900">
+                            <p className="text-xs text-gray-500 font-medium">Pending Orders</p>
+                            <p className="text-lg font-bold text-gray-900">
                                 {pendingOrders === null ? '—' : pendingOrders}
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs text-neutral-500 font-medium">Outstanding Balance</p>
+                            <p className="text-xs text-gray-500 font-medium">Outstanding Balance</p>
                             <p className="text-lg font-bold text-red-600">
-                                {balance ? `₹${balance.total_outstanding.toFixed(2)}` : '—'}
+                                {balance ? `₹${(balance.total_outstanding ?? 0).toFixed(2)}` : '—'}
                             </p>
                         </div>
                         <div className="hidden md:block">
-                            <p className="text-xs text-neutral-500 font-medium">Total Orders</p>
-                            <p className="text-lg font-bold text-neutral-900">
+                            <p className="text-xs text-gray-500 font-medium">Total Orders</p>
+                            <p className="text-lg font-bold text-gray-900">
                                 {balance ? balance.order_count : '—'}
                             </p>
                         </div>

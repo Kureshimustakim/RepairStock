@@ -64,7 +64,7 @@ export default function PublicRepairTracking() {
     <div className="min-h-screen bg-neutral-50 py-12 px-4">
       <div className="max-w-4xl mx-auto space-y-8 animate-fadeIn">
         <div className="text-center">
-          <h1 className="text-5xl font-bold text-gradient-primary mb-3">
+          <h1 className="text-4xl font-bold tracking-tight text-gray-900 mb-3">
             Track Your Repair
           </h1>
           <p className="text-neutral-500 text-lg font-medium">
@@ -127,12 +127,11 @@ export default function PublicRepairTracking() {
                   <h2 className="text-3xl font-bold text-gray-900">{jobData.job_id}</h2>
                   <p className="text-gray-500 mt-2 text-lg">{jobData.device_model}</p>
                 </div>
-                <span className={`px-4 py-2 text-sm font-semibold rounded-full border ${
-                  jobData.status === 'Completed' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
-                  jobData.status === 'Ready for Pickup' ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' :
-                  jobData.status === 'In Progress' ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' :
-                  'bg-slate-700/50 text-slate-300 border-slate-600'
-                }`}>
+                <span className={`px-4 py-2 text-sm font-semibold rounded-full border ${jobData.status === 'Completed' ? 'bg-green-100 text-green-700 border-green-200' :
+                  jobData.status === 'Ready for Pickup' ? 'bg-blue-100 text-blue-700 border-blue-200' :
+                    jobData.status === 'In Progress' ? 'bg-yellow-100 text-yellow-700 border-yellow-200' :
+                      'bg-gray-100 text-gray-700 border-gray-200'
+                  }`}>
                   {jobData.status}
                 </span>
               </div>
@@ -155,8 +154,8 @@ export default function PublicRepairTracking() {
                   <IndianRupee className="w-6 h-6 text-indigo-500 mt-0.5 flex-shrink-0" />
                   <div>
                     <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Cost Estimate</p>
-                    <p className="text-gray-900 font-bold text-lg">₹{jobData.cost_estimate.toFixed(2)}</p>
-                    {jobData.actual_cost && (
+                    <p className="text-gray-900 font-bold text-lg">₹{(jobData.cost_estimate ?? 0).toFixed(2)}</p>
+                    {jobData.actual_cost != null && (
                       <p className="text-gray-500 text-sm mt-1">Actual: ₹{jobData.actual_cost.toFixed(2)}</p>
                     )}
                   </div>
@@ -174,24 +173,24 @@ export default function PublicRepairTracking() {
               </div>
 
               {jobData.status === 'Ready for Pickup' && (
-                <div className="p-6 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 border border-blue-500/30 rounded-2xl backdrop-blur-sm">
-                  <div className="flex items-center gap-3 text-blue-300">
+                <div className="p-6 bg-blue-50 border border-blue-200 rounded-2xl">
+                  <div className="flex items-center gap-3 text-blue-700">
                     <CheckCircle className="w-6 h-6" />
                     <p className="font-bold text-lg">Your device is ready for pickup!</p>
                   </div>
-                  <p className="text-blue-200 text-sm mt-2 ml-9">
+                  <p className="text-blue-600 text-sm mt-2 ml-9">
                     Please visit our store to collect your device. We look forward to seeing you!
                   </p>
                 </div>
               )}
 
               {jobData.status === 'Completed' && (
-                <div className="p-6 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/30 rounded-2xl backdrop-blur-sm">
-                  <div className="flex items-center gap-3 text-green-300">
+                <div className="p-6 bg-green-50 border border-green-200 rounded-2xl">
+                  <div className="flex items-center gap-3 text-green-700">
                     <CheckCircle className="w-6 h-6" />
                     <p className="font-bold text-lg">Repair completed successfully!</p>
                   </div>
-                  <p className="text-green-200 text-sm mt-2 ml-9">
+                  <p className="text-green-600 text-sm mt-2 ml-9">
                     Your device has been repaired and passed our quality check. Ready for pickup!
                   </p>
                 </div>

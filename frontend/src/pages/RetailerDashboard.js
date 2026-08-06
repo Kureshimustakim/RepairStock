@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 export default function RetailerDashboard({ user }) {
   const [stats, setStats] = useState(null);
   const [recentOrders, setRecentOrders] = useState([]);
+  const [allOrders, setAllOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -28,6 +29,7 @@ export default function RetailerDashboard({ user }) {
         axiosInstance.get('/retailer/orders'),
         axiosInstance.get('/retailer/credit-balance'),
       ]);
+      setAllOrders(ordersRes.data);
       setRecentOrders(ordersRes.data.slice(0, 5));
       setStats(balanceRes.data);
     } catch (error) {
@@ -48,20 +50,20 @@ export default function RetailerDashboard({ user }) {
     );
   }
 
-  const pendingOrders = recentOrders.filter(o => o.status === 'Pending').length;
-  const approvedOrders = recentOrders.filter(o => o.status === 'Approved').length;
+  const pendingOrders = allOrders.filter(o => o.status === 'Pending').length;
+  const approvedOrders = allOrders.filter(o => o.status === 'Approved').length;
 
   return (
     <div className="space-y-8 animate-fadeIn" data-testid="retailer-dashboard">
       <div>
-        <h1 className="text-4xl font-bold text-gradient-primary mb-2">
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900">
           Retailer Dashboard
         </h1>
         <p className="text-gray-600 text-base font-medium">Welcome, {user?.full_name}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="card-premium p-6 gradient-primary text-white border-0 shadow-glow hover-lift">
+        <Card className="p-6 gradient-primary text-white border-0 shadow-glow hover-lift rounded-2xl">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-white/90 mb-2 uppercase tracking-wider">
@@ -77,7 +79,7 @@ export default function RetailerDashboard({ user }) {
           </div>
         </Card>
 
-        <Card className="card-premium p-6 gradient-secondary text-white border-0 shadow-glow hover-lift">
+        <Card className="p-6 gradient-secondary text-white border-0 shadow-glow hover-lift rounded-2xl">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-white/90 mb-2 uppercase tracking-wider">
@@ -93,7 +95,7 @@ export default function RetailerDashboard({ user }) {
           </div>
         </Card>
 
-        <Card className="card-premium p-6 gradient-warning text-white border-0 shadow-glow hover-lift">
+        <Card className="p-6 gradient-warning text-white border-0 shadow-glow hover-lift rounded-2xl">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-white/90 mb-2 uppercase tracking-wider">
@@ -109,7 +111,7 @@ export default function RetailerDashboard({ user }) {
           </div>
         </Card>
 
-        <Card className="card-premium p-6 gradient-success text-white border-0 shadow-glow hover-lift">
+        <Card className="p-6 gradient-success text-white border-0 shadow-glow hover-lift rounded-2xl">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-white/90 mb-2 uppercase tracking-wider">
@@ -144,7 +146,7 @@ export default function RetailerDashboard({ user }) {
                 <span>View My Orders</span>
               </Button>
             </Link>
-            <Link to="/retailer/rmas">
+            <Link to="/retailer/orders">
               <Button variant="outline" className="w-full justify-start space-x-2 h-12 border-gray-200 hover:bg-gradient-to-r hover:from-indigo-50 hover:to-purple-50">
                 <AlertCircle className="w-5 h-5" />
                 <span>Request Return (RMA)</span>
@@ -177,15 +179,14 @@ export default function RetailerDashboard({ user }) {
                 >
                   <div>
                     <p className="font-bold text-gray-900">{order.order_id}</p>
-                    <p className="text-sm text-gray-600">{order.items.length} item(s)</p>
+                    <p className="text-sm text-gray-600">{order.items?.length || 0} item(s)</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-gray-900">₹{order.total.toFixed(2)}</p>
-                    <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                      order.status === 'Approved' ? 'bg-green-100 text-green-700' :
+                    <p className="font-bold text-gray-900">₹{(order.total ?? 0).toFixed(2)}</p>
+                    <span className={`text-xs font-semibold px-2 py-1 rounded-full ${order.status === 'Approved' ? 'bg-green-100 text-green-700' :
                       order.status === 'Pending' ? 'bg-yellow-100 text-yellow-700' :
-                      'bg-gray-100 text-gray-700'
-                    }`}>
+                        'bg-gray-100 text-gray-700'
+                      }`}>
                       {order.status}
                     </span>
                   </div>

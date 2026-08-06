@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
@@ -15,16 +16,24 @@ import {
     Trash,
     MessageCircle,
     TrendingUp,
-    IndianRupee
+    IndianRupee,
+    BookOpen,
+    Shield
 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import CustomerDialog from './components/CustomerDialog';
 import { toast } from 'sonner';
 
 export default function Customers() {
     const [searchQuery, setSearchQuery] = useState('');
+    const [typeFilter, setTypeFilter] = useState('all');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingCustomer, setEditingCustomer] = useState(null);
+    const [portalDialogCustomer, setPortalDialogCustomer] = useState(null);
+    const [portalUsername, setPortalUsername] = useState('');
+    const [portalPassword, setPortalPassword] = useState('');
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
 
     const { data: customers = [], isLoading } = useQuery({
         queryKey: ['customers'],
@@ -46,6 +55,20 @@ export default function Customers() {
         }
     };
 
+    const portalMutation = useMutation({
+        mutationFn: async ({ customerId, username, password }) => {
+            await axiosInstance.post(`/customers/${customerId}/portal-access`, { username, password });
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['customers'] });
+            toast.success('Portal access created!');
+            setPortalDialogCustomer(null);
+            setPortalUsername('');
+            setPortalPassword('');
+        },
+        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to create portal access'),
+    });
+
     const handleEdit = (customer) => {
         setEditingCustomer(customer);
         setDialogOpen(true);
@@ -62,10 +85,16 @@ export default function Customers() {
         window.open(url, '_blank');
     };
 
-    const filteredCustomers = customers.filter(c =>
-        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.phone.includes(searchQuery)
-    );
+    const filteredCustomers = customers
+        .filter(c =>
+            (c.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (c.phone || '').includes(searchQuery)
+        )
+        .filter(c => {
+            if (typeFilter === 'all') return true;
+            if (typeFilter === 'retailer') return c.customer_type === 'retailer';
+            return c.customer_type !== 'retailer';
+        });
 
     const stats = {
         total: customers.length,
@@ -137,6 +166,26 @@ export default function Customers() {
                 />
             </div>
 
+            {/* Type filter tabs */}
+            <div className="flex gap-2">
+                {[
+                    { value: 'all', label: 'All' },
+                    { value: 'walk_in', label: 'Walk-in' },
+                    { value: 'retailer', label: 'Retailers' },
+                ].map(tab => (
+                    <button
+                        key={tab.value}
+                        onClick={() => setTypeFilter(tab.value)}
+                        className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${typeFilter === tab.value
+                            ? 'bg-gray-900 text-white'
+                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            }`}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredCustomers.map((customer) => (
                     <Card key={customer.id} className="group hover:shadow-lg transition-all">
@@ -147,7 +196,12 @@ export default function Customers() {
                                         {customer.name.charAt(0)}
                                     </div>
                                     <div>
-                                        <h3 className="font-bold text-lg leading-tight">{customer.name}</h3>
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="font-bold text-lg leading-tight">{customer.name}</h3>
+                                            {customer.customer_type === 'retailer' && (
+                                                <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-blue-100 text-blue-700 rounded-full">Retailer</span>
+                                            )}
+                                        </div>
                                         <div className="flex items-center text-sm text-muted-foreground gap-1">
                                             <Phone className="w-3 h-3" /> {customer.phone}
                                         </div>
@@ -172,19 +226,30 @@ export default function Customers() {
                                 <div>
                                     <span className="text-muted-foreground">Balance: </span>
                                     <span className={customer.outstanding_balance > 0 ? "font-bold text-red-600" : "font-bold text-green-600"}>
-                                        ₹{customer.outstanding_balance || 0}
+                                        ₹{(customer.outstanding_balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 pt-2">
-                                <Button size="sm" variant="outline" className="flex-1" onClick={() => handleEdit(customer)}>
-                                    <Edit className="w-4 h-4 mr-2" /> Edit
+                            <div className="flex flex-wrap items-center gap-2 pt-2">
+                                <Button size="sm" variant="outline" onClick={() => navigate(`/staff/ledger?party=customer&id=${customer.id}`)}>
+                                    <BookOpen className="w-4 h-4 mr-1" /> Ledger
                                 </Button>
-                                <Button size="sm" variant="outline" className="flex-1 text-green-600 hover:text-green-700 hover:bg-green-50" onClick={() => openWhatsApp(customer.phone, customer.name)}>
-                                    <MessageCircle className="w-4 h-4 mr-2" /> Chat
+                                <Button size="sm" variant="outline" onClick={() => handleEdit(customer)}>
+                                    <Edit className="w-4 h-4 mr-1" /> Edit
                                 </Button>
-                                <Button size="icon" variant="destructive" className="h-9 w-9" onClick={() => handleDelete(customer.id)}>
+                                <Button size="sm" variant="outline" className="text-green-600 hover:text-green-700 hover:bg-green-50" onClick={() => openWhatsApp(customer.phone, customer.name)}>
+                                    <MessageCircle className="w-4 h-4 mr-1" /> Chat
+                                </Button>
+                                {customer.customer_type === 'retailer' && !customer.portal_user_id && (
+                                    <Button size="sm" variant="outline" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50" onClick={() => setPortalDialogCustomer(customer)}>
+                                        <Shield className="w-4 h-4 mr-1" /> Give Access
+                                    </Button>
+                                )}
+                                {customer.portal_user_id && (
+                                    <span className="text-[10px] font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full">Portal Active ✓</span>
+                                )}
+                                <Button size="icon" variant="destructive" className="h-8 w-8 ml-auto" onClick={() => handleDelete(customer.id)}>
                                     <Trash className="w-4 h-4" />
                                 </Button>
                             </div>
@@ -203,6 +268,48 @@ export default function Customers() {
                 onOpenChange={setDialogOpen}
                 customer={editingCustomer}
             />
+
+            {/* Portal Access Dialog */}
+            <Dialog open={!!portalDialogCustomer} onOpenChange={(open) => { if (!open) setPortalDialogCustomer(null); }}>
+                <DialogContent className="sm:max-w-[400px]">
+                    <DialogHeader>
+                        <DialogTitle>Give Portal Access</DialogTitle>
+                    </DialogHeader>
+                    <p className="text-sm text-gray-500 mb-4">
+                        Create a login for <strong>{portalDialogCustomer?.name}</strong> to access the Retailer Portal.
+                    </p>
+                    <div className="space-y-3">
+                        <div className="space-y-1">
+                            <label className="text-sm font-medium text-gray-700">Username</label>
+                            <Input
+                                value={portalUsername}
+                                onChange={(e) => setPortalUsername(e.target.value)}
+                                placeholder="e.g. retailer_name"
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-sm font-medium text-gray-700">Password</label>
+                            <Input
+                                type="password"
+                                value={portalPassword}
+                                onChange={(e) => setPortalPassword(e.target.value)}
+                                placeholder="Min 8 chars, 1 uppercase, 1 number, 1 special"
+                            />
+                        </div>
+                        <Button
+                            className="w-full"
+                            disabled={!portalUsername || !portalPassword || portalMutation.isPending}
+                            onClick={() => portalMutation.mutate({
+                                customerId: portalDialogCustomer?.id,
+                                username: portalUsername,
+                                password: portalPassword,
+                            })}
+                        >
+                            {portalMutation.isPending ? 'Creating...' : 'Create Portal Access'}
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

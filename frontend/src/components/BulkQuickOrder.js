@@ -13,12 +13,16 @@ export default function BulkQuickOrder({ products, onCheckout }) {
     const numValue = parseInt(value) || 0;
     if (numValue < 0) return;
 
-    setQuantities({ ...quantities, [productId]: numValue });
+    // Validate against available stock
+    const product = products.find(p => p.id === productId);
+    const maxStock = product?.current_stock || 0;
+    const clampedValue = Math.min(numValue, maxStock);
 
-    if (numValue > 0 && !selectedProducts.find(p => p.id === productId)) {
-      const product = products.find(p => p.id === productId);
+    setQuantities({ ...quantities, [productId]: clampedValue });
+
+    if (clampedValue > 0 && !selectedProducts.find(p => p.id === productId)) {
       if (product) setSelectedProducts([...selectedProducts, product]);
-    } else if (numValue === 0) {
+    } else if (clampedValue === 0) {
       setSelectedProducts(selectedProducts.filter(p => p.id !== productId));
     }
   };
@@ -51,7 +55,7 @@ export default function BulkQuickOrder({ products, onCheckout }) {
     <div className="space-y-6">
       {/* Summary Bar */}
       {selectedProducts.length > 0 && (
-        <Card className="card-premium p-4 sticky top-4 z-10 border border-indigo-100 bg-indigo-50">
+        <Card className="fixed bottom-0 left-0 right-0 z-50 p-4 border-t border-indigo-200 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.1)] rounded-none">
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-gray-500 text-sm">Selected Items</p>
@@ -74,7 +78,7 @@ export default function BulkQuickOrder({ products, onCheckout }) {
       )}
 
       {/* Bulk Order Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 ${selectedProducts.length > 0 ? 'pb-24' : ''}`}>
         {products.map((product) => {
           const qty = quantities[product.id] || 0;
           const wholesalePrice = product.wholesale_price || product.retail_price || 0;
@@ -82,16 +86,15 @@ export default function BulkQuickOrder({ products, onCheckout }) {
             product.current_stock <= product.min_stock_level
               ? 'low'
               : product.current_stock > 20
-              ? 'high'
-              : 'medium';
+                ? 'high'
+                : 'medium';
           const isLowStock = product.current_stock <= product.min_stock_level;
 
           return (
             <Card
               key={product.id}
-              className={`card-premium p-4 hover-lift transition-all ${
-                qty > 0 ? 'ring-2 ring-indigo-400' : ''
-              } ${isLowStock ? 'border-red-300' : ''}`}
+              className={`card-premium p-4 hover-lift transition-all ${qty > 0 ? 'ring-2 ring-indigo-400' : ''
+                } ${isLowStock ? 'border-red-300' : ''}`}
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between">
@@ -109,16 +112,15 @@ export default function BulkQuickOrder({ products, onCheckout }) {
                   </div>
                   <div className="flex justify-between text-xs">
                     <span className="text-gray-500">Stock:</span>
-                    <span className={`font-semibold ${
-                      stockStatus === 'low' ? 'text-red-600' :
+                    <span className={`font-semibold ${stockStatus === 'low' ? 'text-red-600' :
                       stockStatus === 'high' ? 'text-green-600' :
-                      'text-amber-600'
-                    }`}>
+                        'text-amber-600'
+                      }`}>
                       {stockStatus === 'high'
                         ? `${product.current_stock}`
                         : stockStatus === 'low'
-                        ? `Only ${product.current_stock}`
-                        : product.current_stock}
+                          ? `Only ${product.current_stock}`
+                          : product.current_stock}
                     </span>
                   </div>
                   {isLowStock && (

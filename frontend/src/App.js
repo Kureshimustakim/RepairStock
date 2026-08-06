@@ -33,6 +33,7 @@ import RetailerAccount from './pages/RetailerAccount';
 import RetailerRepairs from './pages/RetailerRepairs';
 import Repairs from './features/repairs/Repairs';
 import RMAs from './pages/RMAs';
+import PartyLedger from './pages/PartyLedger';
 
 // Public Pages
 import PublicRepairTracking from './pages/PublicRepairTracking';
@@ -75,15 +76,22 @@ function getLocalIPBackendURL() {
   return BACKEND_URL;
 }
 
-let BACKEND_URL = getLocalIPBackendURL();
+export const BACKEND_URL = getLocalIPBackendURL();
+export const buildBackendAssetUrl = (assetPath) => {
+  if (!assetPath) return '';
+  if (/^https?:\/\//i.test(assetPath)) return assetPath;
+  return `${BACKEND_URL}${assetPath.startsWith('/') ? assetPath : `/${assetPath}`}`;
+};
 
 export const API = `${BACKEND_URL}/api/v1`;
 
-console.log('🚀 Frontend Configuration:');
-console.log('📍 Frontend URL:', window.location.href);
-console.log('🔌 Backend URL:', BACKEND_URL);
-console.log('📡 API Base URL:', API);
-console.log('💡 TIP: To use a different backend, add ?api=http://192.168.x.x:8000 to the URL');
+if (process.env.NODE_ENV === 'development') {
+  console.log('🚀 Frontend Configuration:');
+  console.log('📍 Frontend URL:', window.location.href);
+  console.log('🔌 Backend URL:', BACKEND_URL);
+  console.log('📡 API Base URL:', API);
+  console.log('💡 TIP: To use a different backend, add ?api=http://192.168.x.x:8000 to the URL');
+}
 
 export const axiosInstance = axios.create({
   baseURL: API,
@@ -113,10 +121,15 @@ axiosInstance.interceptors.response.use(
       console.error('❌ Backend connection failed. Please ensure the backend server is running on', BACKEND_URL);
       console.error('Error details:', error.message);
     } else if (error.response?.status === 401 || error.response?.status === 423) {
-      console.warn('Authentication failed - removing token');
-      removeToken();
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
+      // Don't redirect on auth endpoints (login/register) — let the component handle the error
+      const requestUrl = error.config?.url || '';
+      const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+      if (!isAuthEndpoint) {
+        console.warn('Authentication failed - removing token');
+        removeToken();
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
       }
     } else {
       console.error('API Error:', error.response?.status, error.response?.data);
@@ -198,7 +211,7 @@ function App() {
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-16 w-16 border-4 border-primary-500 border-t-transparent mb-4"></div>
           <p className="text-lg font-semibold text-primary-900">Loading RepairStock...</p>
-          <p className="text-sm text-neutral-500 mt-2">Please wait while we connect to the server</p>
+          <p className="text-sm text-neutral-500 mt-2">Real Mobile Care</p>
         </div>
       </div>
     );
@@ -414,6 +427,14 @@ function App() {
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
                       {hasPermission('reports') ? <Reports /> : <Navigate to="/staff/dashboard" />}
+                    </StaffLayout>
+                  }
+                />
+                <Route
+                  path="/staff/ledger"
+                  element={
+                    <StaffLayout user={user} onLogout={handleLogout}>
+                      {hasPermission('reports') ? <PartyLedger /> : <Navigate to="/staff/dashboard" />}
                     </StaffLayout>
                   }
                 />

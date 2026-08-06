@@ -11,24 +11,150 @@ router = APIRouter()
 async def create_payment(
     payment_input: PaymentCreate, current_user: User = Depends(deps.get_current_user)
 ):
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
     payment_dict = payment_input.model_dump()
     payment_dict["created_by"] = current_user.username
     payment_obj = Payment(**payment_dict)
     doc = payment_obj.model_dump()
 
-    # Update entity balance
-    if payment_input.entity_type == "customer":
-        await db_manager.db.customers.update_one(
-            {"id": payment_input.entity_id},
-            {"$inc": {"outstanding_balance": -payment_input.amount}},
-        )
-    elif payment_input.entity_type == "supplier":
-        await db_manager.db.suppliers.update_one(
-            {"id": payment_input.entity_id},
-            {"$inc": {"outstanding_balance": -payment_input.amount}},
-        )
+    balance_applied = False
+    try:
+        # Validate payment doesn't exceed outstanding balance
+        if payment_input.entity_type == "customer":
+            entity = await db_manager.db.customers.find_one(
+                {"id": payment_input.entity_id}, {"_id": 0, "outstanding_balance": 1}
+            )
+            if not entity:
+                raise HTTPException(status_code=404, detail="Customer not found")
 
-    await db_manager.db.payments.insert_one(doc)
+            # Use the higher of stored balance vs actual unpaid sales
+            # (handles data inconsistency from before FIFO fix was deployed)
+            stored_balance = entity.get("outstanding_balance", 0)
+            unpaid_sales = await db_manager.db.sales.find(
+                {"customer_id": payment_input.entity_id, "due_amount": {"$gt": 0}},
+                {"_id": 0, "id": 1, "total": 1, "paid_amount": 1, "due_amount": 1, "created_at": 1}
+            ).sort("created_at", 1).to_list(1000)
+            actual_due = sum(s.get("due_amount", 0) for s in unpaid_sales)
+            effective_balance = max(stored_balance, actual_due)
+
+            if payment_input.amount > effective_balance:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Payment amount (₹{payment_input.amount:.2f}) exceeds outstanding balance (₹{effective_balance:.2f})"
+                )
+
+            # Sync customer balance to actual due if inconsistent
+            if stored_balance != actual_due:
+                await db_manager.db.customers.update_one(
+                    {"id": payment_input.entity_id},
+                    {"$set": {"outstanding_balance": actual_due}}
+                )
+
+            result = await db_manager.db.customers.update_one(
+                {"id": payment_input.entity_id},
+                {"$inc": {"outstanding_balance": -payment_input.amount}},
+            )
+            balance_applied = True
+
+            # Update related sales records (FIFO — oldest unpaid first)
+            remaining = payment_input.amount
+            for sale in unpaid_sales:
+                if remaining <= 0:
+                    break
+                take = min(remaining, sale.get("due_amount", 0))
+                new_paid = sale.get("paid_amount", 0) + take
+                new_due = sale.get("due_amount", 0) - take
+                await db_manager.db.sales.update_one(
+                    {"id": sale["id"]},
+                    {"$set": {"paid_amount": new_paid, "due_amount": new_due}}
+                )
+                remaining -= take
+
+        elif payment_input.entity_type == "supplier":
+            entity = await db_manager.db.suppliers.find_one(
+                {"id": payment_input.entity_id}, {"_id": 0, "outstanding_balance": 1}
+            )
+            if not entity:
+                raise HTTPException(status_code=404, detail="Supplier not found")
+
+            # Use the higher of stored balance vs actual unpaid purchases
+            # (handles data inconsistency from before FIFO fix was deployed)
+            stored_balance = entity.get("outstanding_balance", 0)
+            unpaid_purchases = await db_manager.db.purchases.find(
+                {"supplier_id": payment_input.entity_id, "due_amount": {"$gt": 0}},
+                {"_id": 0, "id": 1, "total": 1, "paid_amount": 1, "due_amount": 1, "created_at": 1}
+            ).sort("created_at", 1).to_list(1000)
+            actual_due = sum(p.get("due_amount", 0) for p in unpaid_purchases)
+            effective_balance = max(stored_balance, actual_due)
+
+            if payment_input.amount > effective_balance:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Payment amount (₹{payment_input.amount:.2f}) exceeds outstanding balance (₹{effective_balance:.2f})"
+                )
+
+            # Sync supplier balance to actual due if inconsistent
+            if stored_balance != actual_due:
+                await db_manager.db.suppliers.update_one(
+                    {"id": payment_input.entity_id},
+                    {"$set": {"outstanding_balance": actual_due}}
+                )
+
+            result = await db_manager.db.suppliers.update_one(
+                {"id": payment_input.entity_id},
+                {"$inc": {"outstanding_balance": -payment_input.amount}},
+            )
+            balance_applied = True
+
+            # Update related purchase records (FIFO — oldest unpaid first)
+            remaining = payment_input.amount
+            for purchase in unpaid_purchases:
+                if remaining <= 0:
+                    break
+                take = min(remaining, purchase.get("due_amount", 0))
+                new_paid = purchase.get("paid_amount", 0) + take
+                new_due = purchase.get("due_amount", 0) - take
+                await db_manager.db.purchases.update_one(
+                    {"id": purchase["id"]},
+                    {"$set": {"paid_amount": new_paid, "due_amount": new_due}}
+                )
+                remaining -= take
+
+        else:
+            raise HTTPException(status_code=400, detail="Invalid entity type")
+
+        await db_manager.db.payments.insert_one(doc)
+    except HTTPException:
+        if balance_applied:
+            if payment_input.entity_type == "customer":
+                await db_manager.db.customers.update_one(
+                    {"id": payment_input.entity_id},
+                    {"$inc": {"outstanding_balance": payment_input.amount}},
+                )
+            elif payment_input.entity_type == "supplier":
+                await db_manager.db.suppliers.update_one(
+                    {"id": payment_input.entity_id},
+                    {"$inc": {"outstanding_balance": payment_input.amount}},
+                )
+        raise
+    except Exception as e:
+        if balance_applied:
+            if payment_input.entity_type == "customer":
+                await db_manager.db.customers.update_one(
+                    {"id": payment_input.entity_id},
+                    {"$inc": {"outstanding_balance": payment_input.amount}},
+                )
+            elif payment_input.entity_type == "supplier":
+                await db_manager.db.suppliers.update_one(
+                    {"id": payment_input.entity_id},
+                    {"$inc": {"outstanding_balance": payment_input.amount}},
+                )
+        raise HTTPException(status_code=500, detail="Failed to record payment") from e
     return payment_obj
 
 @router.get("/", response_model=List[Payment])
@@ -42,24 +168,73 @@ async def get_payments(current_user: User = Depends(deps.get_current_user)):
 @router.delete("/{payment_id}")
 async def delete_payment(
     payment_id: str,
-    current_user: User = Depends(deps.get_current_user),
+    current_user: User = Depends(deps.get_admin_user),
 ):
-    """Delete a payment and reverse the balance adjustment on the entity."""
+    """Delete a payment and reverse the balance adjustment on the entity. Admin only."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
     payment = await db_manager.db.payments.find_one({"id": payment_id}, {"_id": 0})
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found")
 
-    # Reverse balance
+    amount = payment["amount"]
+
+    # Reverse balance AND reverse FIFO updates on sale/purchase records
     if payment["entity_type"] == "customer":
         await db_manager.db.customers.update_one(
             {"id": payment["entity_id"]},
-            {"$inc": {"outstanding_balance": payment["amount"]}},
+            {"$inc": {"outstanding_balance": amount}},
         )
+        # Reverse FIFO: find most recently paid sales and restore their due_amount
+        # (reverse order — newest paid first, since FIFO applied to oldest first)
+        paid_sales = await db_manager.db.sales.find(
+            {"customer_id": payment["entity_id"], "paid_amount": {"$gt": 0}},
+            {"_id": 0, "id": 1, "total": 1, "paid_amount": 1, "due_amount": 1}
+        ).sort("created_at", -1).to_list(1000)
+
+        remaining = amount
+        for sale in paid_sales:
+            if remaining <= 0:
+                break
+            # How much can we reverse from this sale's paid_amount?
+            reversible = min(remaining, sale.get("paid_amount", 0))
+            if reversible > 0:
+                new_paid = sale.get("paid_amount", 0) - reversible
+                new_due = sale.get("due_amount", 0) + reversible
+                await db_manager.db.sales.update_one(
+                    {"id": sale["id"]},
+                    {"$set": {"paid_amount": new_paid, "due_amount": new_due}}
+                )
+                remaining -= reversible
+
     elif payment["entity_type"] == "supplier":
         await db_manager.db.suppliers.update_one(
             {"id": payment["entity_id"]},
-            {"$inc": {"outstanding_balance": payment["amount"]}},
+            {"$inc": {"outstanding_balance": amount}},
         )
+        # Reverse FIFO: find most recently paid purchases and restore their due_amount
+        paid_purchases = await db_manager.db.purchases.find(
+            {"supplier_id": payment["entity_id"], "paid_amount": {"$gt": 0}},
+            {"_id": 0, "id": 1, "total": 1, "paid_amount": 1, "due_amount": 1}
+        ).sort("created_at", -1).to_list(1000)
+
+        remaining = amount
+        for purchase in paid_purchases:
+            if remaining <= 0:
+                break
+            reversible = min(remaining, purchase.get("paid_amount", 0))
+            if reversible > 0:
+                new_paid = purchase.get("paid_amount", 0) - reversible
+                new_due = purchase.get("due_amount", 0) + reversible
+                await db_manager.db.purchases.update_one(
+                    {"id": purchase["id"]},
+                    {"$set": {"paid_amount": new_paid, "due_amount": new_due}}
+                )
+                remaining -= reversible
 
     await db_manager.db.payments.delete_one({"id": payment_id})
-    return {"message": "Payment deleted successfully"}
+    return {"message": "Payment deleted and records reversed successfully"}

@@ -121,7 +121,7 @@ export default function RMAs({ user }) {
     <div className="space-y-8 animate-fadeIn" data-testid="rmas-page">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-bold text-gradient-primary mb-2">
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
             Returns & RMA
           </h1>
           <p className="text-gray-600 text-base font-medium">
@@ -144,7 +144,7 @@ export default function RMAs({ user }) {
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle className="text-2xl font-bold text-gradient-primary">Request Return (RMA)</DialogTitle>
+                <DialogTitle className="text-2xl font-bold text-gray-900">Request Return (RMA)</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">

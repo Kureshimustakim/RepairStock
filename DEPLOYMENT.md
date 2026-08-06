@@ -2,7 +2,7 @@
 
 ## Prerequisites
 - Python 3.8+
-- Node.js 14+ & Yarn
+- Node.js 18+ (npm or Yarn)
 - MongoDB running (local or Atlas)
 
 ---
@@ -21,10 +21,12 @@ pip install -r requirements.txt
 
 ### Configure Environment
 ```bash
-# Copy example and fill in your values
-cp .env.example .env
-# Edit .env with your MongoDB URL, SECRET_KEY, CORS_ORIGINS, etc.
+# PowerShell
+Copy-Item .env.example .env
+# macOS/Linux
+# cp .env.example .env
 ```
+Edit `.env` with your MongoDB URL, `SECRET_KEY`, `CORS_ORIGINS`, etc.
 
 ### Run Backend
 **Development (with auto-reload):**
@@ -47,26 +49,30 @@ API Docs at: `http://localhost:8000/docs`
 ### Install Dependencies
 ```bash
 cd frontend
-yarn install
+npm install
+# or: yarn install
 ```
 
 ### Configure Environment
 ```bash
-# Copy example
-cp .env.example .env
-# Leave REACT_APP_BACKEND_URL empty for auto-detection (recommended)
-# Or set to your backend URL for testing
+# PowerShell
+Copy-Item .env.example .env
+# macOS/Linux
+# cp .env.example .env
 ```
+Leave `REACT_APP_BACKEND_URL` empty for auto-detection (recommended), or set it explicitly.
 
 ### Development Mode
 ```bash
-yarn start
+npm start
+# or: yarn start
 ```
 Frontend available at: `http://localhost:3000`
 
 ### Production Build
 ```bash
-yarn build
+npm run build
+# or: yarn build
 ```
 Creates optimized build in `frontend/build/` folder.
 
@@ -107,14 +113,8 @@ npx serve -s . -l 3000
 
 ## 🐳 Docker Deployment (Optional)
 
-### Build and Run Containers
-```bash
-# Build images
-docker-compose build
-
-# Run containers
-docker-compose up -d
-```
+No Docker Compose file is committed in this repository at the moment.
+If you need Docker deployment, add `Dockerfile`/`docker-compose.yml` artifacts first.
 
 ---
 
@@ -137,7 +137,7 @@ Default admin user is created automatically on first startup:
 - [ ] Change default admin password
 - [ ] Use HTTPS (SSL certificates)
 - [ ] Restrict `CORS_ORIGINS` to your frontend domain
-- [ ] Set `ENVIRONMENT=production`
+- [ ] Use a strong, unique `SECRET_KEY`
 - [ ] Remove `--reload` flag from backend
 - [ ] Use environment-specific `.env` files
 - [ ] Setup proper logging and monitoring
@@ -184,17 +184,16 @@ Default admin user is created automatically on first startup:
 
 ## 📝 Environment Variables Reference
 
-### Backend (.env)
+### Backend (`.env`)
 ```
 MONGO_URL=mongodb://localhost:27017
 DB_NAME=repair_stock
 SECRET_KEY=your-secret-key
 CORS_ORIGINS=http://localhost:3000
 FRONTEND_URL=http://localhost:3000
-ENVIRONMENT=development
 ```
 
-### Frontend (.env)
+### Frontend (`.env`)
 ```
 REACT_APP_BACKEND_URL=http://localhost:8000  # Leave empty for auto-detect
 ```

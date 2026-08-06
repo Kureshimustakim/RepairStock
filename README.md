@@ -73,15 +73,15 @@ RepairStock/
 
 ## 🚀 Quick Start
 
-### 1. Clone and Setup Backend
+### 1. Setup Backend
 ```bash
 cd backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 
-# Copy and configure environment
-cp .env.example .env
+# Copy and configure environment (PowerShell)
+Copy-Item .env.example .env
 # Edit .env with your MongoDB URL and settings
 
 # Run backend
@@ -91,13 +91,15 @@ python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ### 2. Setup Frontend
 ```bash
 cd frontend
-yarn install
+npm install
+# or: yarn install
 
 # Copy environment config
-cp .env.example .env
+Copy-Item .env.example .env
 
 # Start development server
-yarn start
+npm start
+# or: yarn start
 ```
 
 ### 3. Access the App
@@ -121,7 +123,7 @@ Created automatically on first startup:
 - **Username:** `admin`
 - **Password:** `admin123`
 
-⚠️ **Change this immediately in production!**
+⚠️ **Bootstrap-only account:** this is created automatically if no `admin` exists. Change the password immediately after first login.
 
 ---
 
@@ -160,12 +162,10 @@ Replace `<YOUR_IP>` with your machine's local IP address.
 
 ---
 
-## 🐳 Docker Support
+## 🐳 Docker
 
-Build and run with Docker:
-```bash
-docker-compose up -d
-```
+This repository does **not** include `docker-compose.yml` right now.  
+If you want containerized deployment, add Docker artifacts first (or deploy backend/frontend separately).
 
 ---
 

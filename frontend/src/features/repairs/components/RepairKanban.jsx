@@ -12,7 +12,7 @@ const STATUS_COLUMNS = [
     { id: 'Completed', label: 'Completed', icon: CheckCircle2, color: 'text-green-500', bg: 'bg-green-500/10', border: 'border-green-200' },
 ];
 
-export default function RepairKanban({ jobs, onEdit }) {
+export default function RepairKanban({ jobs, onEdit, onPrintReceipt }) {
     const columns = useMemo(() => {
         const cols = STATUS_COLUMNS.reduce((acc, col) => {
             acc[col.id] = [];
@@ -70,16 +70,20 @@ export default function RepairKanban({ jobs, onEdit }) {
                                         <div className="flex items-center justify-between pt-2 border-t mt-2">
                                             <span className="font-bold text-primary">₹{job.actual_cost || job.cost_estimate}</span>
                                             <div className="flex items-center gap-1">
-                                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
-                                                    job.payment_status === 'Paid'
-                                                        ? 'bg-green-100 text-green-700'
-                                                        : 'bg-red-100 text-red-600'
-                                                }`}>
+                                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${job.payment_status === 'Paid'
+                                                    ? 'bg-green-100 text-green-700'
+                                                    : 'bg-red-100 text-red-600'
+                                                    }`}>
                                                     {job.payment_status || 'Unpaid'}
                                                 </span>
-                                                <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => { e.stopPropagation(); onEdit(job); }}>
                                                     <Edit className="w-3 h-3" />
                                                 </Button>
+                                                {(job.status === 'Completed' || job.status === 'Ready for Pickup') && onPrintReceipt && (
+                                                    <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" title="Print Receipt" onClick={(e) => { e.stopPropagation(); onPrintReceipt(job); }}>
+                                                        <span className="text-[10px]">🖨</span>
+                                                    </Button>
+                                                )}
                                             </div>
                                         </div>
                                     </CardContent>

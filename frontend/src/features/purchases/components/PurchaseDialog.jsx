@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
@@ -10,8 +10,9 @@ import { Card } from '../../../components/ui/card';
 import { Plus, X, Package, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 
-export default function PurchaseDialog({ open, onOpenChange }) {
+export default function PurchaseDialog({ open, onOpenChange, purchase = null }) {
     const queryClient = useQueryClient();
+    const isEditing = !!purchase;
     const [items, setItems] = useState([]);
     const [selectedSupplier, setSelectedSupplier] = useState('');
     const [paymentMethod, setPaymentMethod] = useState('cash');
@@ -25,6 +26,32 @@ export default function PurchaseDialog({ open, onOpenChange }) {
     // Fetch Data
     const { data: suppliers = [] } = useQuery({ queryKey: ['suppliers'], queryFn: async () => (await axiosInstance.get('/suppliers')).data });
     const { data: products = [] } = useQuery({ queryKey: ['products'], queryFn: async () => (await axiosInstance.get('/products')).data });
+
+    // Pre-fill form when editing
+    useEffect(() => {
+        if (purchase && open) {
+            setItems(purchase.items || []);
+            setSelectedSupplier(purchase.supplier_id || '');
+            setPaymentMethod(purchase.payment_method || 'cash');
+            setPaidAmount(String(purchase.paid_amount || ''));
+        }
+    }, [purchase, open]);
+
+    // Reset or pre-fill when dialog opens/closes
+    const handleOpenChange = (isOpen) => {
+        if (isOpen && purchase) {
+            setItems(purchase.items || []);
+            setSelectedSupplier(purchase.supplier_id || '');
+            setPaymentMethod(purchase.payment_method || 'cash');
+            setPaidAmount(String(purchase.paid_amount || ''));
+        } else if (!isOpen) {
+            setItems([]);
+            setSelectedSupplier('');
+            setPaidAmount('');
+            setPaymentMethod('cash');
+        }
+        onOpenChange(isOpen);
+    };
 
     // Helpers
     const currentProduct = useMemo(() => products.find(p => p.id === currentItemId), [products, currentItemId]);
@@ -55,17 +82,21 @@ export default function PurchaseDialog({ open, onOpenChange }) {
 
     // Mutation
     const mutation = useMutation({
-        mutationFn: async (payload) => await axiosInstance.post('/purchases', payload),
+        mutationFn: async (payload) => {
+            if (isEditing) {
+                await axiosInstance.put(`/purchases/${purchase.id}`, payload);
+            } else {
+                await axiosInstance.post('/purchases', payload);
+            }
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['purchases'] });
-            queryClient.invalidateQueries({ queryKey: ['products'] }); // Stock updates
-            toast.success('Purchase recorded');
-            onOpenChange(false);
-            setItems([]);
-            setSelectedSupplier('');
-            setPaidAmount('');
+            queryClient.invalidateQueries({ queryKey: ['products'] });
+            queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+            toast.success(isEditing ? 'Purchase updated' : 'Purchase recorded');
+            handleOpenChange(false);
         },
-        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to record purchase')
+        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to save purchase')
     });
 
     const handleSubmit = () => {
@@ -86,10 +117,10 @@ export default function PurchaseDialog({ open, onOpenChange }) {
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Record New Purchase</DialogTitle>
+                    <DialogTitle>{isEditing ? 'Edit Purchase' : 'Record New Purchase'}</DialogTitle>
                 </DialogHeader>
 
                 <div className="grid gap-6 py-4">
@@ -193,10 +224,10 @@ export default function PurchaseDialog({ open, onOpenChange }) {
                     </div>
 
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                        <Button variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
                         <Button onClick={handleSubmit} disabled={mutation.isPending || items.length === 0}>
                             {mutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                            Complete Purchase
+                            {isEditing ? 'Update Purchase' : 'Complete Purchase'}
                         </Button>
                     </DialogFooter>
                 </div>

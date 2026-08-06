@@ -12,6 +12,7 @@ import PurchaseViewDialog from './components/PurchaseViewDialog';
 export default function Purchases() {
     const [searchQuery, setSearchQuery] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [editingPurchase, setEditingPurchase] = useState(null);
     const [selectedPurchase, setSelectedPurchase] = useState(null);
 
     const { data: purchases = [], isLoading } = useQuery({
@@ -20,7 +21,7 @@ export default function Purchases() {
     });
 
     const filteredPurchases = purchases.filter(p =>
-        p.supplier_name.toLowerCase().includes(searchQuery.toLowerCase())
+        (p.supplier_name || '').toLowerCase().includes(searchQuery.toLowerCase())
     );
 
     const stats = {
@@ -96,9 +97,14 @@ export default function Purchases() {
                 purchases={filteredPurchases}
                 loading={isLoading}
                 onViewPurchase={(p) => setSelectedPurchase(p)}
+                onEditPurchase={(p) => { setEditingPurchase(p); setDialogOpen(true); }}
             />
 
-            <PurchaseDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+            <PurchaseDialog
+                open={dialogOpen}
+                onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingPurchase(null); }}
+                purchase={editingPurchase}
+            />
 
             <PurchaseViewDialog
                 open={!!selectedPurchase}

@@ -22,6 +22,27 @@ async def upload_image(
         if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
             raise HTTPException(status_code=400, detail="Invalid file type. Only JPG, PNG, and WEBP allowed.")
 
+        # Validate file content by checking magic bytes
+        header = await file.read(12)
+        await file.seek(0)  # Reset file position after reading header
+
+        valid_magic = False
+        if ext in [".jpg", ".jpeg"]:
+            # JPEG starts with FF D8 FF
+            valid_magic = header[:3] == b'\xff\xd8\xff'
+        elif ext == ".png":
+            # PNG starts with 89 50 4E 47 0D 0A 1A 0A
+            valid_magic = header[:8] == b'\x89PNG\r\n\x1a\n'
+        elif ext == ".webp":
+            # WebP starts with RIFF....WEBP
+            valid_magic = header[:4] == b'RIFF' and header[8:12] == b'WEBP'
+
+        if not valid_magic:
+            raise HTTPException(
+                status_code=400,
+                detail="File content does not match the declared file type. Upload rejected."
+            )
+
         max_size_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
         uploaded_bytes = 0
 

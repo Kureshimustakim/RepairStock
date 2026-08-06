@@ -8,6 +8,9 @@ from app.db.session import db_manager
 
 # Update tokenUrl to match new API structure
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
+oauth2_scheme_optional = OAuth2PasswordBearer(
+    tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False
+)
 
 
 async def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
@@ -64,9 +67,11 @@ async def get_retailer_user(current_user: User = Depends(get_current_user)) -> U
 
 
 async def get_current_user_optional(
-    token: str = Depends(oauth2_scheme),
+    token: Optional[str] = Depends(oauth2_scheme_optional),
 ) -> Optional[User]:
     """Return the current user if token is valid otherwise None. Used for endpoints that can be accessed publically but also accept logged-in users."""
+    if not token:
+        return None
     try:
         return await get_current_user(token)
     except HTTPException:

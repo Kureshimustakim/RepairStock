@@ -18,13 +18,34 @@ export default function Payments() {
     });
 
     const filteredPayments = payments.filter(p =>
-        p.entity_name.toLowerCase().includes(searchQuery.toLowerCase())
+        (p.entity_name || '').toLowerCase().includes(searchQuery.toLowerCase())
     );
 
     const stats = {
         received: payments.filter(p => p.entity_type === 'customer').reduce((sum, p) => sum + p.amount, 0),
         paid: payments.filter(p => p.entity_type === 'supplier').reduce((sum, p) => sum + p.amount, 0),
     };
+
+    // Group payments by entity for breakdown
+    const entityBreakdown = payments.reduce((acc, p) => {
+        const key = `${p.entity_type}:${p.entity_id}`;
+        if (!acc[key]) {
+            acc[key] = { entity_name: p.entity_name, entity_type: p.entity_type, total: 0, count: 0 };
+        }
+        acc[key].total += p.amount;
+        acc[key].count += 1;
+        return acc;
+    }, {});
+
+    const topCustomerPayments = Object.values(entityBreakdown)
+        .filter(e => e.entity_type === 'customer')
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 5);
+
+    const topSupplierPayments = Object.values(entityBreakdown)
+        .filter(e => e.entity_type === 'supplier')
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 5);
 
     return (
         <div className="space-y-6 animate-in fade-in-50">
@@ -67,6 +88,46 @@ export default function Payments() {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Per-entity breakdown */}
+            {payments.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {topCustomerPayments.length > 0 && (
+                        <Card>
+                            <CardContent className="p-4">
+                                <h4 className="text-sm font-semibold text-muted-foreground mb-3">Top Customer Payments</h4>
+                                <div className="space-y-2">
+                                    {topCustomerPayments.map((e, i) => (
+                                        <div key={i} className="flex items-center justify-between text-sm">
+                                            <span className="font-medium truncate mr-2">{e.entity_name}</span>
+                                            <span className="text-green-600 font-semibold whitespace-nowrap">
+                                                ₹{e.total.toLocaleString('en-IN')} ({e.count})
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                    {topSupplierPayments.length > 0 && (
+                        <Card>
+                            <CardContent className="p-4">
+                                <h4 className="text-sm font-semibold text-muted-foreground mb-3">Top Supplier Payments</h4>
+                                <div className="space-y-2">
+                                    {topSupplierPayments.map((e, i) => (
+                                        <div key={i} className="flex items-center justify-between text-sm">
+                                            <span className="font-medium truncate mr-2">{e.entity_name}</span>
+                                            <span className="text-red-500 font-semibold whitespace-nowrap">
+                                                ₹{e.total.toLocaleString('en-IN')} ({e.count})
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
+            )}
 
             <div className="flex items-center bg-card p-4 rounded-lg border gap-4">
                 <Search className="w-5 h-5 text-muted-foreground" />

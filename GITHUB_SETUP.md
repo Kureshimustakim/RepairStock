@@ -46,13 +46,16 @@ git status
 # - backend/uploads/ (except .gitkeep)
 ```
 
-### 3. Create GitHub Repository
+### 3. Connect/Push to GitHub Repository
 ```bash
-git init
 git add .
-git commit -m "Initial commit: RepairStock application"
-git branch -M main
+# If this is your first commit in this repo:
+# git commit -m "Initial commit: RepairStock application"
+
+# If remote is not set yet:
 git remote add origin https://github.com/YOUR_USERNAME/RepairStock.git
+
+# Push current branch (main shown as example):
 git push -u origin main
 ```
 
@@ -65,7 +68,7 @@ git push -u origin main
 - ✅ `frontend/src/` - All source code
 - ✅ `frontend/public/` - Static assets
 - ✅ `requirements.txt` - Python deps
-- ✅ `package.json` + `yarn.lock` - Node deps
+- ✅ `package.json` + lockfiles (`package-lock.json`, `yarn.lock`) - Node deps
 - ✅ `README.md` - Documentation
 - ✅ `DEPLOYMENT.md` - Deployment guide
 - ✅ `.env.example` files - Config templates
@@ -96,13 +99,16 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env
+# PowerShell: Copy-Item .env.example .env
+# macOS/Linux: cp .env.example .env
 # Edit .env with their own values
 
 # 3. Frontend setup
 cd ../frontend
-yarn install
-cp .env.example .env
+npm install
+# or: yarn install
+# PowerShell: Copy-Item .env.example .env
+# macOS/Linux: cp .env.example .env
 
 # 4. Run both
 # Terminal 1 - Backend
@@ -111,7 +117,8 @@ python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 # Terminal 2 - Frontend
 cd frontend
-yarn start
+npm start
+# or: yarn start
 ```
 
 ---
