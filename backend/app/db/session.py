@@ -36,25 +36,33 @@ class Database:
             at_pos = masked_url.find("@")
             masked_url = masked_url[:protocol_end] + "***:***@" + masked_url[at_pos + 1:]
         logger.info(f"Connecting to MongoDB at {masked_url}...")
+
+        mongo_url = settings.MONGO_URL
+        # Force explicit TLS on SRV URIs to avoid any driver ambiguity.
+        if mongo_url.startswith("mongodb+srv://") and not any(
+            flag in mongo_url for flag in ("ssl=true", "tls=true", "ssl=false", "tls=false")
+        ):
+            mongo_url += "&tls=true" if "?" in mongo_url else "?tls=true"
+
+        final_url = mongo_url
+        if "@" in final_url:
+            protocol_end = final_url.find("://") + 3
+            at_pos = final_url.find("@")
+            final_url = final_url[:protocol_end] + "***:***@" + final_url[at_pos + 1:]
+        logger.info(f"Resolved MongoDB connection URL: {final_url}")
+
         # tlsCAFile pinned to certifi's bundle: some hosts' system CA store
         # fails to negotiate TLS with Atlas (SSL: TLSV1_ALERT_INTERNAL_ERROR
-        # during handshake) even with a current pymongo/motor. Only pass it
-        # for TLS connections (mongodb+srv://, or mongodb:// with ssl/tls=true,
-        # i.e. Atlas) — passing any tls* kwarg implicitly forces TLS on, which
-        # breaks a plain local mongodb://localhost connection that never
-        # asked for it.
-        is_tls = settings.MONGO_URL.startswith("mongodb+srv://") or any(
-            flag in settings.MONGO_URL for flag in ("ssl=true", "tls=true")
+        # during handshake) even with a current pymongo/motor.
+        is_tls = mongo_url.startswith("mongodb+srv://") or any(
+            flag in mongo_url for flag in ("ssl=true", "tls=true")
         )
         client_kwargs = {}
         if is_tls:
-            # Use the certifi CA bundle for Atlas TLS verification. The
-            # installed PyMongo version supports tls/tlsCAFile but not
-            # ssl_context in this environment.
             client_kwargs["tls"] = True
             client_kwargs["tlsCAFile"] = certifi.where()
             client_kwargs["tlsAllowInvalidCertificates"] = False
-        self.client = AsyncIOMotorClient(settings.MONGO_URL, **client_kwargs)
+        self.client = AsyncIOMotorClient(mongo_url, **client_kwargs)
         self.db = self.client[settings.DB_NAME]
 
         # Verify connection
