@@ -1,6 +1,10 @@
 # RepairStock Web App Architecture Plan
 
-> **Note:** The current backend is implemented using **FastAPI**, so the plan and recommendations align with that framework.
+> **Note:** This is an early planning/ideation document, kept for the original business context (small-town repair shop, udhar/ledger concept, loyalty program idea). It predates the actual implementation and has **not** been kept in sync with it — treat the tech-stack recommendations below as historical, not current:
+> - **Database: the app actually uses MongoDB**, not the PostgreSQL suggested in Phase 3 below. Motor (async MongoDB driver) is what's implemented throughout `backend/app/db/session.py` and every model/endpoint.
+> - **Frontend: React was the actual choice** (not Vue).
+> - **Docker was never implemented** — no `Dockerfile`/`docker-compose.yml` exists in this repo.
+> - For what's actually built today, see `APP_SUMMARY.md` instead.
 >
 > This document outlines a redesign of the existing application specifically for a small‑town mobile repair shop run by the developer's brother. The goal is to manage daily sales, inventory, and payments efficiently, supporting both walk‑in customers and retailer accounts. The system must also track retailer balances (udhar), send automated payment reminders, and keep the interface simple and fast for use on phones and laptops under shop conditions.
 
@@ -53,7 +57,7 @@ This stack ensures the system is robust, easily maintainable, and primed for fut
 
 - **Frontend:** React.js or Vue.js combined with Tailwind CSS. Tailwind allows for rapid, clean styling that naturally adapts to different screen sizes.
 - **Backend:** A Python-based framework like FastAPI or Django. Python is excellent for handling relational data, processing the "ghost" loyalty calculations, and writing the API logic for automated triggers.
-- **Database:** PostgreSQL. It provides the strict data integrity required for financial ledgers and cleanly separates the B2B and B2C data structures.
+- **Database:** *(originally recommended PostgreSQL here — superseded; the app actually uses MongoDB via Motor, see note at top of this document)*
 - **Deployment & Hosting:** Containerize the application using Docker. This ensures the entire system (frontend, backend, DB) runs flawlessly whether you are testing it locally in your Ubuntu terminal via VS Code, or deploying it live to the shop's PC.
 
 ## Additional Recommendations & Enhancements
@@ -109,62 +113,3 @@ This stack ensures the system is robust, easily maintainable, and primed for fut
 - Plan for extensibility (barcode scanning, analytics, i18n, loyalty program evolution).
 
 Please review the above and let me know which changes you'd like to discuss further or adjust in the plan.
-
-
-
-
-
-<!-- -----------------------------------------------------------------
- -->
-
-
- 🔧 Core Business Features
-Dual Customer Handling
-B2C (walk‑in) quick checkout with minimal data.
-B2B (retailer) accounts with “udhar”/credit, partial payments and ledger history.
-Inventory & Stock Management
-SKU‑level tracking, brand/part categorisation, separate B2B‑B2C pricing.
-Automatic stock deduction on every sale, low‑stock alerts.
-Sales & Invoicing
-Toggle between B2B/B2C in the sale form.
-Support multi‑payment methods and split payments.
-Ledger/Khata
-Per‑retailer profile showing transactions, outstanding balance and payments log.
-Automated reminders for overdue amounts via SMS/WhatsApp.
-“Ghost” Loyalty for Retailers
-Background points accrual based on cleared payments, hidden until activation.
-CRM & Messaging
-Instant thank‑you messages for B2C sales.
-Configurable templates & rules for reminders and promotions.
-
-📱 UX / Mobile‑First Requirements
-Fully responsive design with large, tap‑friendly controls.
-Progressive Web App (PWA) so the app can be added to a home screen and work offline.
-Keyboard navigation for desktop billing.
-High‑contrast, uncluttered layouts readable under shop lights.
-Graceful error handling, especially around phone numbers or network issues.
-
-
-🔄 Offline & Sync
-Local caching of transactions, inventory edits and payments (IndexedDB/SQLite).
-Manual/automatic EOD sync to central database when connectivity returns.
-Conflict resolution by timestamp or user confirmation.
-
-
-📊 Reports & Exporting
-Export sales, inventory and ledger reports as CSV/Excel/PDF.
-Daily summaries, low‑stock lists, top retailers, etc.
-
-🛠 Operational & Future‑Proofing
-Role‑based access control (admin/cashier/manager) with secure login & optional 2FA.
-Regular backups, audit logs, and health‑check endpoints.
-Monitoring (Sentry/Logstash) and unit/e2e tests.
-Simple settings panel for store info, tax/discount rules, currency, receipt format.
-Optional barcode/QR scanning for items/invoices.
-Prepare for analytics, i18n, and eventual loyalty‑to‑discount migration.
-
-
-🧩 Technology Stack (already in place)
-Frontend: React or Vue with Tailwind CSS (mobile‑friendly, speedy styling).
-Backend: FastAPI (your code already uses it) with MongoDB; could migrate to PostgreSQL later if needed.
-Deployment: Docker containers for consistency; possible PWA/desktop wrapper.

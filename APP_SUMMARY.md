@@ -32,7 +32,7 @@ RepairStock is a full-stack repair shop management system for mobile phone repai
 
 - `backend/app/core/config.py`
   - `MONGO_URL` defaults to `mongodb://localhost:27017`
-  - `DB_NAME` defaults to `repair_stock`
+  - `DB_NAME` defaults to `repair_stock` in code, but **check the actual `backend/.env`** — it's easy to assume the code default without checking the deployed/local override (this file's own dev `.env` sets it to `repairstock`, no underscore)
   - `ACCESS_TOKEN_EXPIRE_MINUTES` is 24 hours
   - `SMS_PROVIDER`, Twilio settings, and SMTP settings are loaded from `.env`
   - `UPLOAD_DIR` is `backend/uploads`
@@ -172,6 +172,7 @@ npm start
 
 ## Notes
 
-- The app auto-creates a bootstrap admin (`admin` / `admin123`) if no `admin` user exists.
+- The app **can** auto-create a bootstrap admin, but only if `ALLOW_DEFAULT_ADMIN_BOOTSTRAP=true` is explicitly set in `.env` (default is `false`) — it does not happen on a plain first run. When enabled, the username/password come from `BOOTSTRAP_ADMIN_USERNAME`/`BOOTSTRAP_ADMIN_PASSWORD`, not a hardcoded `admin`/`admin123`.
 - The frontend can override the backend URL at runtime with `?api=http://HOST:8000`.
+- There is also a Capacitor-wrapped Android app (`frontend/android/`, `frontend/capacitor.config.json`) that bundles the same React frontend into an installable APK. It needs `REACT_APP_BACKEND_URL` baked in at build time (see `frontend/.env.production.local`, gitignored) since it can't rely on hostname auto-detection inside the WebView.
 - Use this file first for a quick application overview instead of reading every source file.

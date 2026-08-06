@@ -23,15 +23,13 @@
 
 ## ⚠️ Before Pushing to GitHub
 
-### 1. Remove Sensitive Files Locally
+### 1. Confirm .env Files Are Gitignored — Don't Delete Them
+Your `.env` files hold real secrets and your local dev config — **don't delete them**, that just breaks your local setup. The root `.gitignore` already excludes `.env` and `.env.*` (with `.env.example` explicitly un-ignored), so they won't be staged. Just confirm:
 ```bash
-# Remove .env files (they contain secrets)
-rm backend/.env
-rm frontend/.env
-
-# Verify they're not staged
 git status
+# backend/.env and frontend/.env(.production.local) should NOT appear here
 ```
+If one ever does show up as untracked/staged, that means `.gitignore` isn't covering it — fix the `.gitignore` pattern rather than deleting the file.
 
 ### 2. Verify Nothing Sensitive Gets Committed
 ```bash
@@ -68,7 +66,7 @@ git push -u origin main
 - ✅ `frontend/src/` - All source code
 - ✅ `frontend/public/` - Static assets
 - ✅ `requirements.txt` - Python deps
-- ✅ `package.json` + lockfiles (`package-lock.json`, `yarn.lock`) - Node deps
+- ✅ `frontend/package.json` + `frontend/yarn.lock` - Node deps (this repo's `packageManager` is pinned to Yarn; there's no `package-lock.json` — an npm/Yarn version conflict in `react-scripts`' toolchain means npm-based installs can deadlock, so use Yarn)
 - ✅ `README.md` - Documentation
 - ✅ `DEPLOYMENT.md` - Deployment guide
 - ✅ `.env.example` files - Config templates
@@ -137,7 +135,7 @@ backend/
 │   ├── services/
 │   └── uploads/             (user files, git-ignored)
 ├── requirements.txt         ✅ Dependencies
-├── .env                     ❌ Remove before push
+├── .env                     🚫 Gitignored (keep it locally, just don't commit it)
 ├── .env.example             ✅ Config template
 ├── .gitignore               ✅ Exclusion rules
 └── .venv/                   (git-ignored)
@@ -150,7 +148,7 @@ frontend/
 ├── public/                  ✅ Static assets
 ├── package.json             ✅ Dependencies
 ├── yarn.lock                ✅ Dependency lock
-├── .env                     ❌ Remove before push
+├── .env                     🚫 Gitignored (keep it locally, just don't commit it)
 ├── .env.example             ✅ Config template
 ├── .gitignore               ✅ Exclusion rules
 ├── node_modules/            (git-ignored)

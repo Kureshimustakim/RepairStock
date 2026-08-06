@@ -5,15 +5,15 @@ This document splits the work into manageable chunks aligned with the architectu
 ## Phase 1: Core System Foundation
 
 1. **Setup & environment** ✅
-   - Ensure FastAPI backend runs locally with MongoDB and migrations if needed. (server starting via start_server.py)
-   - Verify frontend build setup (React/Vue with Tailwind) and initial pages load. (project already contains CRA/CRACO config)
+   - Ensure FastAPI backend runs locally with MongoDB and migrations if needed. (`python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000` from `backend/`; the old standalone `start_server.py`/`server.py` scripts were pre-`app/`-package leftovers and have been removed)
+   - Verify frontend build setup (React with Tailwind) and initial pages load. (project already contains CRA/CRACO config)
 2. **Authentication & RBAC** ✅
-   - Login/logout API and frontend flows already implemented (see `/auth/login`, `/auth/me`, `Login.js`).
+   - Login/logout API and frontend flows already implemented (see `/auth/login`, `/auth/me`, `features/auth/Login.jsx`).
    - Role-based access control is enforced via dependencies (`get_current_user`, `get_admin_user`) and user permissions.
-   - Passwords hashed with bcrypt; 2FA stub area exists in security utilities for future expansion.
+   - Passwords hashed with bcrypt. (No 2FA implementation exists yet — an earlier draft of `backend/app/core/security.py` was planned to have a stub, but the current file only has password hashing, JWT, sanitization, and lockout logic. 2FA is still a Phase 3 future item, not started.)
 3. **Inventory model & APIs** ✅
    - Schema defined in `backend/app/models/product.py` with SKU, prices, stock levels, etc.
-   - CRUD endpoints implemented (`/products` GET/POST/PUT/DELETE, plus low-stock alert and retailer catalog) and corresponding frontend UIs (`Products.js`, `features/products` components).
+   - CRUD endpoints implemented (`/products` GET/POST/PUT/DELETE, plus low-stock alert and retailer catalog) and corresponding frontend UIs (`features/products/Products.jsx` + `features/products` components).
 4. **Sales & invoicing** ✅
    - Sale schema now includes `customer_type` field (B2B or B2C) to differentiate retailers from walk-in customers.
    - Frontend form features B2B/B2C toggle buttons; automatically selects appropriate price (wholesale for B2B, retail for B2C).

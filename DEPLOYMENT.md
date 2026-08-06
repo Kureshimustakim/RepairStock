@@ -125,9 +125,13 @@ If you need Docker deployment, add `Dockerfile`/`docker-compose.yml` artifacts f
 - Atlas: `mongodb+srv://user:password@cluster.mongodb.net/database`
 
 ### Initialize Database
-Default admin user is created automatically on first startup:
-- Username: `admin`
-- Password: `admin123` (change in production!)
+An admin user is **not** created automatically by default. Set these in `backend/.env` to bootstrap one on first startup (only runs if no `admin` user exists yet):
+```
+ALLOW_DEFAULT_ADMIN_BOOTSTRAP=true
+BOOTSTRAP_ADMIN_USERNAME=admin
+BOOTSTRAP_ADMIN_PASSWORD=choose-a-strong-password
+```
+Leave `ALLOW_DEFAULT_ADMIN_BOOTSTRAP` unset (or `false`) once you've created your real admin account, and never leave it `true` with a weak/default password on anything internet-reachable.
 
 ---
 

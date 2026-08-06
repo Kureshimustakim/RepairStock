@@ -61,13 +61,18 @@ RepairStock/
 │   │   ├── utils/            # Utility functions
 │   │   ├── App.js            # Main app component
 │   │   └── index.js          # Entry point
-│   ├── public/               # Static assets, manifest, service worker
-│   ├── package.json          # Node dependencies
+│   ├── public/                # Static assets, manifest, service worker
+│   ├── android/                # Capacitor-generated native Android project (installable APK)
+│   ├── capacitor.config.json  # Capacitor config (app id, web dir, Android WebView scheme)
+│   ├── resources/              # Source icon/splash art for the Android build
+│   ├── package.json          # Node dependencies (installed via Yarn — see note below)
 │   ├── build/                # Production build (generated)
 │   └── .env.example          # Environment template
 │
 └── DEPLOYMENT.md             # Detailed deployment guide
 ```
+
+**Use Yarn, not npm, in `frontend/`** — the repo pins `packageManager: yarn@1.22.22`, and a known `ajv`/`ajv-keywords` version conflict in `react-scripts`' toolchain can make a plain `npm install` deadlock. `yarn install` / `yarn start` / `yarn build` work correctly.
 
 ---
 
@@ -119,11 +124,13 @@ npm start
 
 ## 👤 Default Admin Account
 
-Created automatically on first startup:
-- **Username:** `admin`
-- **Password:** `admin123`
-
-⚠️ **Bootstrap-only account:** this is created automatically if no `admin` exists. Change the password immediately after first login.
+**Not created automatically by default.** Bootstrap is off unless you explicitly enable it in `backend/.env`:
+```
+ALLOW_DEFAULT_ADMIN_BOOTSTRAP=true
+BOOTSTRAP_ADMIN_USERNAME=admin
+BOOTSTRAP_ADMIN_PASSWORD=choose-a-real-password
+```
+With that set, the given username/password is created on first startup **only if no `admin` user already exists**. Leave `ALLOW_DEFAULT_ADMIN_BOOTSTRAP` unset/`false` on any deployment reachable from outside your own machine, and always set a real `BOOTSTRAP_ADMIN_PASSWORD` — don't ship `admin123`.
 
 ---
 
@@ -213,4 +220,4 @@ For issues or questions:
 ---
 
 **Version:** 2.0.0  
-**Last Updated:** April 2026
+**Last Updated:** August 2026
