@@ -168,6 +168,30 @@ def create_application() -> FastAPI:
         host = "ac-9ee8x5s-shard-00-00.enudrkt.mongodb.net"
         port = 27017
 
+        def _try_handshake(label, configure_ctx):
+            attempt = {"label": label}
+            sock = None
+            try:
+                sock = socket_module.create_connection((host, port), timeout=10)
+            except Exception as e:
+                attempt["tcp_connect_error"] = f"{type(e).__name__}: {e}"
+                return attempt
+            try:
+                ctx = ssl_module.create_default_context()
+                configure_ctx(ctx)
+                with ctx.wrap_socket(sock, server_hostname=host) as tls_sock:
+                    attempt["result"] = "success"
+                    attempt["tls_version"] = tls_sock.version()
+                    attempt["cipher"] = tls_sock.cipher()
+            except Exception as e:
+                attempt["result"] = f"{type(e).__name__}: {e}"
+            finally:
+                try:
+                    sock.close()
+                except Exception:
+                    pass
+            return attempt
+
         def _run_diagnostics():
             diag = {"host": host, "port": port}
             try:
@@ -179,27 +203,19 @@ def create_application() -> FastAPI:
                 diag["dns_resolution_error"] = f"{type(e).__name__}: {e}"
                 return diag
 
-            sock = None
-            try:
-                sock = socket_module.create_connection((host, port), timeout=10)
-                diag["tcp_connect"] = "success"
-            except Exception as e:
-                diag["tcp_connect_error"] = f"{type(e).__name__}: {e}"
-                return diag
+            diag["openssl_version"] = ssl_module.OPENSSL_VERSION
 
-            try:
-                ctx = ssl_module.create_default_context()
-                with ctx.wrap_socket(sock, server_hostname=host) as tls_sock:
-                    diag["tls_handshake"] = "success"
-                    diag["tls_version"] = tls_sock.version()
-                    diag["cipher"] = tls_sock.cipher()
-            except Exception as e:
-                diag["tls_handshake_error"] = f"{type(e).__name__}: {e}"
-            finally:
-                try:
-                    sock.close()
-                except Exception:
-                    pass
+            diag["attempts"] = [
+                _try_handshake("default", lambda ctx: None),
+                _try_handshake(
+                    "tls_max_1.2",
+                    lambda ctx: setattr(ctx, "maximum_version", ssl_module.TLSVersion.TLSv1_2),
+                ),
+                _try_handshake(
+                    "tls_min_1.3",
+                    lambda ctx: setattr(ctx, "minimum_version", ssl_module.TLSVersion.TLSv1_3),
+                ),
+            ]
             return diag
 
         loop = asyncio.get_event_loop()
