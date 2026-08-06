@@ -21,11 +21,15 @@ class Database:
         # tlsCAFile pinned to certifi's bundle: some hosts' system CA store
         # fails to negotiate TLS with Atlas (SSL: TLSV1_ALERT_INTERNAL_ERROR
         # during handshake) even with a current pymongo/motor. Only pass it
-        # for TLS connections (mongodb+srv://, i.e. Atlas) — passing any
-        # tls* kwarg implicitly forces TLS on, which breaks a plain local
-        # mongodb://localhost connection that never asked for it.
+        # for TLS connections (mongodb+srv://, or mongodb:// with ssl/tls=true,
+        # i.e. Atlas) — passing any tls* kwarg implicitly forces TLS on, which
+        # breaks a plain local mongodb://localhost connection that never
+        # asked for it.
+        is_tls = settings.MONGO_URL.startswith("mongodb+srv://") or any(
+            flag in settings.MONGO_URL for flag in ("ssl=true", "tls=true")
+        )
         client_kwargs = {}
-        if settings.MONGO_URL.startswith("mongodb+srv://"):
+        if is_tls:
             client_kwargs["tlsCAFile"] = certifi.where()
         self.client = AsyncIOMotorClient(settings.MONGO_URL, **client_kwargs)
         self.db = self.client[settings.DB_NAME]
