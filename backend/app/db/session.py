@@ -3,6 +3,7 @@ from app.core.config import settings
 import certifi
 import logging
 import socket
+import ssl
 
 logger = logging.getLogger(__name__)
 
@@ -47,10 +48,15 @@ class Database:
         )
         client_kwargs = {}
         if is_tls:
+            # Use the certifi CA bundle for Atlas TLS verification. The
+            # installed PyMongo version supports tls/tlsCAFile but not
+            # ssl_context in this environment.
+            client_kwargs["tls"] = True
             client_kwargs["tlsCAFile"] = certifi.where()
+            client_kwargs["tlsAllowInvalidCertificates"] = False
         self.client = AsyncIOMotorClient(settings.MONGO_URL, **client_kwargs)
         self.db = self.client[settings.DB_NAME]
-        
+
         # Verify connection
         try:
             await self.client.admin.command('ping')
