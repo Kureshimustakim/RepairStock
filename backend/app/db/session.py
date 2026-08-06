@@ -2,8 +2,25 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from app.core.config import settings
 import certifi
 import logging
+import socket
 
 logger = logging.getLogger(__name__)
+
+# Force IPv4-only DNS resolution process-wide. Some hosts have broken/
+# partial IPv6 routing that produces exactly the kind of TLS handshake
+# failure (SSL: TLSV1_ALERT_INTERNAL_ERROR) seen connecting to MongoDB
+# Atlas from Render, even though the same connection works fine from a
+# host with working IPv6. This only filters which address family DNS
+# resolution returns - TLS still uses the real hostname, so certificate
+# validation is unaffected.
+_original_getaddrinfo = socket.getaddrinfo
+
+
+def _ipv4_only_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+    return _original_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
+
+
+socket.getaddrinfo = _ipv4_only_getaddrinfo
 
 class Database:
     client: AsyncIOMotorClient = None
