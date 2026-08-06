@@ -68,8 +68,6 @@ RepairStock/
 │   ├── package.json          # Node dependencies (installed via Yarn — see note below)
 │   ├── build/                # Production build (generated)
 │   └── .env.example          # Environment template
-│
-└── DEPLOYMENT.md             # Detailed deployment guide
 ```
 
 **Use Yarn, not npm, in `frontend/`** — the repo pins `packageManager: yarn@1.22.22`, and a known `ajv`/`ajv-keywords` version conflict in `react-scripts`' toolchain can make a plain `npm install` deadlock. `yarn install` / `yarn start` / `yarn build` work correctly.
@@ -116,8 +114,6 @@ npm start
 
 ## 📚 Documentation
 
-- **[DEPLOYMENT.md](./DEPLOYMENT.md)** - Complete deployment guide for production
-- **[APP_SUMMARY.md](./APP_SUMMARY.md)** - Detailed application overview
 - **Backend API Docs:** `http://localhost:8000/docs` (Swagger UI)
 
 ---
@@ -212,10 +208,9 @@ This project is proprietary software. Unauthorized use is prohibited.
 ## 🆘 Support
 
 For issues or questions:
-1. Check the [DEPLOYMENT.md](./DEPLOYMENT.md) guide
-2. Review API docs at `/docs` endpoint
-3. Check browser console for frontend errors
-4. Check terminal logs for backend errors
+1. Review API docs at `/docs` endpoint
+2. Check browser console for frontend errors
+3. Check terminal logs for backend errors
 
 ---
 
