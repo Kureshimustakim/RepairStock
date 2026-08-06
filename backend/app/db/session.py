@@ -61,7 +61,15 @@ class Database:
         if is_tls:
             client_kwargs["tls"] = True
             client_kwargs["tlsCAFile"] = certifi.where()
-            client_kwargs["tlsAllowInvalidCertificates"] = False
+            if settings.MONGO_TLS_INSECURE:
+                client_kwargs["tlsInsecure"] = True
+                logger.warning(
+                    "MONGO_TLS_INSECURE=true: MongoDB TLS certificate validation is disabled. "
+                    "Use only for debugging and temporary troubleshooting."
+                )
+            else:
+                client_kwargs["tlsAllowInvalidCertificates"] = False
+                client_kwargs["tlsAllowInvalidHostnames"] = False
         self.client = AsyncIOMotorClient(mongo_url, **client_kwargs)
         self.db = self.client[settings.DB_NAME]
 

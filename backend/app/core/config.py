@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     SMTP_FROM: str = os.getenv("SMTP_FROM", "noreply@repairstock.com")
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
+    # MongoDB TLS debug fallback. Do not enable in production unless you
+    # are troubleshooting an Atlas connection issue.
+    MONGO_TLS_INSECURE: bool = os.getenv("MONGO_TLS_INSECURE", "false").lower() == "true"
+
     class Config:
         case_sensitive = True
 
