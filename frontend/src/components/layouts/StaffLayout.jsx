@@ -1,37 +1,39 @@
 /**
  * Staff Interface Layout
  *
- * Sidebar is always hidden. Hamburger (☰) opens a slide-out drawer from the left.
- * Same behavior on desktop and mobile.
+ * Navigation is a floating, detached bottom bar (always visible, no hamburger)
+ * with a raised center "+" button that pops out Repairs/Sales/Payments/Purchases.
  */
 
 import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
     BarChart3, Users, Package, Wrench, ShoppingCart,
     CreditCard, Settings, LogOut, Bell,
-    Home, Smartphone, Truck, Building2,
-    Menu, X, Clock, TrendingUp, AlertCircle,
+    Home, Truck, Plus, X,
 } from 'lucide-react';
 import { axiosInstance } from '../../App';
 
 /* ── Navigation ─────────────────────────────────────────────── */
-const NAV = [
+const DOCK_NAV = [
     { name: 'Dashboard', href: '/staff/dashboard', Icon: Home },
-    { name: 'Repairs', href: '/staff/repairs', Icon: Wrench, badge: 'new' },
     { name: 'Inventory', href: '/staff/inventory', Icon: Package },
-    { name: 'Sales', href: '/staff/sales', Icon: ShoppingCart },
-    { name: 'Purchases', href: '/staff/purchases', Icon: Truck },
     { name: 'Customers', href: '/staff/customers', Icon: Users },
-    { name: 'Suppliers', href: '/staff/suppliers', Icon: Building2 },
-    { name: 'Payments', href: '/staff/payments', Icon: CreditCard },
     { name: 'Reports', href: '/staff/reports', Icon: BarChart3 },
+];
+
+const FAB_ACTIONS = [
+    { name: 'Sales', href: '/staff/sales', Icon: ShoppingCart },
+    { name: 'Repairs', href: '/staff/repairs', Icon: Wrench },
+    { name: 'Payments', href: '/staff/payments', Icon: CreditCard },
+    { name: 'Purchases', href: '/staff/purchases', Icon: Truck },
 ];
 
 /* ── Main component ─────────────────────────────────────────── */
 const StaffLayout = ({ user, children, onLogout }) => {
     const location = useLocation();
-    const [drawerOpen, setDrawerOpen] = useState(false);
+    const navigate = useNavigate();
+    const [fabOpen, setFabOpen] = useState(false);
 
     const [notifications, setNotifications] = useState([]);
     const [showNotifications, setShowNotifications] = useState(false);
@@ -54,43 +56,35 @@ const StaffLayout = ({ user, children, onLogout }) => {
         }).catch(() => { });
     }, []);
 
-    // Close drawer on route change
-    useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
+    // Close the FAB popout on route change
+    useEffect(() => { setFabOpen(false); }, [location.pathname]);
 
-    // Close dropdowns on outside click
+    // Close dropdowns/FAB on outside click
     useEffect(() => {
-        if (!showNotifications && !showProfile) return;
+        if (!showNotifications && !showProfile && !fabOpen) return;
         const handler = (e) => {
             if (showNotifications && !e.target.closest('[data-notifications]')) setShowNotifications(false);
             if (showProfile && !e.target.closest('[data-profile]')) setShowProfile(false);
+            if (fabOpen && !e.target.closest('[data-fab]')) setFabOpen(false);
         };
         document.addEventListener('mousedown', handler);
         return () => document.removeEventListener('mousedown', handler);
-    }, [showNotifications, showProfile]);
+    }, [showNotifications, showProfile, fabOpen]);
 
     const isActive = (path) => location.pathname === path;
+
+    const goTo = (href) => {
+        setFabOpen(false);
+        navigate(href);
+    };
 
     return (
         <div className="flex flex-col h-dvh bg-gray-50 overflow-hidden">
             {/* ═══ TOP BAR ═══ */}
             <header className="flex items-center justify-between h-[64px] px-5 lg:px-8 bg-white border-b border-gray-200/80 flex-shrink-0 z-30">
-                <div className="flex items-center gap-4">
-                    {/* Hamburger */}
-                    <button
-                        aria-label="Open menu"
-                        onClick={() => setDrawerOpen(true)}
-                        className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors text-gray-600"
-                    >
-                        <Menu size={22} />
-                    </button>
-
-                    {/* Breadcrumb separator + Page title */}
-                    <div className="hidden md:flex items-center gap-2 ml-3 pl-4 border-l border-gray-200">
-                        <span className="text-[15px] font-semibold text-gray-700">
-                            {NAV.find(n => isActive(n.href))?.name ?? 'Dashboard'}
-                        </span>
-                    </div>
-                </div>
+                <span className="text-[15px] font-semibold text-gray-700">
+                    {[...DOCK_NAV, ...FAB_ACTIONS].find(n => isActive(n.href))?.name ?? 'Dashboard'}
+                </span>
 
                 <div className="flex items-center gap-2">
                     {/* Notifications */}
@@ -172,70 +166,71 @@ const StaffLayout = ({ user, children, onLogout }) => {
 
             {/* ═══ PAGE CONTENT ═══ */}
             <main className="flex-1 overflow-y-auto">
-                <div className="p-4 lg:p-8 max-w-7xl mx-auto">
+                <div className="p-4 pb-28 lg:p-8 lg:pb-28 max-w-7xl mx-auto">
                     {children}
                 </div>
             </main>
 
-            {/* ═══ DRAWER OVERLAY ═══ */}
-            {drawerOpen && (
-                <div
-                    className="fixed inset-0 z-40 bg-black/50 animate-in fade-in-0 duration-200"
-                    onClick={() => setDrawerOpen(false)}
-                />
+            {/* ═══ FAB BACKDROP ═══ */}
+            {fabOpen && (
+                <div className="fixed inset-0 z-40 bg-black/30 animate-in fade-in-0 duration-200" />
             )}
 
-            {/* ═══ DRAWER ═══ */}
-            <aside
-                className={`fixed top-0 left-0 bottom-0 z-50 w-[280px] bg-gray-900 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out ${drawerOpen ? 'translate-x-0' : '-translate-x-full'
-                    }`}
-            >
-                {/* Drawer header */}
-                <div className="flex items-center justify-between h-16 px-5 border-b border-white/10 flex-shrink-0">
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">
-                            <svg width="14" height="14" viewBox="0 0 32 32" fill="none">
-                                <polygon points="16,4 28,27 4,27" fill="black" />
-                            </svg>
-                        </div>
-                        <span className="text-white font-bold text-base">RepairStock</span>
+            {/* ═══ FLOATING BOTTOM BAR + CENTER FAB ═══ */}
+            <div className="fixed bottom-4 inset-x-4 z-50 max-w-md mx-auto" data-fab>
+                {/* Pop-out actions */}
+                {fabOpen && (
+                    <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-10 flex flex-col-reverse items-center gap-3">
+                        {FAB_ACTIONS.map((action) => (
+                            <button
+                                key={action.href}
+                                onClick={() => goTo(action.href)}
+                                className="flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-white shadow-lg border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 whitespace-nowrap animate-in fade-in-0 zoom-in-95 duration-150"
+                            >
+                                <action.Icon size={16} className="text-blue-600" />
+                                {action.name}
+                            </button>
+                        ))}
                     </div>
+                )}
+
+                {/* Bar */}
+                <div className="relative flex items-center justify-between h-16 px-6 rounded-full bg-white shadow-xl border border-gray-200">
+                    {DOCK_NAV.slice(0, 2).map((item) => (
+                        <Link
+                            key={item.href}
+                            to={item.href}
+                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-blue-600' : 'text-gray-400'}`}
+                        >
+                            <item.Icon size={20} />
+                            <span className="text-[10px] font-medium">{item.name}</span>
+                        </Link>
+                    ))}
+
+                    {/* Spacer for the raised center FAB */}
+                    <div className="w-14 flex-shrink-0" />
+
+                    {DOCK_NAV.slice(2).map((item) => (
+                        <Link
+                            key={item.href}
+                            to={item.href}
+                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-blue-600' : 'text-gray-400'}`}
+                        >
+                            <item.Icon size={20} />
+                            <span className="text-[10px] font-medium">{item.name}</span>
+                        </Link>
+                    ))}
+
+                    {/* Center FAB */}
                     <button
-                        aria-label="Close menu"
-                        onClick={() => setDrawerOpen(false)}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-gray-400 hover:text-white transition-colors"
+                        aria-label={fabOpen ? 'Close quick actions' : 'Open quick actions'}
+                        onClick={() => setFabOpen(v => !v)}
+                        className="absolute left-1/2 -top-6 -translate-x-1/2 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 shadow-lg flex items-center justify-center text-white transition-transform"
                     >
-                        <X size={16} />
+                        {fabOpen ? <X size={24} /> : <Plus size={24} />}
                     </button>
                 </div>
-
-                {/* Nav links */}
-                <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-1">
-                    {NAV.map((item) => {
-                        const active = isActive(item.href);
-                        return (
-                            <Link
-                                key={item.href}
-                                to={item.href}
-                                className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${active
-                                    ? 'bg-blue-500/20 text-blue-300 border-l-[3px] border-blue-400'
-                                    : 'text-gray-400 hover:bg-white/5 hover:text-gray-200 border-l-[3px] border-transparent'
-                                    }`}
-                            >
-                                <div className="flex items-center gap-3">
-                                    <item.Icon size={18} className={active ? 'text-blue-400' : ''} />
-                                    <span>{item.name}</span>
-                                </div>
-                                {item.badge && (
-                                    <span className="px-2 py-0.5 text-[10px] font-bold bg-orange-500 text-white rounded-full">
-                                        {item.badge}
-                                    </span>
-                                )}
-                            </Link>
-                        );
-                    })}
-                </nav>
-            </aside>
+            </div>
         </div>
     );
 };

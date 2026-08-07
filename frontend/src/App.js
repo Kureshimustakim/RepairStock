@@ -16,8 +16,7 @@ import PublicLayout from './components/layouts/PublicLayout';
 // Dashboard & Main Pages
 import Dashboard from './features/dashboard/Dashboard';
 import Products from './features/products/Products';
-import Customers from './features/customers/Customers';
-import Suppliers from './features/suppliers/Suppliers';
+import Parties from './pages/Parties';
 import Sales from './features/sales/Sales';
 import Purchases from './features/purchases/Purchases';
 import Payments from './features/payments/Payments';
@@ -377,18 +376,15 @@ function App() {
                   path="/staff/customers"
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('customers') ? <Customers /> : <Navigate to="/staff/dashboard" replace />}
+                      {hasPermission('customers') || hasPermission('suppliers') ? (
+                        <Parties canViewCustomers={hasPermission('customers')} canViewSuppliers={hasPermission('suppliers')} />
+                      ) : (
+                        <Navigate to="/staff/dashboard" replace />
+                      )}
                     </StaffLayout>
                   }
                 />
-                <Route
-                  path="/staff/suppliers"
-                  element={
-                    <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('suppliers') ? <Suppliers /> : <Navigate to="/staff/dashboard" replace />}
-                    </StaffLayout>
-                  }
-                />
+                <Route path="/staff/suppliers" element={<Navigate to="/staff/customers?tab=suppliers" replace />} />
                 <Route
                   path="/staff/sales"
                   element={
