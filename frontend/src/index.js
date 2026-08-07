@@ -19,3 +19,20 @@ if ("serviceWorker" in navigator && !window.Capacitor) {
       .catch((error) => console.error("Service worker registration failed:", error));
   });
 }
+
+// Handle the Android hardware back button ourselves: the WebView's default
+// back-stack doesn't reliably track React Router's client-side navigation,
+// so the default Capacitor behavior can drop straight to the home screen
+// instead of going back a screen within the app.
+if (window.Capacitor) {
+  import("@capacitor/app").then(({ App: CapacitorApp }) => {
+    CapacitorApp.addListener("backButton", () => {
+      const idx = window.history.state?.idx;
+      if (typeof idx === "number" && idx > 0) {
+        window.history.back();
+      } else {
+        CapacitorApp.exitApp();
+      }
+    });
+  });
+}

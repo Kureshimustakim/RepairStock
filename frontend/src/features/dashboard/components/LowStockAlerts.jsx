@@ -2,14 +2,21 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../..
 import { Button } from '../../../components/ui/button';
 import { Bell, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 
 export default function LowStockAlerts({ className, products, loading }) {
-    const handleNotify = () => {
+    const navigate = useNavigate();
+
+    const handleNotify = (e) => {
+        e.stopPropagation();
         toast.success("Low stock notifications sent to admins.");
     };
 
     return (
-        <Card className={className}>
+        <Card
+            className={`cursor-pointer transition-shadow hover:shadow-md ${className || ''}`}
+            onClick={() => navigate('/staff/inventory')}
+        >
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <AlertTriangle className="h-5 w-5 text-orange-500" />
@@ -24,9 +31,7 @@ export default function LowStockAlerts({ className, products, loading }) {
                     {loading ? (
                         <p className="text-sm text-muted-foreground">Checking inventory...</p>
                     ) : products?.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-6 text-center">
-                            <p className="text-sm text-muted-foreground">All products are well stocked.</p>
-                        </div>
+                        <p className="text-sm text-muted-foreground">All products are well stocked.</p>
                     ) : (
                         products?.slice(0, 5).map((product, i) => (
                             <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-slate-200 bg-white/90">

@@ -108,7 +108,7 @@ export default function Dashboard() {
                 ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-7">
+            <div className="grid grid-cols-2 items-start gap-4 lg:grid-cols-7">
                 <RecentSales className="col-span-1 lg:col-span-4" sales={recentSales} loading={salesLoading} />
                 <LowStockAlerts className="col-span-1 lg:col-span-3" products={lowStock} loading={lowStockLoading} />
             </div>

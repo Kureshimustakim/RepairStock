@@ -1,10 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '../../../components/ui/avatar';
-import { Button } from '../../../components/ui/button';
-import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 export default function RecentSales({ className, sales, loading }) {
+    const navigate = useNavigate();
+
     const formatCurrency = (value) => {
         return new Intl.NumberFormat('en-IN', {
             style: 'currency',
@@ -15,19 +15,15 @@ export default function RecentSales({ className, sales, loading }) {
     };
 
     return (
-        <Card className={className}>
-            <CardHeader className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="grid gap-2">
-                    <CardTitle>Recent Sales</CardTitle>
-                    <CardDescription>
-                        Latest transactions from your store.
-                    </CardDescription>
-                </div>
-                <Button asChild size="sm" className="lg:ml-auto gap-1">
-                    <Link to="/staff/sales">
-                        View All <ArrowUpRight className="h-4 w-4" />
-                    </Link>
-                </Button>
+        <Card
+            className={`cursor-pointer transition-shadow hover:shadow-md ${className || ''}`}
+            onClick={() => navigate('/staff/sales')}
+        >
+            <CardHeader>
+                <CardTitle>Recent Sales</CardTitle>
+                <CardDescription>
+                    Latest transactions from your store.
+                </CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="space-y-8">
