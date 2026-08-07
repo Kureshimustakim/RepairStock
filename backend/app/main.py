@@ -58,17 +58,10 @@ class SecurityHeadersMiddleware:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    # TEMPORARY: don't crash the whole app if Mongo is unreachable, so
-    # /debug/network stays reachable to diagnose the Render<->Atlas TLS
-    # issue from inside Render's own network. Revert to letting this raise
-    # once that's resolved.
-    try:
-        await db_manager.connect_to_database()
-    except Exception:
-        logger.error("Startup continuing without a database connection (temporary, for network debugging).")
+    await db_manager.connect_to_database()
 
     # Optional bootstrap admin creation (disabled by default)
-    if settings.ALLOW_DEFAULT_ADMIN_BOOTSTRAP and db_manager.db is not None:
+    if settings.ALLOW_DEFAULT_ADMIN_BOOTSTRAP:
         try:
             admin = await db_manager.db.users.find_one(
                 {"username": settings.BOOTSTRAP_ADMIN_USERNAME}, {"_id": 0}
@@ -155,71 +148,6 @@ def create_application() -> FastAPI:
             "service": settings.PROJECT_NAME,
             "version": "2.0.0"
         }
-
-    @app.get("/debug/network")
-    async def debug_network():
-        """TEMPORARY: raw socket/TLS diagnostics run from inside this
-        deployment's own network, bypassing pymongo entirely, to isolate
-        the Render<->Atlas TLS handshake failure. Remove once resolved."""
-        import asyncio
-        import socket as socket_module
-        import ssl as ssl_module
-
-        host = "ac-9ee8x5s-shard-00-00.enudrkt.mongodb.net"
-        port = 27017
-
-        def _try_handshake(label, configure_ctx):
-            attempt = {"label": label}
-            sock = None
-            try:
-                sock = socket_module.create_connection((host, port), timeout=10)
-            except Exception as e:
-                attempt["tcp_connect_error"] = f"{type(e).__name__}: {e}"
-                return attempt
-            try:
-                ctx = ssl_module.create_default_context()
-                configure_ctx(ctx)
-                with ctx.wrap_socket(sock, server_hostname=host) as tls_sock:
-                    attempt["result"] = "success"
-                    attempt["tls_version"] = tls_sock.version()
-                    attempt["cipher"] = tls_sock.cipher()
-            except Exception as e:
-                attempt["result"] = f"{type(e).__name__}: {e}"
-            finally:
-                try:
-                    sock.close()
-                except Exception:
-                    pass
-            return attempt
-
-        def _run_diagnostics():
-            diag = {"host": host, "port": port}
-            try:
-                addrs = socket_module.getaddrinfo(host, port, proto=socket_module.IPPROTO_TCP)
-                diag["dns_resolution"] = [
-                    {"family": str(a[0]), "sockaddr": str(a[4])} for a in addrs
-                ]
-            except Exception as e:
-                diag["dns_resolution_error"] = f"{type(e).__name__}: {e}"
-                return diag
-
-            diag["openssl_version"] = ssl_module.OPENSSL_VERSION
-
-            diag["attempts"] = [
-                _try_handshake("default", lambda ctx: None),
-                _try_handshake(
-                    "tls_max_1.2",
-                    lambda ctx: setattr(ctx, "maximum_version", ssl_module.TLSVersion.TLSv1_2),
-                ),
-                _try_handshake(
-                    "tls_min_1.3",
-                    lambda ctx: setattr(ctx, "minimum_version", ssl_module.TLSVersion.TLSv1_3),
-                ),
-            ]
-            return diag
-
-        loop = asyncio.get_event_loop()
-        return await loop.run_in_executor(None, _run_diagnostics)
 
     return app
 
