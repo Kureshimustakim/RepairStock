@@ -1,8 +1,5 @@
 {
   "appId": "com.repairstock.app",
   "appName": "RepairStock",
-  "webDir": "build",
-  "server": {
-    "androidScheme": "http"
-  }
+  "webDir": "build"
 }

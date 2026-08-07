@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dev/sideload builds only: allows plain HTTP to any host, so this survives
-     the dev machine's LAN IP changing between networks during testing.
-     Remove this exception (and the manifest reference to it) before a
-     production/Play Store release once the backend is served over HTTPS. -->
+<!-- Cleartext HTTP stays disabled (Android's default) - the app only talks
+     to HTTPS backends now, including for local/LAN dev testing, via a
+     self-signed cert from backend/scripts/generate_dev_certs.py.
+
+     debug-overrides only ever applies to debug builds (release/Play Store
+     builds ignore this block entirely), and lets a debug APK trust a
+     user-installed CA certificate so it can verify that locally-generated
+     dev root CA once it's installed on the test device. See
+     backend/scripts/generate_dev_certs.py for the one-time setup. -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
 </network-security-config>
