@@ -325,23 +325,23 @@ function App() {
             {/* ============================================= */}
             <Route
               path="/login"
-              element={!user ? <Login setUser={setUser} portalType="staff" /> : <Navigate to="/staff/dashboard" />}
+              element={!user ? <Login setUser={setUser} portalType="staff" /> : <Navigate to="/staff/dashboard" replace />}
             />
             <Route
               path="/retailer/login"
-              element={!user ? <Login setUser={setUser} portalType="retailer" /> : <Navigate to="/retailer/dashboard" />}
+              element={!user ? <Login setUser={setUser} portalType="retailer" /> : <Navigate to="/retailer/dashboard" replace />}
             />
             <Route
               path="/signup"
-              element={!user ? <Signup setUser={setUser} /> : <Navigate to="/staff/dashboard" />}
+              element={!user ? <Signup setUser={setUser} /> : <Navigate to="/staff/dashboard" replace />}
             />
             <Route
               path="/forgot-password"
-              element={!user ? <ForgotPassword /> : <Navigate to="/staff/dashboard" />}
+              element={!user ? <ForgotPassword /> : <Navigate to="/staff/dashboard" replace />}
             />
             <Route
               path="/reset-password"
-              element={!user ? <ResetPassword /> : <Navigate to="/staff/dashboard" />}
+              element={!user ? <ResetPassword /> : <Navigate to="/staff/dashboard" replace />}
             />
 
             {/* ============================================= */}
@@ -369,7 +369,7 @@ function App() {
                   path="/staff/inventory"
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('products') ? <Products /> : <Navigate to="/staff/dashboard" />}
+                      {hasPermission('products') ? <Products /> : <Navigate to="/staff/dashboard" replace />}
                     </StaffLayout>
                   }
                 />
@@ -377,7 +377,7 @@ function App() {
                   path="/staff/customers"
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('customers') ? <Customers /> : <Navigate to="/staff/dashboard" />}
+                      {hasPermission('customers') ? <Customers /> : <Navigate to="/staff/dashboard" replace />}
                     </StaffLayout>
                   }
                 />
@@ -385,7 +385,7 @@ function App() {
                   path="/staff/suppliers"
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('suppliers') ? <Suppliers /> : <Navigate to="/staff/dashboard" />}
+                      {hasPermission('suppliers') ? <Suppliers /> : <Navigate to="/staff/dashboard" replace />}
                     </StaffLayout>
                   }
                 />
@@ -393,7 +393,7 @@ function App() {
                   path="/staff/sales"
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('sales') ? <Sales /> : <Navigate to="/staff/dashboard" />}
+                      {hasPermission('sales') ? <Sales /> : <Navigate to="/staff/dashboard" replace />}
                     </StaffLayout>
                   }
                 />
@@ -401,7 +401,7 @@ function App() {
                   path="/staff/purchases"
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('purchases') ? <Purchases /> : <Navigate to="/staff/dashboard" />}
+                      {hasPermission('purchases') ? <Purchases /> : <Navigate to="/staff/dashboard" replace />}
                     </StaffLayout>
                   }
                 />
@@ -409,7 +409,7 @@ function App() {
                   path="/staff/payments"
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('payments') ? <Payments /> : <Navigate to="/staff/dashboard" />}
+                      {hasPermission('payments') ? <Payments /> : <Navigate to="/staff/dashboard" replace />}
                     </StaffLayout>
                   }
                 />
@@ -417,7 +417,7 @@ function App() {
                   path="/staff/reports"
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('reports') ? <Reports /> : <Navigate to="/staff/dashboard" />}
+                      {hasPermission('reports') ? <Reports /> : <Navigate to="/staff/dashboard" replace />}
                     </StaffLayout>
                   }
                 />
@@ -453,15 +453,15 @@ function App() {
             {/* ============================================= */}
             {user && (user.role === 'admin' || user.role === 'staff') && (
               <>
-                <Route path="/products" element={<Navigate to="/staff/inventory" />} />
-                <Route path="/customers" element={<Navigate to="/staff/customers" />} />
-                <Route path="/suppliers" element={<Navigate to="/staff/suppliers" />} />
-                <Route path="/sales" element={<Navigate to="/staff/sales" />} />
-                <Route path="/purchases" element={<Navigate to="/staff/purchases" />} />
-                <Route path="/payments" element={<Navigate to="/staff/payments" />} />
-                <Route path="/reports" element={<Navigate to="/staff/reports" />} />
-                <Route path="/users" element={<Navigate to="/staff/settings" />} />
-                <Route path="/repair-jobs" element={<Navigate to="/staff/repairs" />} />
+                <Route path="/products" element={<Navigate to="/staff/inventory" replace />} />
+                <Route path="/customers" element={<Navigate to="/staff/customers" replace />} />
+                <Route path="/suppliers" element={<Navigate to="/staff/suppliers" replace />} />
+                <Route path="/sales" element={<Navigate to="/staff/sales" replace />} />
+                <Route path="/purchases" element={<Navigate to="/staff/purchases" replace />} />
+                <Route path="/payments" element={<Navigate to="/staff/payments" replace />} />
+                <Route path="/reports" element={<Navigate to="/staff/reports" replace />} />
+                <Route path="/users" element={<Navigate to="/staff/settings" replace />} />
+                <Route path="/repair-jobs" element={<Navigate to="/staff/repairs" replace />} />
               </>
             )}
 
@@ -474,12 +474,12 @@ function App() {
               element={
                 user ? (
                   user.role === 'retailer' ? (
-                    <Navigate to="/retailer/dashboard" />
+                    <Navigate to="/retailer/dashboard" replace />
                   ) : (
-                    <Navigate to="/staff/dashboard" />
+                    <Navigate to="/staff/dashboard" replace />
                   )
                 ) : (
-                  <Navigate to="/login" />
+                  <Navigate to="/login" replace />
                 )
               }
             />

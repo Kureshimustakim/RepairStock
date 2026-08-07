@@ -17,7 +17,7 @@ export default function LowStockAlerts({ className, products, loading }) {
             className={`cursor-pointer transition-shadow hover:shadow-md ${className || ''}`}
             onClick={() => navigate('/staff/inventory')}
         >
-            <CardHeader>
+            <CardHeader className="p-4 pb-2">
                 <CardTitle className="flex items-center gap-2">
                     <AlertTriangle className="h-5 w-5 text-orange-500" />
                     Low Stock Alerts
@@ -26,7 +26,7 @@ export default function LowStockAlerts({ className, products, loading }) {
                     Products running low on inventory.
                 </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-4 pt-2">
                 <div className="space-y-4">
                     {loading ? (
                         <p className="text-sm text-muted-foreground">Checking inventory...</p>

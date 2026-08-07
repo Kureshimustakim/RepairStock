@@ -19,13 +19,13 @@ export default function RecentSales({ className, sales, loading }) {
             className={`cursor-pointer transition-shadow hover:shadow-md ${className || ''}`}
             onClick={() => navigate('/staff/sales')}
         >
-            <CardHeader>
+            <CardHeader className="p-4 pb-2">
                 <CardTitle>Recent Sales</CardTitle>
                 <CardDescription>
                     Latest transactions from your store.
                 </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-4 pt-2">
                 <div className="space-y-8">
                     {loading ? (
                         <p className="text-sm text-muted-foreground">Loading specific sales data...</p>
