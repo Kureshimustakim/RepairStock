@@ -48,10 +48,6 @@ venv/
 # Deployment
 .vercel
 
-# Uploads
-backend/uploads/
-
-
 # Archive files and large assets
 **/*.zip
 **/*.tar.gz

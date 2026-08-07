@@ -32,8 +32,10 @@ build/
 .env.local
 .env.*.local
 
-# Uploads (user-generated files)
-uploads/
+# Uploads (user-generated files) - exclude contents, not the directory
+# itself, so the .gitkeep negation below can actually take effect (git
+# can't re-include a file whose parent directory is excluded)
+uploads/*
 !uploads/.gitkeep
 
 # Logs

@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
-import { Button } from './ui/button';
-import { axiosInstance, buildBackendAssetUrl } from '../App';
+import { Button } from '../../../components/ui/button';
+import { axiosInstance, buildBackendAssetUrl } from '../../../App';
 import { toast } from 'sonner';
 
 export default function ImageUpload({ value, onChange, onRemove }) {

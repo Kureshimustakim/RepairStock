@@ -1,70 +1,50 @@
-# Getting Started with Create React App
+# RepairStock Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+React 18 (CRA + craco) frontend for RepairStock — staff/admin, retailer portal, and public
+marketing/tracking pages, plus a Capacitor-wrapped Android build.
 
-## Available Scripts
+**Use Yarn, not npm.** The repo pins `packageManager: yarn@1.22.22`, and a known
+`ajv`/`ajv-keywords` version conflict in `react-scripts`' toolchain can make a plain `npm install`
+deadlock.
 
-In the project directory, you can run:
+## Setup
 
-### `npm start`
+```bash
+yarn install
+cp .env.example .env   # PowerShell: Copy-Item .env.example .env
+yarn start
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Runs at [http://localhost:3000](http://localhost:3000). Leave `REACT_APP_BACKEND_URL` empty in
+`.env` for auto-detection (looks for the backend on the same host, port 8000).
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Scripts
 
-### `npm test`
+- `yarn start` — dev server
+- `yarn build` — production build to `build/`
+- `yarn test` — CRA's test runner
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Structure
 
-### `npm run build`
+- `src/features/<domain>/` — the core staff POS/inventory screens (auth, products, customers,
+  suppliers, sales, purchases, payments, repairs, service booking), each with its own
+  `components/` subfolder
+- `src/pages/` — standalone routes without a dedicated feature module: marketing pages
+  (about/contact/services), public repair tracking, and the retailer-portal + a few staff-admin
+  screens (users, reports, RMAs, ledger)
+- `src/components/` — shared UI: `ui/` (shadcn/radix primitives), `layouts/` (per-portal page
+  shells), and a few genuinely cross-feature components
+- `src/utils/security.js` — token storage, session timeout, CSRF, security-event logging
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Android (Capacitor)
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+`android/` is a Capacitor-generated native project that bundles this same frontend into an
+installable APK. Building it requires a backend URL baked in at build time (the app can't
+auto-detect a backend the way a browser tab can) — see `.env.production.local` (gitignored, not
+committed). Typical rebuild cycle after a frontend change:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```bash
+REACT_APP_BACKEND_URL=https://your-backend-url yarn build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```

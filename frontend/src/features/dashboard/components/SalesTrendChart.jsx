@@ -1,20 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../components/ui/card';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { TrendingUp } from 'lucide-react';
 
 export default function SalesTrendChart({ className, userSales }) {
-    // Process data for charts - mock data if empty for visualization
-    const data = userSales && userSales.length > 0 ? userSales.map(sale => ({
+    const hasData = userSales && userSales.length > 0;
+    const data = hasData ? userSales.map(sale => ({
         name: sale.created_at ? new Date(sale.created_at).toLocaleDateString() : 'N/A',
         amount: sale.total_amount || 0,
-    })).reverse() : [
-        { name: 'Mon', amount: 4000 },
-        { name: 'Tue', amount: 3000 },
-        { name: 'Wed', amount: 2000 },
-        { name: 'Thu', amount: 2780 },
-        { name: 'Fri', amount: 1890 },
-        { name: 'Sat', amount: 2390 },
-        { name: 'Sun', amount: 3490 },
-    ];
+    })).reverse() : [];
 
     return (
         <Card className={className}>
@@ -26,6 +19,12 @@ export default function SalesTrendChart({ className, userSales }) {
             </CardHeader>
             <CardContent className="pl-2">
                 <div className="h-[300px] w-full">
+                    {!hasData ? (
+                        <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
+                            <TrendingUp className="h-8 w-8" />
+                            <p className="text-sm">No sales yet</p>
+                        </div>
+                    ) : (
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={data}>
                             <defs>
@@ -63,6 +62,7 @@ export default function SalesTrendChart({ className, userSales }) {
                             />
                         </AreaChart>
                     </ResponsiveContainer>
+                    )}
                 </div>
             </CardContent>
         </Card>
