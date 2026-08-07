@@ -11,7 +11,6 @@ import ResetPassword from './features/auth/ResetPassword';
 
 // Layouts
 import StaffLayout from './components/layouts/StaffLayout';
-import RetailerLayout from './components/layouts/RetailerLayout';
 import PublicLayout from './components/layouts/PublicLayout';
 
 // Dashboard & Main Pages
@@ -24,16 +23,8 @@ import Purchases from './features/purchases/Purchases';
 import Payments from './features/payments/Payments';
 import Reports from './pages/Reports';
 import Users from './pages/Users';
-import RetailerDashboard from './pages/RetailerDashboard';
-import RetailerProducts from './pages/RetailerProducts';
-import RetailerOrders from './pages/RetailerOrders';
-import RetailerLedger from './pages/RetailerLedger';
-import RetailerInvoices from './pages/RetailerInvoices';
-import RetailerAccount from './pages/RetailerAccount';
-import RetailerRepairs from './pages/RetailerRepairs';
+import RetailerComingSoon from './pages/RetailerComingSoon';
 import Repairs from './features/repairs/Repairs';
-import RMAs from './pages/RMAs';
-import PartyLedger from './pages/PartyLedger';
 
 // Public Pages
 import PublicRepairTracking from './pages/PublicRepairTracking';
@@ -430,30 +421,6 @@ function App() {
                     </StaffLayout>
                   }
                 />
-                <Route
-                  path="/staff/ledger"
-                  element={
-                    <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('reports') ? <PartyLedger /> : <Navigate to="/staff/dashboard" />}
-                    </StaffLayout>
-                  }
-                />
-                <Route
-                  path="/staff/rmas"
-                  element={
-                    <StaffLayout user={user} onLogout={handleLogout}>
-                      <RMAs user={user} />
-                    </StaffLayout>
-                  }
-                />
-                <Route
-                  path="/staff/orders"
-                  element={
-                    <StaffLayout user={user} onLogout={handleLogout}>
-                      <RetailerOrders user={user} />
-                    </StaffLayout>
-                  }
-                />
               </>
             )}
 
@@ -475,60 +442,8 @@ function App() {
             {user && user.role === 'retailer' && (
               <>
                 <Route
-                  path="/retailer/dashboard"
-                  element={
-                    <RetailerLayout user={user} onLogout={handleLogout}>
-                      <RetailerDashboard user={user} />
-                    </RetailerLayout>
-                  }
-                />
-                <Route
-                  path="/retailer/products"
-                  element={
-                    <RetailerLayout user={user} onLogout={handleLogout}>
-                      <RetailerProducts />
-                    </RetailerLayout>
-                  }
-                />
-                <Route
-                  path="/retailer/orders"
-                  element={
-                    <RetailerLayout user={user} onLogout={handleLogout}>
-                      <RetailerOrders user={user} />
-                    </RetailerLayout>
-                  }
-                />
-                <Route
-                  path="/retailer/repairs"
-                  element={
-                    <RetailerLayout user={user} onLogout={handleLogout}>
-                      <RetailerRepairs />
-                    </RetailerLayout>
-                  }
-                />
-                <Route
-                  path="/retailer/invoices"
-                  element={
-                    <RetailerLayout user={user} onLogout={handleLogout}>
-                      <RetailerInvoices />
-                    </RetailerLayout>
-                  }
-                />
-                <Route
-                  path="/retailer/account"
-                  element={
-                    <RetailerLayout user={user} onLogout={handleLogout}>
-                      <RetailerAccount />
-                    </RetailerLayout>
-                  }
-                />
-                <Route
-                  path="/retailer/ledger"
-                  element={
-                    <RetailerLayout user={user} onLogout={handleLogout}>
-                      <RetailerLedger />
-                    </RetailerLayout>
-                  }
+                  path="/retailer/*"
+                  element={<RetailerComingSoon user={user} onLogout={handleLogout} />}
                 />
               </>
             )}
@@ -547,15 +462,9 @@ function App() {
                 <Route path="/reports" element={<Navigate to="/staff/reports" />} />
                 <Route path="/users" element={<Navigate to="/staff/settings" />} />
                 <Route path="/repair-jobs" element={<Navigate to="/staff/repairs" />} />
-                <Route path="/rmas" element={<Navigate to="/staff/rmas" />} />
               </>
             )}
 
-            {user && user.role === 'retailer' && (
-              <>
-                <Route path="/retailer/rmas" element={<Navigate to="/retailer/orders" />} />
-              </>
-            )}
 
             {/* ============================================= */}
             {/* FALLBACK ROUTES */}

@@ -10,7 +10,7 @@ import { Link, useLocation } from 'react-router-dom';
 import {
     BarChart3, Users, Package, Wrench, ShoppingCart,
     CreditCard, Settings, LogOut, Bell,
-    Home, Smartphone, Truck, ShoppingBag, RefreshCw, Building2,
+    Home, Smartphone, Truck, Building2,
     Menu, X, Clock, TrendingUp, AlertCircle,
 } from 'lucide-react';
 import { axiosInstance } from '../../App';
@@ -22,14 +22,10 @@ const NAV = [
     { name: 'Inventory', href: '/staff/inventory', Icon: Package },
     { name: 'Sales', href: '/staff/sales', Icon: ShoppingCart },
     { name: 'Purchases', href: '/staff/purchases', Icon: Truck },
-    { name: 'Orders', href: '/staff/orders', Icon: ShoppingBag },
     { name: 'Customers', href: '/staff/customers', Icon: Users },
     { name: 'Suppliers', href: '/staff/suppliers', Icon: Building2 },
     { name: 'Payments', href: '/staff/payments', Icon: CreditCard },
-    { name: 'RMAs', href: '/staff/rmas', Icon: RefreshCw },
     { name: 'Reports', href: '/staff/reports', Icon: BarChart3 },
-    { name: 'Ledger', href: '/staff/ledger', Icon: BarChart3 },
-    { name: 'Settings', href: '/staff/settings', Icon: Settings },
 ];
 
 /* ── Main component ─────────────────────────────────────────── */
@@ -87,19 +83,6 @@ const StaffLayout = ({ user, children, onLogout }) => {
                     >
                         <Menu size={22} />
                     </button>
-
-                    {/* Logo + App Name */}
-                    <Link to="/staff/dashboard" className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-black flex items-center justify-center shadow-sm">
-                            <svg width="18" height="18" viewBox="0 0 32 32" fill="none">
-                                <polygon points="16,4 28,27 4,27" fill="white" />
-                            </svg>
-                        </div>
-                        <div className="hidden sm:flex flex-col leading-none">
-                            <span className="text-[16px] font-bold text-gray-900 tracking-tight">RepairStock</span>
-                            <span className="text-[11px] text-gray-400 font-medium">Real Mobile Care</span>
-                        </div>
-                    </Link>
 
                     {/* Breadcrumb separator + Page title */}
                     <div className="hidden md:flex items-center gap-2 ml-3 pl-4 border-l border-gray-200">
@@ -165,6 +148,14 @@ const StaffLayout = ({ user, children, onLogout }) => {
                                     </span>
                                 </div>
                                 <div className="p-1">
+                                    <Link
+                                        to="/staff/settings"
+                                        onClick={() => setShowProfile(false)}
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+                                    >
+                                        <Settings size={14} />
+                                        Settings
+                                    </Link>
                                     <button
                                         onClick={onLogout}
                                         className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -244,19 +235,6 @@ const StaffLayout = ({ user, children, onLogout }) => {
                         );
                     })}
                 </nav>
-
-                {/* User section */}
-                <div className="px-3 py-4 border-t border-white/10">
-                    <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/5">
-                        <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold">
-                            {user?.username?.charAt(0).toUpperCase()}
-                        </div>
-                        <div className="overflow-hidden">
-                            <p className="text-sm font-semibold text-gray-200 truncate">{user?.full_name || user?.username}</p>
-                            <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
-                        </div>
-                    </div>
-                </div>
             </aside>
         </div>
     );

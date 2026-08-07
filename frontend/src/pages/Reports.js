@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { axiosInstance } from '../App';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
-import { FileText, Download, Calendar, TrendingUp, TrendingDown, IndianRupee, Users, Truck, ShoppingBag } from 'lucide-react';
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, IndianRupee, Users, Truck, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 
 export default function Reports() {
+  const [searchParams] = useSearchParams();
   const [dateRange, setDateRange] = useState({
     start_date: '',
     end_date: '',
@@ -17,10 +20,10 @@ export default function Reports() {
   const [profitLossReport, setProfitLossReport] = useState(null);
   const [customers, setCustomers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
-  const [selectedCustomer, setSelectedCustomer] = useState('');
-  const [selectedSupplier, setSelectedSupplier] = useState('');
-  const [customerStatement, setCustomerStatement] = useState(null);
-  const [supplierStatement, setSupplierStatement] = useState(null);
+
+  const initialTab = searchParams.get('tab') === 'ledger' || (searchParams.get('party') && searchParams.get('id'))
+    ? 'ledger'
+    : (searchParams.get('tab') || 'sales');
 
   useEffect(() => {
     fetchCustomers();
@@ -67,34 +70,6 @@ export default function Reports() {
     }
   };
 
-  const generateCustomerStatement = async () => {
-    if (!selectedCustomer) {
-      toast.error('Please select a customer');
-      return;
-    }
-    try {
-      const res = await axiosInstance.get(`/reports/customer/${selectedCustomer}`);
-      setCustomerStatement(res.data);
-      toast.success('Customer statement generated');
-    } catch (error) {
-      toast.error('Failed to generate customer statement');
-    }
-  };
-
-  const generateSupplierStatement = async () => {
-    if (!selectedSupplier) {
-      toast.error('Please select a supplier');
-      return;
-    }
-    try {
-      const res = await axiosInstance.get(`/reports/supplier/${selectedSupplier}`);
-      setSupplierStatement(res.data);
-      toast.success('Supplier statement generated');
-    } catch (error) {
-      toast.error('Failed to generate supplier statement');
-    }
-  };
-
   const downloadSalesPDF = async () => {
     try {
       const params = dateRange.start_date && dateRange.end_date ? dateRange : {};
@@ -125,12 +100,11 @@ export default function Reports() {
         <p className="text-gray-600 text-base font-medium">Generate detailed business reports</p>
       </div>
 
-      <Tabs defaultValue="sales" className="space-y-6">
+      <Tabs defaultValue={initialTab} className="space-y-6">
         <TabsList className="bg-white border border-gray-200 shadow-premium p-1 rounded-xl">
           <TabsTrigger value="sales" data-testid="sales-report-tab" className="rounded-lg font-semibold">Sales Report</TabsTrigger>
           <TabsTrigger value="profit" data-testid="profit-loss-tab" className="rounded-lg font-semibold">Profit/Loss</TabsTrigger>
-          <TabsTrigger value="customer" data-testid="customer-statement-tab" className="rounded-lg font-semibold">Customer Statement</TabsTrigger>
-          <TabsTrigger value="supplier" data-testid="supplier-statement-tab" className="rounded-lg font-semibold">Supplier Statement</TabsTrigger>
+          <TabsTrigger value="ledger" data-testid="ledger-tab" className="rounded-lg font-semibold">Ledger</TabsTrigger>
           <TabsTrigger value="outstanding" className="rounded-lg font-semibold">Outstanding</TabsTrigger>
         </TabsList>
 
@@ -342,160 +316,9 @@ export default function Reports() {
           )}
         </TabsContent>
 
-        {/* Customer Statement */}
-        <TabsContent value="customer" className="space-y-6">
-          <Card className="card-premium p-6 premium-surface">
-            <div className="space-y-5">
-              <h3 className="text-xl font-bold text-gray-900">Select Customer</h3>
-              <div className="flex space-x-3">
-                <select
-                  value={selectedCustomer}
-                  onChange={(e) => setSelectedCustomer(e.target.value)}
-                  data-testid="customer-select"
-                  className="input-premium flex-1 h-11"
-                >
-                  <option value="">Select Customer</option>
-                  {customers.map((customer) => (
-                    <option key={customer.id} value={customer.id}>
-                      {customer.name}
-                    </option>
-                  ))}
-                </select>
-                <Button onClick={generateCustomerStatement} data-testid="generate-customer-statement-button" className="btn-premium h-11 px-6">
-                  <FileText className="w-4 h-4 mr-2" />
-                  Generate
-                </Button>
-              </div>
-            </div>
-          </Card>
-
-          {customerStatement && (
-            <Card className="card-premium p-6 premium-surface">
-              <div className="space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-gray-200">
-                  <div>
-                    <h3 className="text-2xl font-bold text-gray-900">{customerStatement.customer.name}</h3>
-                    <p className="text-sm text-gray-600 font-medium mt-1">{customerStatement.customer.phone}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-1">Outstanding Balance</p>
-                    <p className="text-3xl font-bold text-gradient-danger">
-                      ₹{customerStatement.customer.outstanding_balance.toFixed(2)}
-                    </p>
-                  </div>
-                </div>
-                <div className="pt-4">
-                  <h4 className="font-bold text-gray-900 mb-4 text-lg">Recent Transactions</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Card className="card-premium p-4 premium-surface">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl gradient-success shadow-glow flex items-center justify-center">
-                          <TrendingUp className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600 font-medium">Total Sales</p>
-                          <p className="text-xl font-bold text-gray-900">
-                            {customerStatement.sales.length} (₹{customerStatement.sales.reduce((sum, s) => sum + s.total, 0).toFixed(2)})
-                          </p>
-                        </div>
-                      </div>
-                    </Card>
-                    <Card className="card-premium p-4 premium-surface">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl gradient-primary shadow-glow flex items-center justify-center">
-                          <IndianRupee className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600 font-medium">Total Payments</p>
-                          <p className="text-xl font-bold text-gray-900">
-                            {customerStatement.payments.length} (₹{customerStatement.payments.reduce((sum, p) => sum + p.amount, 0).toFixed(2)})
-                          </p>
-                        </div>
-                      </div>
-                    </Card>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          )}
-        </TabsContent>
-
-        {/* Supplier Statement */}
-        <TabsContent value="supplier" className="space-y-6">
-          <Card className="card-premium p-6 premium-surface">
-            <div className="space-y-5">
-              <h3 className="text-xl font-bold text-gray-900">Select Supplier</h3>
-              <div className="flex space-x-3">
-                <select
-                  value={selectedSupplier}
-                  onChange={(e) => setSelectedSupplier(e.target.value)}
-                  data-testid="supplier-select"
-                  className="input-premium flex-1 h-11"
-                >
-                  <option value="">Select Supplier</option>
-                  {suppliers.map((supplier) => (
-                    <option key={supplier.id} value={supplier.id}>
-                      {supplier.name}
-                    </option>
-                  ))}
-                </select>
-                <Button onClick={generateSupplierStatement} data-testid="generate-supplier-statement-button" className="btn-premium h-11 px-6">
-                  <FileText className="w-4 h-4 mr-2" />
-                  Generate
-                </Button>
-              </div>
-            </div>
-          </Card>
-
-          {supplierStatement && (
-            <Card className="card-premium p-6 premium-surface">
-              <div className="space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-gray-200">
-                  <div>
-                    <h3 className="text-2xl font-bold text-gray-900">{supplierStatement.supplier.name}</h3>
-                    <p className="text-sm text-gray-600 font-medium mt-1">{supplierStatement.supplier.phone}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-1">Outstanding Balance</p>
-                    <p className="text-3xl font-bold text-gradient-danger">
-                      ₹{supplierStatement.supplier.outstanding_balance.toFixed(2)}
-                    </p>
-                  </div>
-                </div>
-                <div className="pt-4">
-                  <h4 className="font-bold text-gray-900 mb-4 text-lg">Recent Transactions</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Card className="card-premium p-4 premium-surface">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl gradient-warm shadow-glow flex items-center justify-center">
-                          <ShoppingBag className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600 font-medium">Total Purchases</p>
-                          <p className="text-xl font-bold text-gray-900">
-                            {supplierStatement.purchases.length} (₹{supplierStatement.purchases.reduce((sum, p) => sum + p.total, 0).toFixed(2)})
-                          </p>
-                        </div>
-                      </div>
-                    </Card>
-                    <Card className="card-premium p-4 premium-surface">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl gradient-primary shadow-glow flex items-center justify-center">
-                          <IndianRupee className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600 font-medium">Total Payments</p>
-                          <p className="text-xl font-bold text-gray-900">
-                            {supplierStatement.payments.length} (₹{supplierStatement.payments.reduce((sum, p) => sum + p.amount, 0).toFixed(2)})
-                          </p>
-                        </div>
-                      </div>
-                    </Card>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          )}
+        {/* Ledger */}
+        <TabsContent value="ledger" className="space-y-6">
+          <LedgerReport customers={customers} suppliers={suppliers} />
         </TabsContent>
 
         {/* Outstanding Report */}
@@ -599,6 +422,185 @@ function OutstandingReport() {
           )}
         </Card>
       </div>
+    </div>
+  );
+}
+
+function LedgerReport({ customers, suppliers }) {
+  const [searchParams] = useSearchParams();
+  const [partyType, setPartyType] = useState(searchParams.get('party') || 'customer');
+  const [selectedParty, setSelectedParty] = useState(searchParams.get('id') || '');
+  const [ledger, setLedger] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const parties = partyType === 'customer' ? customers : suppliers;
+
+  const fetchLedger = async () => {
+    if (!selectedParty) return toast.error('Select a party first');
+    setLoading(true);
+    try {
+      const endpoint = partyType === 'customer'
+        ? `/reports/ledger/customer/${selectedParty}`
+        : `/reports/ledger/supplier/${selectedParty}`;
+      const res = await axiosInstance.get(endpoint);
+      setLedger(res.data);
+    } catch (error) {
+      toast.error('Failed to load ledger');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedParty) {
+      fetchLedger();
+    }
+  }, [selectedParty]);
+
+  const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+
+  return (
+    <div className="space-y-4">
+      {/* Controls */}
+      <Card className="p-5">
+        <div className="flex flex-col md:flex-row gap-4 md:items-end">
+          <div className="flex-1 space-y-1.5">
+            <label className="text-sm font-medium text-gray-700">Party Type</label>
+            <Select value={partyType} onValueChange={(v) => { setPartyType(v); setSelectedParty(''); setLedger(null); }}>
+              <SelectTrigger className="h-11">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="customer">Customer</SelectItem>
+                <SelectItem value="supplier">Supplier</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex-[2] space-y-1.5">
+            <label className="text-sm font-medium text-gray-700">Select {partyType === 'customer' ? 'Customer' : 'Supplier'}</label>
+            <Select value={selectedParty} onValueChange={setSelectedParty}>
+              <SelectTrigger className="h-11">
+                <SelectValue placeholder={`Choose a ${partyType}`} />
+              </SelectTrigger>
+              <SelectContent>
+                {parties.map(p => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name} {p.outstanding_balance > 0 ? `(₹${p.outstanding_balance})` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button onClick={fetchLedger} disabled={loading || !selectedParty} className="h-11 px-6">
+            {loading ? 'Loading...' : 'View Ledger'}
+          </Button>
+        </div>
+      </Card>
+
+      {/* Ledger Display */}
+      {ledger && (
+        <div className="space-y-4">
+          {/* Summary Header */}
+          <Card className="p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${partyType === 'customer' ? 'bg-blue-100 text-blue-600' : 'bg-amber-100 text-amber-600'}`}>
+                  {partyType === 'customer' ? <Users size={22} /> : <Truck size={22} />}
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">
+                    {partyType === 'customer' ? ledger.customer?.name : ledger.supplier?.name}
+                  </h2>
+                  <p className="text-sm text-gray-500">
+                    {partyType === 'customer' ? ledger.customer?.phone : ledger.supplier?.phone}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-gray-500 uppercase font-semibold">Closing Balance</p>
+                <p className={`text-2xl font-bold ${ledger.closing_balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                  {fmt(Math.abs(ledger.closing_balance))}
+                </p>
+                <p className="text-xs text-gray-400">
+                  {partyType === 'customer'
+                    ? (ledger.closing_balance > 0 ? 'They owe you' : 'Settled')
+                    : (ledger.closing_balance > 0 ? 'You owe them' : 'Settled')
+                  }
+                </p>
+              </div>
+            </div>
+          </Card>
+
+          {/* Debit/Credit Summary */}
+          <div className="grid grid-cols-2 gap-4">
+            <Card className="p-4 border-l-4 border-l-red-400">
+              <p className="text-xs text-gray-500 font-semibold uppercase">
+                {partyType === 'customer' ? 'Total Sales (You Gave)' : 'Total Purchases (You Got)'}
+              </p>
+              <p className="text-xl font-bold text-red-600">{fmt(ledger.total_debit)}</p>
+            </Card>
+            <Card className="p-4 border-l-4 border-l-green-400">
+              <p className="text-xs text-gray-500 font-semibold uppercase">
+                {partyType === 'customer' ? 'Total Received (You Got)' : 'Total Paid (You Gave)'}
+              </p>
+              <p className="text-xl font-bold text-green-600">{fmt(ledger.total_credit)}</p>
+            </Card>
+          </div>
+
+          {/* Transaction Table */}
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 border-b">
+                  <tr>
+                    <th className="text-left px-4 py-3 font-semibold text-gray-600">Date</th>
+                    <th className="text-left px-4 py-3 font-semibold text-gray-600">Description</th>
+                    <th className="text-right px-4 py-3 font-semibold text-red-600">
+                      {partyType === 'customer' ? 'You Gave' : 'You Got'}
+                    </th>
+                    <th className="text-right px-4 py-3 font-semibold text-green-600">
+                      {partyType === 'customer' ? 'You Got' : 'You Gave'}
+                    </th>
+                    <th className="text-right px-4 py-3 font-semibold text-gray-600">Balance</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {ledger.entries.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="text-center py-8 text-gray-400">No transactions found</td>
+                    </tr>
+                  ) : ledger.entries.map((entry, idx) => (
+                    <tr key={idx} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
+                        {new Date(entry.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          {entry.type === 'payment' ? (
+                            <ArrowDownLeft size={14} className="text-green-500" />
+                          ) : (
+                            <ArrowUpRight size={14} className="text-red-500" />
+                          )}
+                          <span className="text-gray-800">{entry.description}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium text-red-600">
+                        {entry.debit > 0 ? fmt(entry.debit) : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium text-green-600">
+                        {entry.credit > 0 ? fmt(entry.credit) : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold text-gray-900">
+                        {fmt(entry.balance)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

@@ -232,7 +232,7 @@ export default function Customers() {
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2 pt-2">
-                                <Button size="sm" variant="outline" onClick={() => navigate(`/staff/ledger?party=customer&id=${customer.id}`)}>
+                                <Button size="sm" variant="outline" onClick={() => navigate(`/staff/reports?tab=ledger&party=customer&id=${customer.id}`)}>
                                     <BookOpen className="w-4 h-4 mr-1" /> Ledger
                                 </Button>
                                 <Button size="sm" variant="outline" onClick={() => handleEdit(customer)}>

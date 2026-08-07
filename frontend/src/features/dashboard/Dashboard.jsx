@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import {
     TrendingUp,
@@ -110,74 +108,12 @@ export default function Dashboard() {
                 ))}
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                <RecentSales className="col-span-4" sales={recentSales} loading={salesLoading} />
-                <LowStockAlerts className="col-span-3" products={lowStock} loading={lowStockLoading} />
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-7">
+                <RecentSales className="col-span-1 lg:col-span-4" sales={recentSales} loading={salesLoading} />
+                <LowStockAlerts className="col-span-1 lg:col-span-3" products={lowStock} loading={lowStockLoading} />
             </div>
-
-            <DaySummary />
 
             <QuickActions />
         </div>
-    );
-}
-
-function DaySummary() {
-    const { data, isLoading } = useQuery({
-        queryKey: ['daySummary'],
-        queryFn: async () => (await axiosInstance.get('/dashboard/day-summary')).data,
-    });
-
-    const navigate = useNavigate();
-
-    if (isLoading || !data) return null;
-
-    const items = [
-        { label: 'Sales', value: data.sales.total || 0, sub: `${data.sales.count} bills`, color: 'emerald', icon: '↑', link: '/staff/sales' },
-        { label: 'Collected', value: (data.sales.collected || 0) + (data.collections.from_customers || 0), color: 'blue', icon: '↓', link: '/staff/payments' },
-        { label: 'Paid Out', value: data.collections.to_suppliers || 0, color: 'rose', icon: '↑', link: '/staff/payments' },
-        { label: 'Credit Given', value: data.sales.credit_given || 0, color: 'amber', icon: '⏳', link: '/staff/customers' },
-        { label: 'Cash In Hand', value: data.cash_in_hand_estimate || 0, color: 'indigo', icon: '💰', link: '/staff/reports' },
-    ];
-
-    const colorMap = {
-        emerald: { bg: 'bg-emerald-500', light: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
-        blue: { bg: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
-        rose: { bg: 'bg-rose-500', light: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
-        amber: { bg: 'bg-amber-500', light: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
-        indigo: { bg: 'bg-indigo-500', light: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200' },
-    };
-
-    return (
-        <Card className="card-premium premium-surface overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                <div className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                    <h3 className="font-bold text-base text-gray-900">Today's Summary</h3>
-                </div>
-                <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2.5 py-1 rounded-full">{data.date}</span>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-5 divide-x divide-gray-100">
-                {items.map((item) => {
-                    const c = colorMap[item.color];
-                    return (
-                        <button
-                            key={item.label}
-                            onClick={() => navigate(item.link)}
-                            className="px-5 py-5 text-center hover:bg-gray-50 transition-colors cursor-pointer border-0 bg-transparent"
-                        >
-                            <div className={`inline-flex items-center justify-center w-9 h-9 rounded-xl ${c.light} ${c.border} border mb-2`}>
-                                <span className="text-sm">{item.icon}</span>
-                            </div>
-                            <p className={`text-xl font-bold ${c.text}`}>
-                                ₹{item.value.toLocaleString('en-IN')}
-                            </p>
-                            <p className="text-xs font-medium text-gray-500 mt-1">{item.label}</p>
-                            {item.sub && <p className="text-[10px] text-gray-400 mt-0.5">{item.sub}</p>}
-                        </button>
-                    );
-                })}
-            </div>
-        </Card>
     );
 }

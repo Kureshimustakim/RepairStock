@@ -16,14 +16,14 @@ export default function RecentSales({ className, sales, loading }) {
 
     return (
         <Card className={className}>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="grid gap-2">
                     <CardTitle>Recent Sales</CardTitle>
                     <CardDescription>
                         Latest transactions from your store.
                     </CardDescription>
                 </div>
-                <Button asChild size="sm" className="ml-auto gap-1">
+                <Button asChild size="sm" className="lg:ml-auto gap-1">
                     <Link to="/staff/sales">
                         View All <ArrowUpRight className="h-4 w-4" />
                     </Link>

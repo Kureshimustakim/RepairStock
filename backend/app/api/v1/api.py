@@ -18,7 +18,7 @@ from app.api.v1.endpoints import (
     dashboard,
 )
 from app.models.product import Product
-from app.models.orders import RetailerOrder, RetailerOrderCreate, RMA
+from app.models.orders import RetailerOrder, RetailerOrderCreate
 from app.models.retailer_payment import RetailerPayment, RetailerPaymentCreate
 from app.models.user import User
 
@@ -40,7 +40,7 @@ api_router.include_router(
     notifications.router, prefix="/notifications", tags=["Notifications"]
 )
 
-# Legacy/compatibility routes (frontend still calling /v1/retailer/* and /v1/rmas)
+# Legacy/compatibility routes (frontend still calling /v1/retailer/*)
 
 @api_router.get("/retailer/products", response_model=List[Product])
 async def retailer_products_alias(
@@ -66,37 +66,6 @@ async def retailer_credit_balance_alias(
     current_user: User = Depends(deps.get_retailer_user)
 ):
     return await orders.get_retailer_credit_balance(current_user)
-
-@api_router.post("/rmas", response_model=RMA)
-async def create_rma_alias(
-    rma_input: orders.RMACreate,
-    current_user: User = Depends(deps.get_retailer_user)
-):
-    return await orders.create_rma(rma_input, current_user)
-
-@api_router.get("/rmas", response_model=List[RMA])
-async def get_rmas_alias(
-    current_user: User = Depends(deps.get_current_user)
-):
-    return await orders.get_rmas(current_user)
-
-@api_router.put("/rmas/{rma_id}/status")
-async def update_rma_status_alias(
-    rma_id: str,
-    status: str,
-    return_to_supplier: bool = False,
-    supplier_id: str | None = None,
-    refund_amount: float | None = None,
-    current_user: User = Depends(deps.get_admin_user),
-):
-    return await orders.update_rma_status(
-        rma_id,
-        status,
-        return_to_supplier=return_to_supplier,
-        supplier_id=supplier_id,
-        refund_amount=refund_amount,
-        current_user=current_user,
-    )
 
 @api_router.get("/retailer/ledger")
 async def retailer_ledger_alias(

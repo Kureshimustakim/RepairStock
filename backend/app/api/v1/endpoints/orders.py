@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Path, Query
 from pymongo import ReturnDocument
 from app.api import deps
 from app.db.session import db_manager
-from app.models.orders import RetailerOrder, RetailerOrderCreate, OrderItem, RMA, RMACreate
+from app.models.orders import RetailerOrder, RetailerOrderCreate, OrderItem
 from app.models.retailer_payment import RetailerPayment, RetailerPaymentCreate
 from app.models.user import User
 import logging
@@ -27,22 +27,6 @@ async def generate_order_id() -> str:
         return_document=ReturnDocument.AFTER,
     )
     return f"ORD-{year}-{counter['seq']:03d}"
-
-async def generate_rma_id() -> str:
-    """Generate human-readable RMA ID (e.g., RMA-2025-001)"""
-    year = datetime.now(timezone.utc).year
-    if db_manager.db is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database connection not available",
-        )
-    counter = await db_manager.db.counters.find_one_and_update(
-        {"_id": f"rmas:{year}"},
-        {"$inc": {"seq": 1}},
-        upsert=True,
-        return_document=ReturnDocument.AFTER,
-    )
-    return f"RMA-{year}-{counter['seq']:03d}"
 
 # --- Orders ---
 
@@ -610,112 +594,6 @@ async def get_retailer_ledger(
     combined = orders + payments
     combined.sort(key=lambda x: x.get("created_at", ""), reverse=True)
     return combined
-
-# --- RMAs ---
-
-@router.post("/rmas", response_model=RMA)
-async def create_rma(
-    rma_input: RMACreate,
-    current_user: User = Depends(deps.get_retailer_user)
-):
-    if db_manager.db is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database connection not available",
-        )
-    
-    # Verify product exists
-    product = await db_manager.db.products.find_one({"id": rma_input.product_id}, {"_id": 0})
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    
-    rma_id = await generate_rma_id()
-    rma_dict = rma_input.model_dump()
-    rma_dict["rma_id"] = rma_id
-    rma_dict["retailer_id"] = current_user.id
-    rma_dict["retailer_name"] = current_user.full_name
-    rma_dict["product_name"] = product.get("name")
-    rma_dict["status"] = "Pending"
-    rma_dict["created_by"] = current_user.username
-    rma_dict["created_at"] = datetime.now(timezone.utc).isoformat()
-    rma_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
-    
-    rma_obj = RMA(**rma_dict)
-    doc = rma_obj.model_dump()
-    await db_manager.db.rmas.insert_one(doc)
-    
-    logger.info(f"RMA created: {rma_id} by {current_user.username}")
-    return rma_obj
-
-@router.get("/rmas", response_model=List[RMA])
-async def get_rmas(
-    current_user: User = Depends(deps.get_current_user)
-):
-    if db_manager.db is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database connection not available",
-        )
-    
-    query = {}
-    # Retailers can only see their own RMAs
-    if current_user.role == "retailer":
-        query["retailer_id"] = current_user.id
-    
-    rmas = await db_manager.db.rmas.find(query, {"_id": 0}).sort("created_at", -1).to_list(1000)
-    return rmas
-
-@router.put("/rmas/{rma_id}/status")
-async def update_rma_status(
-    rma_id: str,
-    status: str,
-    return_to_supplier: bool = False,
-    supplier_id: Optional[str] = None,
-    refund_amount: Optional[float] = None,
-    current_user: User = Depends(deps.get_admin_user)
-):
-    """Admin endpoint to process RMA"""
-    if db_manager.db is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Database connection not available",
-        )
-
-    valid_statuses = ["Pending", "Approved", "Returned to Supplier", "Rejected", "Refunded"]
-    if status not in valid_statuses:
-        raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {', '.join(valid_statuses)}")
-
-    rma = await db_manager.db.rmas.find_one({"rma_id": rma_id}, {"_id": 0})
-    if not rma:
-        raise HTTPException(status_code=404, detail="RMA not found")
-
-    update_dict = {
-        "status": status,
-        "updated_at": datetime.now(timezone.utc).isoformat()
-    }
-
-    if return_to_supplier:
-        update_dict["return_to_supplier"] = True
-        if supplier_id:
-            update_dict["supplier_id"] = supplier_id
-
-    if refund_amount is not None:
-        update_dict["refund_amount"] = refund_amount
-
-    # If approved, restore stock (only if quantity is > 0 to avoid silent no-op)
-    if status == "Approved" and rma.get("status") == "Pending":
-        qty = rma.get("quantity", 0)
-        if qty > 0:
-            await db_manager.db.products.update_one(
-                {"id": rma.get("product_id")},
-                {"$inc": {"current_stock": qty}}
-            )
-    
-    await db_manager.db.rmas.update_one({"rma_id": rma_id}, {"$set": update_dict})
-    
-    updated_rma = await db_manager.db.rmas.find_one({"rma_id": rma_id}, {"_id": 0})
-    return RMA(**updated_rma)
-
 
 # --- Loyalty Points ---
 

@@ -39,34 +39,3 @@ class RetailerOrderCreate(BaseModel):
     items: List[OrderItem]
     discount: float = 0.0
     notes: Optional[str] = None
-
-class RMA(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    rma_id: str  # Human-readable RMA ID (e.g., RMA-2025-001)
-    retailer_id: str
-    retailer_name: str
-    order_id: Optional[str] = None  # Original order if applicable
-    product_id: str
-    product_name: str
-    quantity: int
-    reason: str  # Defective, Wrong Item, Damaged, etc.
-    status: str  # Pending, Approved, Returned to Supplier, Rejected, Refunded
-    return_to_supplier: bool = False
-    supplier_id: Optional[str] = None
-    refund_amount: Optional[float] = None
-    notes: Optional[str] = None
-    created_by: str
-    created_at: str = Field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
-    )
-    updated_at: str = Field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
-    )
-
-class RMACreate(BaseModel):
-    order_id: Optional[str] = None
-    product_id: str
-    quantity: int
-    reason: str
-    notes: Optional[str] = None
