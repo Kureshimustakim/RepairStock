@@ -172,10 +172,6 @@ export default function Login({ setUser, portalType = 'staff' }) {
                 {isRetailer ? 'Go to Staff Login' : 'Go to Retailer Portal'}
                 <ArrowRight size={18} />
             </Link>
-
-            <p className="text-center text-sm text-gray-400 mt-6">
-                <Link to="/" className="hover:text-gray-600 transition-colors">← Back to website</Link>
-            </p>
         </AuthLayout>
     );
 }

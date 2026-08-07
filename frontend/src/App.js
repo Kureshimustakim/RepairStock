@@ -11,7 +11,6 @@ import ResetPassword from './features/auth/ResetPassword';
 
 // Layouts
 import StaffLayout from './components/layouts/StaffLayout';
-import PublicLayout from './components/layouts/PublicLayout';
 
 // Dashboard & Main Pages
 import Dashboard from './features/dashboard/Dashboard';
@@ -24,13 +23,6 @@ import Reports from './pages/Reports';
 import Users from './pages/Users';
 import RetailerComingSoon from './pages/RetailerComingSoon';
 import Repairs from './features/repairs/Repairs';
-
-// Public Pages
-import PublicRepairTracking from './pages/PublicRepairTracking';
-import ServiceBooking from './features/service/ServiceBooking';
-import ServicesPage from './pages/ServicesPage';
-import AboutPage from './pages/AboutPage';
-import ContactPage from './pages/ContactPage';
 
 // UI Components
 import { Toaster } from './components/ui/sonner';
@@ -212,111 +204,9 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <Routes>
-            {/* ============================================= */}
-            {/* PUBLIC PAGES (No Authentication Required) */}
-            {/* ============================================= */}
             <Route
               path="/"
-              element={
-                <PublicLayout>
-                  <div className="max-w-5xl mx-auto px-4 py-20 text-center space-y-8">
-                    <div className="space-y-4">
-                      <h1 className="text-5xl font-bold text-neutral-900">Welcome to <span className="text-primary-600">RepairStock</span></h1>
-                      <p className="text-xl text-neutral-500 max-w-2xl mx-auto">Your trusted mobile repair shop — fast repairs, genuine parts, and professional service.</p>
-                    </div>
-                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                      <a href="/track" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0.75rem 2rem', background: '#1d4ed8', color: '#ffffff', fontWeight: 600, borderRadius: 12, textDecoration: 'none', fontSize: '1rem' }}>
-                        Track Your Repair
-                      </a>
-                      <a href="/book-appointment" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0.75rem 2rem', border: '2px solid #1d4ed8', color: '#1d4ed8', fontWeight: 600, borderRadius: 12, textDecoration: 'none', fontSize: '1rem', background: 'transparent' }}>
-                        Book Appointment
-                      </a>
-                    </div>
-                    <div className="grid sm:grid-cols-3 gap-6 pt-8">
-                      <div className="bg-white rounded-2xl p-6 shadow-sm border border-neutral-100 text-left">
-                        <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center mb-3">
-                          <span className="text-primary-600 font-bold text-lg">⚡</span>
-                        </div>
-                        <h3 className="font-bold text-neutral-900 mb-1">Fast Turnaround</h3>
-                        <p className="text-sm text-neutral-500">Most repairs done within 24–48 hours</p>
-                      </div>
-                      <div className="bg-white rounded-2xl p-6 shadow-sm border border-neutral-100 text-left">
-                        <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center mb-3">
-                          <span className="text-green-600 font-bold text-lg">✓</span>
-                        </div>
-                        <h3 className="font-bold text-neutral-900 mb-1">Genuine Parts</h3>
-                        <p className="text-sm text-neutral-500">Only quality-certified components used</p>
-                      </div>
-                      <div className="bg-white rounded-2xl p-6 shadow-sm border border-neutral-100 text-left">
-                        <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center mb-3">
-                          <span className="text-indigo-600 font-bold text-lg">🔒</span>
-                        </div>
-                        <h3 className="font-bold text-neutral-900 mb-1">2-Year Warranty</h3>
-                        <p className="text-sm text-neutral-500">All repairs backed by our warranty</p>
-                      </div>
-                    </div>
-                    <div className="pt-4 border-t border-neutral-100">
-                      <p className="text-sm text-neutral-400">Shop staff? <a href="/login" className="text-primary-600 font-semibold hover:underline">Staff login →</a> &nbsp;·&nbsp; Retailer? <a href="/retailer/login" className="text-indigo-600 font-semibold hover:underline">Retailer portal →</a></p>
-                    </div>
-                  </div>
-                </PublicLayout>
-              }
-            />
-            <Route
-              path="/track-repair"
-              element={
-                <PublicLayout>
-                  <PublicRepairTracking />
-                </PublicLayout>
-              }
-            />
-            <Route
-              path="/track"
-              element={
-                <PublicLayout>
-                  <PublicRepairTracking />
-                </PublicLayout>
-              }
-            />
-            <Route
-              path="/services"
-              element={
-                <PublicLayout>
-                  <ServicesPage />
-                </PublicLayout>
-              }
-            />
-            <Route
-              path="/about"
-              element={
-                <PublicLayout>
-                  <AboutPage />
-                </PublicLayout>
-              }
-            />
-            <Route
-              path="/contact"
-              element={
-                <PublicLayout>
-                  <ContactPage />
-                </PublicLayout>
-              }
-            />
-            <Route
-              path="/book-appointment"
-              element={
-                <PublicLayout>
-                  <ServiceBooking />
-                </PublicLayout>
-              }
-            />
-            <Route
-              path="/service-booking"
-              element={
-                <PublicLayout>
-                  <ServiceBooking />
-                </PublicLayout>
-              }
+              element={!user ? <Login setUser={setUser} portalType="staff" /> : <Navigate to="/staff/dashboard" replace />}
             />
 
             {/* ============================================= */}
