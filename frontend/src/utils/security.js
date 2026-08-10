@@ -6,6 +6,16 @@
 // Secure token storage with encryption (simple obfuscation for client-side)
 const TOKEN_KEY = 'app_token';
 const TOKEN_PREFIX = 'enc_';
+const PERSISTENT_FLAG_KEY = TOKEN_KEY + '_persistent';
+
+/**
+ * Which Web Storage the current session's token lives in.
+ * "Remembered" logins persist in localStorage (survives app restarts);
+ * regular logins stay in sessionStorage (cleared when the app/tab closes).
+ */
+function getActiveStorage() {
+  return localStorage.getItem(PERSISTENT_FLAG_KEY) === '1' ? localStorage : sessionStorage;
+}
 
 /**
  * Advanced token encryption with XOR cipher and base64 encoding
@@ -68,9 +78,13 @@ function decryptToken(encryptedToken) {
 }
 
 /**
- * Store token securely
+ * Store token securely.
+ * @param {string} token
+ * @param {boolean} remember - if true, persists in localStorage (survives app
+ *   restarts) with a 30-day expiry; otherwise sessionStorage only, cleared on
+ *   app/tab close, with the original 24-hour expiry.
  */
-export function setSecureToken(token) {
+export function setSecureToken(token, remember = false) {
   try {
     if (!token) {
       removeToken();
@@ -78,11 +92,17 @@ export function setSecureToken(token) {
     }
     const encrypted = encryptToken(token);
     if (encrypted) {
-      // Use sessionStorage only (cleared on tab close for better security)
-      sessionStorage.setItem(TOKEN_KEY, encrypted);
-      // Store expiration timestamp separately so we can check timeout
-      const expiration = Date.now() + (24 * 60 * 60 * 1000); // 24 hours
-      sessionStorage.setItem(TOKEN_KEY + '_expires', String(expiration));
+      // Clear any stale copy left in the other storage
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY + '_expires');
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_KEY + '_expires');
+
+      const storage = remember ? localStorage : sessionStorage;
+      const durationMs = remember ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+      storage.setItem(TOKEN_KEY, encrypted);
+      storage.setItem(TOKEN_KEY + '_expires', String(Date.now() + durationMs));
+      localStorage.setItem(PERSISTENT_FLAG_KEY, remember ? '1' : '0');
     }
   } catch (error) {
     console.error('Error storing token:', error);
@@ -94,8 +114,10 @@ export function setSecureToken(token) {
  */
 export function getSecureToken() {
   try {
+    const storage = getActiveStorage();
+
     // Check expiration first
-    const expiresStr = sessionStorage.getItem(TOKEN_KEY + '_expires');
+    const expiresStr = storage.getItem(TOKEN_KEY + '_expires');
     if (expiresStr) {
       const expires = Number(expiresStr);
       if (Date.now() > expires) {
@@ -104,9 +126,9 @@ export function getSecureToken() {
       }
     }
 
-    const sessionToken = sessionStorage.getItem(TOKEN_KEY);
-    if (sessionToken) {
-      return decryptToken(sessionToken);
+    const storedToken = storage.getItem(TOKEN_KEY);
+    if (storedToken) {
+      return decryptToken(storedToken);
     }
 
     return null;
@@ -117,14 +139,22 @@ export function getSecureToken() {
 }
 
 /**
+ * Whether the current session is a "remembered" (persistent) login.
+ */
+export function isRememberedSession() {
+  return localStorage.getItem(PERSISTENT_FLAG_KEY) === '1';
+}
+
+/**
  * Remove token
  */
 export function removeToken() {
   try {
     sessionStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(TOKEN_KEY + '_expires');
-    // Also clean up any legacy localStorage entries
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY + '_expires');
+    localStorage.removeItem(PERSISTENT_FLAG_KEY);
   } catch (error) {
     console.error('Error removing token:', error);
   }
@@ -240,7 +270,7 @@ export function getCSRFToken() {
  * Check session timeout (24 hours)
  */
 export function checkSessionTimeout() {
-  const expiresStr = sessionStorage.getItem(TOKEN_KEY + '_expires');
+  const expiresStr = getActiveStorage().getItem(TOKEN_KEY + '_expires');
   if (expiresStr) {
     try {
       const expires = Number(expiresStr);
@@ -259,7 +289,7 @@ export function checkSessionTimeout() {
  * Get time until session expires (in minutes)
  */
 export function getSessionTimeRemaining() {
-  const expiresStr = sessionStorage.getItem(TOKEN_KEY + '_expires');
+  const expiresStr = getActiveStorage().getItem(TOKEN_KEY + '_expires');
   if (expiresStr) {
     try {
       const expires = Number(expiresStr);

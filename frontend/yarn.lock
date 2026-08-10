@@ -7,6 +7,16 @@
   resolved "https://registry.npmjs.org/@alloc/quick-lru/-/quick-lru-5.2.0.tgz"
   integrity sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==
 
+"@aparajita/capacitor-biometric-auth@9.1.2":
+  version "9.1.2"
+  resolved "https://registry.yarnpkg.com/@aparajita/capacitor-biometric-auth/-/capacitor-biometric-auth-9.1.2.tgz#65f3b9b06d171c0df7dc580ec2a800a5a477bfba"
+  integrity sha512-cDcTFOQW4iI1+/AwkA0hRfiP53BuCSWvoxxkyp2NC7Hf0tNSg5fZ4zmXI/PcpLKUR7cd91TxnAxWYAAGJKOBig==
+  dependencies:
+    "@capacitor/android" "^7.4.4"
+    "@capacitor/app" "^7.1.0"
+    "@capacitor/core" "^7.4.4"
+    "@capacitor/ios" "^7.4.4"
+
 "@apideck/better-ajv-errors@^0.3.1":
   version "0.3.6"
   resolved "https://registry.npmjs.org/@apideck/better-ajv-errors/-/better-ajv-errors-0.3.6.tgz"
@@ -1097,12 +1107,12 @@
   resolved "https://registry.npmjs.org/@bcoe/v8-coverage/-/v8-coverage-0.2.3.tgz"
   integrity sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==
 
-"@capacitor/android@^7.6.8":
+"@capacitor/android@^7.4.4", "@capacitor/android@^7.6.8":
   version "7.6.8"
   resolved "https://registry.yarnpkg.com/@capacitor/android/-/android-7.6.8.tgz#1ca006dd396d3b8c35f558731362d3747da83c7f"
   integrity sha512-N5LXe1ls+TA0mq+RhtyDdP1JISzAAI+OuLGL3G7OWQxfQQOZYkiEjEJMYqMV6JR421IqpRsYj08JOfC0PFC3NA==
 
-"@capacitor/app@7":
+"@capacitor/app@7", "@capacitor/app@^7.1.0":
   version "7.1.2"
   resolved "https://registry.yarnpkg.com/@capacitor/app/-/app-7.1.2.tgz#6b97ac3c36fc21a905142bb7b99f27b9bcbee48b"
   integrity sha512-d4I/oF/PRu4megL7/IGKYfe5j7yzSON1FRFgq6kH+m5kH6g7V+wyjHRLauCzGNjdRx4S+nWOumINds0qcRBtKg==
@@ -1171,12 +1181,17 @@
     tslib "^2.8.1"
     xml2js "^0.6.2"
 
-"@capacitor/core@^7.6.8":
+"@capacitor/core@^7.4.4", "@capacitor/core@^7.6.8":
   version "7.6.8"
   resolved "https://registry.yarnpkg.com/@capacitor/core/-/core-7.6.8.tgz#bf6c3e9f8b08967eadff500bfb11467028e0462f"
   integrity sha512-x1xfxvNcTSnj6OoYaAB0n0a0HRvi5f2YjcVnMLxpMhbHDgGDAzzN9z8cnPCYV+SKTvqGF1hezHm82Op32XaAGg==
   dependencies:
     tslib "^2.1.0"
+
+"@capacitor/ios@^7.4.4":
+  version "7.6.8"
+  resolved "https://registry.yarnpkg.com/@capacitor/ios/-/ios-7.6.8.tgz#a50f1213bf9235650fb951e7c4e6bc1a0285c11a"
+  integrity sha512-TAM1FdI1Cfl8e/wLBo7x5m61V/J1fMEpyxU2psZzHzsa436k2pwEME6CQoBRYdw6Q6gud0jZSPwOVrNn+MI7Ag==
 
 "@craco/craco@^7.1.0":
   version "7.1.0"

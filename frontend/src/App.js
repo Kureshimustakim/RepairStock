@@ -21,12 +21,14 @@ import Purchases from './features/purchases/Purchases';
 import Payments from './features/payments/Payments';
 import Reports from './pages/Reports';
 import Users from './pages/Users';
+import Preferences from './pages/Preferences';
 import RetailerComingSoon from './pages/RetailerComingSoon';
 import Repairs from './features/repairs/Repairs';
 
 // UI Components
 import { Toaster } from './components/ui/sonner';
-import { getSecureToken, removeToken, checkSessionTimeout } from './utils/security';
+import { getSecureToken, removeToken, checkSessionTimeout, isRememberedSession } from './utils/security';
+import { isBiometricEnabled, verifyBiometric } from './utils/biometric';
 import './App.css';
 
 // Create a client
@@ -159,17 +161,31 @@ function App() {
 
     const token = getSecureToken();
     if (token) {
-      axiosInstance
-        .get('/auth/me')
-        .then((res) => {
-          setUser(res.data);
-        })
-        .catch(() => {
-          removeToken();
-        })
-        .finally(() => {
-          setLoading(false);
+      const proceedWithAutoLogin = () => {
+        axiosInstance
+          .get('/auth/me')
+          .then((res) => {
+            setUser(res.data);
+          })
+          .catch(() => {
+            removeToken();
+          })
+          .finally(() => {
+            setLoading(false);
+          });
+      };
+
+      if (isRememberedSession() && isBiometricEnabled()) {
+        verifyBiometric('Unlock RepairStock').then((verified) => {
+          if (verified) {
+            proceedWithAutoLogin();
+          } else {
+            setLoading(false);
+          }
         });
+      } else {
+        proceedWithAutoLogin();
+      }
     } else {
       setLoading(false);
     }
@@ -200,7 +216,7 @@ function App() {
   }
 
   return (
-    <div className="App light">
+    <div className="App">
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <Routes>
@@ -317,6 +333,18 @@ function App() {
                 element={
                   <StaffLayout user={user} onLogout={handleLogout}>
                     <Users />
+                  </StaffLayout>
+                }
+              />
+            )}
+
+            {/* Personal device preferences — available to any staff/admin user */}
+            {user && (user.role === 'admin' || user.role === 'staff') && (
+              <Route
+                path="/staff/preferences"
+                element={
+                  <StaffLayout user={user} onLogout={handleLogout}>
+                    <Preferences />
                   </StaffLayout>
                 }
               />

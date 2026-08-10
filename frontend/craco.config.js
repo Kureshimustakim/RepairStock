@@ -10,6 +10,14 @@ module.exports = {
       '@': path.resolve(__dirname, 'src'),
     },
     configure: (webpackConfig) => {
+      // Some ESM packages (e.g. @aparajita/capacitor-biometric-auth) ship
+      // extensionless relative imports, which webpack 5 rejects under strict
+      // ESM resolution ("fully specified"). Relax that for .js/.mjs files.
+      webpackConfig.module.rules.push({
+        test: /\.m?js$/,
+        resolve: { fullySpecified: false },
+      });
+
       if (disableHotReload) {
         // Remove hot reload related plugins
         webpackConfig.plugins = webpackConfig.plugins.filter(plugin => {

@@ -4,14 +4,17 @@ import AuthLayout from './AuthLayout';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import { Checkbox } from '../../components/ui/checkbox';
 import { toast } from 'sonner';
 import { Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
 import { setSecureToken, removeToken, sanitizeInput, logSecurityEvent } from '../../utils/security';
+import { isBiometricAvailable, isBiometricEnabled, setBiometricEnabled, verifyBiometric } from '../../utils/biometric';
 
 export default function Login({ setUser, portalType = 'staff' }) {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [rememberMe, setRememberMe] = useState(false);
     const [loading, setLoading] = useState(false);
     const [loginAttempts, setLoginAttempts] = useState(0);
 
@@ -29,6 +32,7 @@ export default function Login({ setUser, portalType = 'staff' }) {
             const params = new URLSearchParams();
             params.append('username', sanitizedUsername);
             params.append('password', password);
+            params.append('remember_me', rememberMe);
 
             const res = await axiosInstance.post('/auth/login', params, {
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -52,9 +56,24 @@ export default function Login({ setUser, portalType = 'staff' }) {
                     return;
                 }
 
-                setSecureToken(res.data.access_token);
-                setUser(loggedInUser);
+                setSecureToken(res.data.access_token, rememberMe);
                 logSecurityEvent('login_success', { username: sanitizedUsername });
+
+                if (rememberMe && !isBiometricEnabled() && await isBiometricAvailable()) {
+                    const wantsBiometric = window.confirm(
+                        'Enable fingerprint login on this device? You can turn this off later from your profile menu.'
+                    );
+                    if (wantsBiometric) {
+                        if (await verifyBiometric('Enable fingerprint login')) {
+                            setBiometricEnabled(true);
+                            toast.success('Fingerprint login enabled');
+                        } else {
+                            toast.error('Fingerprint verification failed. You can try again later from your profile menu.');
+                        }
+                    }
+                }
+
+                setUser(loggedInUser);
                 toast.success(`Welcome back, ${loggedInUser?.full_name || sanitizedUsername}`);
                 setLoginAttempts(0);
             } else {
@@ -86,10 +105,10 @@ export default function Login({ setUser, portalType = 'staff' }) {
         <AuthLayout portalType={portalType}>
             {/* Header */}
             <div className="mb-8">
-                <h2 className="text-4xl font-bold text-gray-900 tracking-tight">
+                <h2 className="text-4xl font-bold text-foreground tracking-tight">
                     {isRetailer ? 'Retailer Sign In' : 'Sign in'}
                 </h2>
-                <p className="text-gray-500 mt-2 text-lg">
+                <p className="text-muted-foreground mt-2 text-lg">
                     {isRetailer
                         ? 'Access your wholesale portal'
                         : 'Enter your credentials to continue'}
@@ -99,7 +118,7 @@ export default function Login({ setUser, portalType = 'staff' }) {
             {/* Form */}
             <form onSubmit={handleLogin} className="space-y-5">
                 <div className="space-y-1.5">
-                    <label htmlFor="username" className="text-sm font-semibold text-gray-700">Username</label>
+                    <label htmlFor="username" className="text-sm font-semibold text-foreground">Username</label>
                     <Input
                         id="username"
                         type="text"
@@ -113,8 +132,8 @@ export default function Login({ setUser, portalType = 'staff' }) {
 
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                        <label htmlFor="password" className="text-sm font-semibold text-gray-700">Password</label>
-                        <Link to="/forgot-password" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">
+                        <label htmlFor="password" className="text-sm font-semibold text-foreground">Password</label>
+                        <Link to="/forgot-password" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                             Forgot password?
                         </Link>
                     </div>
@@ -131,17 +150,25 @@ export default function Login({ setUser, portalType = 'staff' }) {
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                         >
                             {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                         </button>
                     </div>
                 </div>
 
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <Checkbox
+                        checked={rememberMe}
+                        onCheckedChange={(checked) => setRememberMe(checked === true)}
+                    />
+                    <span className="text-sm text-muted-foreground">Remember me on this device</span>
+                </label>
+
                 <Button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-13 text-base font-semibold rounded-lg bg-gray-900 hover:bg-gray-800 text-white"
+                    className="w-full h-13 text-base font-semibold rounded-lg bg-foreground text-background hover:opacity-90"
                 >
                     {loading ? (
                         <>
@@ -159,15 +186,15 @@ export default function Login({ setUser, portalType = 'staff' }) {
 
             {/* Divider */}
             <div className="my-6 flex items-center gap-3">
-                <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-sm text-gray-400">{isRetailer ? 'Not a retailer?' : 'Not staff?'}</span>
-                <div className="flex-1 h-px bg-gray-200" />
+                <div className="flex-1 h-px bg-border" />
+                <span className="text-sm text-muted-foreground">{isRetailer ? 'Not a retailer?' : 'Not staff?'}</span>
+                <div className="flex-1 h-px bg-border" />
             </div>
 
             {/* Switch portal */}
             <Link
                 to={isRetailer ? '/login' : '/retailer/login'}
-                className="flex items-center justify-center gap-2 w-full h-13 rounded-lg border border-gray-200 text-base font-medium text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors"
+                className="flex items-center justify-center gap-2 w-full h-13 rounded-lg border border-border text-base font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             >
                 {isRetailer ? 'Go to Staff Login' : 'Go to Retailer Portal'}
                 <ArrowRight size={18} />

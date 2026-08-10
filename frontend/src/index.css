@@ -76,15 +76,10 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Outfit', sans-serif;
-    color: #111827; /* fallback: always dark text */
   }
 
   h1, h2, h3, h4, h5, h6 {
     color: inherit; /* don't let h tags default to browser colour */
-  }
-
-  .text-muted-foreground {
-    color: #6b7280 !important; /* force readable gray when CSS var fails */
   }
 
   /* Selection Styles */

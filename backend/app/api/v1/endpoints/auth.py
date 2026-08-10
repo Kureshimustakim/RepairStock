@@ -3,7 +3,7 @@ import logging
 import uuid
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr
 from app.api import deps
@@ -147,7 +147,11 @@ async def register(
 
 
 @router.post("/login", response_model=Token)
-async def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
+async def login(
+    request: Request,
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    remember_me: bool = Form(False),
+):
     if db_manager.db is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -183,8 +187,10 @@ async def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends
             client_ip = request.client.host if request.client else "unknown"
             logger.info(f"Successful login: {sanitized_username} from {client_ip}")
 
-            access_token_expires = timedelta(
-                minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
+            access_token_expires = (
+                timedelta(days=30)
+                if remember_me
+                else timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
             )
             access_token = security.create_access_token(
                 data={"sub": user["id"]}, expires_delta=access_token_expires

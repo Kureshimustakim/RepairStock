@@ -6,7 +6,7 @@ export default function AuthLayout({ children, portalType = 'staff' }) {
         : ['Repair job tracking & Kanban board', 'Inventory & stock management', 'Sales, purchases & payments', 'Reports & business analytics'];
 
     return (
-        <div className="min-h-screen flex bg-gray-50 relative overflow-hidden">
+        <div className="min-h-screen flex bg-background relative overflow-hidden">
 
             {/* ── Left side — Half moon / curved dark shape ── */}
             <div
@@ -91,8 +91,8 @@ export default function AuthLayout({ children, portalType = 'staff' }) {
                             </svg>
                         </div>
                         <div className="flex flex-col leading-tight">
-                            <span className="font-bold text-gray-900 text-lg">RepairStock</span>
-                            <span className="text-gray-400 text-[10px] font-medium">Real Mobile Care</span>
+                            <span className="font-bold text-foreground text-lg">RepairStock</span>
+                            <span className="text-muted-foreground text-[10px] font-medium">Real Mobile Care</span>
                         </div>
                     </div>
 

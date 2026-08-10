@@ -77,11 +77,7 @@ export default function Suppliers() {
 
     return (
         <div className="space-y-6 animate-in fade-in-50">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-gray-900">Suppliers</h1>
-                    <p className="text-muted-foreground">Manage your supply chain</p>
-                </div>
+            <div className="flex justify-end">
                 <Button onClick={handleAdd} className="gap-2">
                     <Plus className="w-4 h-4" /> Add Supplier
                 </Button>

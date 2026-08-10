@@ -9,7 +9,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
     BarChart3, Users, Package, Wrench, ShoppingCart,
-    CreditCard, Settings, LogOut, Bell,
+    CreditCard, Settings, UserCog, LogOut, Bell,
     Home, Truck, Plus, X,
 } from 'lucide-react';
 import { axiosInstance } from '../../App';
@@ -79,11 +79,11 @@ const StaffLayout = ({ user, children, onLogout }) => {
     };
 
     return (
-        <div className="flex flex-col h-dvh bg-gray-50 overflow-hidden">
+        <div className="flex flex-col h-dvh bg-background overflow-hidden">
             {/* ═══ TOP BAR ═══ */}
-            <header className="flex items-center justify-between h-[64px] px-5 lg:px-8 bg-white border-b border-gray-200/80 flex-shrink-0 z-30">
-                <span className="text-[15px] font-semibold text-gray-700">
-                    {[...DOCK_NAV, ...FAB_ACTIONS].find(n => isActive(n.href))?.name ?? 'Dashboard'}
+            <header className="flex items-center justify-between h-[64px] px-5 lg:px-8 bg-card border-b border-border flex-shrink-0 z-30">
+                <span className="text-[15px] font-bold text-foreground">
+                    RepairStock
                 </span>
 
                 <div className="flex items-center gap-2">
@@ -92,29 +92,29 @@ const StaffLayout = ({ user, children, onLogout }) => {
                         <button
                             aria-label="Notifications"
                             onClick={() => { setShowNotifications(v => !v); setNotificationsRead(true); }}
-                            className="relative w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors text-gray-600"
+                            className="relative w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted transition-colors text-muted-foreground"
                         >
                             <Bell size={20} />
                             {notifications.length > 0 && !notificationsRead && (
-                                <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+                                <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-card" />
                             )}
                         </button>
 
                         {showNotifications && (
-                            <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-gray-200 z-50 overflow-hidden">
-                                <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-                                    <span className="font-semibold text-sm text-gray-900">Notifications</span>
+                            <div className="absolute top-full right-0 mt-2 w-72 bg-card rounded-xl shadow-xl border border-border z-50 overflow-hidden">
+                                <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                                    <span className="font-semibold text-sm text-foreground">Notifications</span>
                                     {notifications.length > 0 && (
-                                        <span className="text-xs font-semibold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{notifications.length}</span>
+                                        <span className="text-xs font-semibold bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{notifications.length}</span>
                                     )}
                                 </div>
                                 <div className="max-h-56 overflow-y-auto">
                                     {notifications.length === 0 ? (
-                                        <p className="text-center text-gray-400 text-sm py-6">No notifications</p>
+                                        <p className="text-center text-muted-foreground text-sm py-6">No notifications</p>
                                     ) : notifications.map(n => (
-                                        <div key={n.id} className="flex items-center gap-3 px-4 py-2.5 border-b border-gray-50 last:border-0">
+                                        <div key={n.id} className="flex items-center gap-3 px-4 py-2.5 border-b border-border last:border-0">
                                             <span className={`w-2 h-2 rounded-full flex-shrink-0 ${n.type === 'warning' ? 'bg-amber-400' : n.type === 'alert' ? 'bg-red-400' : 'bg-blue-400'}`} />
-                                            <span className="text-sm text-gray-700">{n.message}</span>
+                                            <span className="text-sm text-foreground">{n.message}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -127,32 +127,41 @@ const StaffLayout = ({ user, children, onLogout }) => {
                         <button
                             aria-label="Profile menu"
                             onClick={() => setShowProfile(v => !v)}
-                            className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-white text-sm font-bold hover:ring-2 hover:ring-gray-300 transition-all"
+                            className="w-10 h-10 rounded-full bg-foreground text-background flex items-center justify-center text-sm font-bold hover:ring-2 hover:ring-border transition-all"
                         >
                             {user?.username?.charAt(0).toUpperCase()}
                         </button>
 
                         {showProfile && (
-                            <div className="absolute top-full right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 z-50 overflow-hidden">
-                                <div className="px-4 py-3 border-b border-gray-100">
-                                    <p className="font-semibold text-sm text-gray-900">{user?.full_name || user?.username}</p>
-                                    <p className="text-xs text-gray-500">{user?.email}</p>
-                                    <span className="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wide bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                            <div className="absolute top-full right-0 mt-2 w-64 bg-card rounded-xl shadow-xl border border-border z-50 overflow-hidden">
+                                <div className="px-4 py-3 border-b border-border">
+                                    <p className="font-semibold text-sm text-foreground">{user?.full_name || user?.username}</p>
+                                    <p className="text-xs text-muted-foreground">{user?.email}</p>
+                                    <span className="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wide bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
                                         {user?.role}
                                     </span>
                                 </div>
+
                                 <div className="p-1">
                                     <Link
                                         to="/staff/settings"
                                         onClick={() => setShowProfile(false)}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted rounded-lg transition-colors"
+                                    >
+                                        <UserCog size={14} />
+                                        User Management
+                                    </Link>
+                                    <Link
+                                        to="/staff/preferences"
+                                        onClick={() => setShowProfile(false)}
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted rounded-lg transition-colors"
                                     >
                                         <Settings size={14} />
                                         Settings
                                     </Link>
                                     <button
                                         onClick={onLogout}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
                                     >
                                         <LogOut size={14} />
                                         Logout
@@ -185,7 +194,7 @@ const StaffLayout = ({ user, children, onLogout }) => {
                             <button
                                 key={action.href}
                                 onClick={() => goTo(action.href)}
-                                className="flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-white shadow-lg border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 whitespace-nowrap animate-in fade-in-0 zoom-in-95 duration-150"
+                                className="flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-card shadow-lg border border-border text-sm font-semibold text-foreground hover:bg-muted whitespace-nowrap animate-in fade-in-0 zoom-in-95 duration-150"
                             >
                                 <action.Icon size={16} className="text-blue-600" />
                                 {action.name}
@@ -195,12 +204,12 @@ const StaffLayout = ({ user, children, onLogout }) => {
                 )}
 
                 {/* Bar */}
-                <div className="relative flex items-center justify-between h-16 px-6 rounded-full bg-white shadow-xl border border-gray-200">
+                <div className="relative flex items-center justify-between h-16 px-6 rounded-full bg-card shadow-xl border border-border">
                     {DOCK_NAV.slice(0, 2).map((item) => (
                         <Link
                             key={item.href}
                             to={item.href}
-                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-blue-600' : 'text-gray-400'}`}
+                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-blue-600' : 'text-muted-foreground'}`}
                         >
                             <item.Icon size={20} />
                             <span className="text-[10px] font-medium">{item.name}</span>
@@ -214,7 +223,7 @@ const StaffLayout = ({ user, children, onLogout }) => {
                         <Link
                             key={item.href}
                             to={item.href}
-                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-blue-600' : 'text-gray-400'}`}
+                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-blue-600' : 'text-muted-foreground'}`}
                         >
                             <item.Icon size={20} />
                             <span className="text-[10px] font-medium">{item.name}</span>
