@@ -124,7 +124,7 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
                 </DialogHeader>
 
                 <div className="grid gap-6 py-4">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label>Supplier</Label>
                             <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
@@ -153,8 +153,8 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
 
                     <div className="border rounded-lg p-4 space-y-4 bg-muted/20">
                         <h4 className="font-semibold text-sm">Add Items</h4>
-                        <div className="grid grid-cols-12 gap-2">
-                            <div className="col-span-5">
+                        <div className="grid grid-cols-2 sm:grid-cols-12 gap-2">
+                            <div className="col-span-2 sm:col-span-5">
                                 <Select value={currentItemId} onValueChange={id => {
                                     setCurrentItemId(id);
                                     const p = products.find(x => x.id === id);
@@ -170,13 +170,13 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="col-span-2">
+                            <div className="col-span-1 sm:col-span-2">
                                 <Input type="number" placeholder="Qty" value={currentQty} onChange={e => setCurrentQty(e.target.value)} />
                             </div>
-                            <div className="col-span-3">
+                            <div className="col-span-1 sm:col-span-3">
                                 <Input type="number" placeholder="Cost Price" value={currentPrice} onChange={e => setCurrentPrice(e.target.value)} />
                             </div>
-                            <div className="col-span-2">
+                            <div className="col-span-2 sm:col-span-2">
                                 <Button onClick={addItem} className="w-full" variant="secondary">Add</Button>
                             </div>
                         </div>
@@ -201,7 +201,7 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
                         )}
                     </div>
 
-                    <div className="flex justify-end gap-8 text-sm">
+                    <div className="flex flex-col sm:flex-row sm:justify-end gap-4 sm:gap-8 text-sm">
                         <div className="text-right space-y-1">
                             <p className="text-muted-foreground">Total Amount</p>
                             <p className="text-xl font-bold">₹{total.toLocaleString()}</p>
@@ -212,7 +212,7 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
                                 type="number"
                                 value={paidAmount}
                                 onChange={e => setPaidAmount(e.target.value)}
-                                className="w-32 text-right font-bold"
+                                className="w-full sm:w-32 text-right font-bold"
                             />
                         </div>
                         <div className="text-right space-y-1">

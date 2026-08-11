@@ -282,8 +282,8 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                 <p className="text-xs text-muted-foreground text-center py-2">No parts added</p>
                             )}
                             {parts.map((part, idx) => (
-                                <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                                    <div className="col-span-5">
+                                <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
+                                    <div className="col-span-2 sm:col-span-5">
                                         <select
                                             value={part.product_id}
                                             onChange={(e) => updatePart(idx, 'product_id', e.target.value)}
@@ -295,7 +295,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                             ))}
                                         </select>
                                     </div>
-                                    <div className="col-span-2">
+                                    <div className="col-span-1 sm:col-span-2">
                                         <Input
                                             type="number" min="1"
                                             value={part.quantity}
@@ -303,7 +303,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                             placeholder="Qty"
                                         />
                                     </div>
-                                    <div className="col-span-3">
+                                    <div className="col-span-1 sm:col-span-3">
                                         <Input
                                             type="number" min="0"
                                             value={part.unit_price}
@@ -311,7 +311,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                             placeholder="Price ₹"
                                         />
                                     </div>
-                                    <div className="col-span-2 flex justify-end">
+                                    <div className="col-span-2 sm:col-span-2 flex justify-end">
                                         <Button type="button" variant="ghost" size="icon" onClick={() => removePart(idx)} className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50">
                                             <Trash2 className="w-3.5 h-3.5" />
                                         </Button>
@@ -326,7 +326,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                         </div>
 
                         {/* Status + Payment */}
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <FormField control={form.control} name="status" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Status</FormLabel>
