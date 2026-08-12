@@ -17,8 +17,12 @@ class Customer(BaseModel):
     created_at: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
+    updated_at: str = Field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
 
 class CustomerCreate(BaseModel):
+    id: Optional[str] = None
     name: str
     phone: str
     email: Optional[EmailStr] = None

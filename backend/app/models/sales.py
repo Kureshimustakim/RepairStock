@@ -29,9 +29,13 @@ class Sale(BaseModel):
     created_at: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
+    updated_at: str = Field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
 
 
 class SaleCreate(BaseModel):
+    id: Optional[str] = None
     customer_id: Optional[str] = None
     customer_name: str
     customer_type: Literal["B2B", "B2C"] = "B2C"  # B2B for retailers, B2C for walk-in

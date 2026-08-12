@@ -1,4 +1,5 @@
 from typing import List
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.api import deps
 from app.db.session import db_manager
@@ -11,7 +12,10 @@ router = APIRouter()
 async def create_supplier(
     supplier_input: SupplierCreate, current_user: User = Depends(deps.get_current_user)
 ):
-    supplier_obj = Supplier(**supplier_input.model_dump())
+    supplier_data = supplier_input.model_dump()
+    if not supplier_data.get("id"):
+        supplier_data.pop("id", None)
+    supplier_obj = Supplier(**supplier_data)
     doc = supplier_obj.model_dump()
     await db_manager.db.suppliers.insert_one(doc)
     return supplier_obj
@@ -41,8 +45,10 @@ async def update_supplier(
         raise HTTPException(status_code=404, detail="Supplier not found")
 
     doc = supplier_input.model_dump()
+    doc.pop("id", None)
     doc["total_supplied"] = existing["total_supplied"]
     doc["outstanding_balance"] = existing["outstanding_balance"]
+    doc["updated_at"] = datetime.now(timezone.utc).isoformat()
 
     await db_manager.db.suppliers.update_one({"id": supplier_id}, {"$set": doc})
     updated = await db_manager.db.suppliers.find_one({"id": supplier_id}, {"_id": 0})

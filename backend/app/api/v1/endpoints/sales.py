@@ -1,4 +1,5 @@
 from typing import List, Optional
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from app.api import deps
@@ -22,6 +23,8 @@ async def create_sale(
         )
 
     sale_dict = sale_input.model_dump()
+    if not sale_dict.get("id"):
+        sale_dict.pop("id", None)
     sale_dict["created_by"] = current_user.username
     sale_obj = Sale(**sale_dict)
     doc = sale_obj.model_dump()
@@ -169,6 +172,7 @@ async def update_sale(
         update_doc["notes"] = update.notes
 
     if update_doc:
+        update_doc["updated_at"] = datetime.now(timezone.utc).isoformat()
         await db_manager.db.sales.update_one({"id": sale_id}, {"$set": update_doc})
 
     updated = await db_manager.db.sales.find_one({"id": sale_id}, {"_id": 0})

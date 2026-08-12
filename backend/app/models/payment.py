@@ -16,8 +16,12 @@ class Payment(BaseModel):
     created_at: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
+    updated_at: str = Field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
 
 class PaymentCreate(BaseModel):
+    id: Optional[str] = None
     entity_type: str
     entity_id: str
     entity_name: str

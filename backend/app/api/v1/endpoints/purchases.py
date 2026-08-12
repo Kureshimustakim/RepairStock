@@ -1,4 +1,5 @@
 from typing import List
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.api import deps
 from app.db.session import db_manager
@@ -18,6 +19,8 @@ async def create_purchase(
         )
 
     purchase_dict = purchase_input.model_dump()
+    if not purchase_dict.get("id"):
+        purchase_dict.pop("id", None)
     purchase_dict["created_by"] = current_user.username
     purchase_obj = Purchase(**purchase_dict)
     doc = purchase_obj.model_dump()
@@ -198,7 +201,9 @@ async def update_purchase(
 
     # --- Update the purchase document ---
     update_doc = purchase_input.model_dump()
+    update_doc.pop("id", None)
     update_doc["created_by"] = old_purchase.get("created_by", current_user.username)
+    update_doc["updated_at"] = datetime.now(timezone.utc).isoformat()
 
     await db_manager.db.purchases.update_one(
         {"id": purchase_id}, {"$set": update_doc}
@@ -224,17 +229,13 @@ async def delete_purchase(
     if not purchase:
         raise HTTPException(status_code=404, detail="Purchase not found")
 
-    # Reverse stock (with guard against negative)
+    # Reverse stock (atomic pipeline update — floors at 0 without a separate
+    # read, avoiding a lost-update race if stock changes concurrently)
     for item in purchase.get("items", []):
-        product = await db_manager.db.products.find_one(
-            {"id": item["product_id"]}, {"_id": 0, "current_stock": 1}
+        await db_manager.db.products.update_one(
+            {"id": item["product_id"]},
+            [{"$set": {"current_stock": {"$max": [0, {"$subtract": ["$current_stock", item["quantity"]]}]}}}],
         )
-        if product:
-            new_stock = max(0, product.get("current_stock", 0) - item["quantity"])
-            await db_manager.db.products.update_one(
-                {"id": item["product_id"]},
-                {"$set": {"current_stock": new_stock}},
-            )
 
     # Reverse supplier balance
     if purchase.get("supplier_id"):

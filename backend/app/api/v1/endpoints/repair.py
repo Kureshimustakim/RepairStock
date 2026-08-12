@@ -90,6 +90,8 @@ async def create_repair_job(
     
     job_id = await generate_job_id()
     repair_dict = repair_input.model_dump()
+    if not repair_dict.get("id"):
+        repair_dict.pop("id", None)
     repair_dict["job_id"] = job_id
     repair_dict["status"] = "Pending"
     repair_dict["created_by"] = current_user.username

@@ -18,6 +18,8 @@ async def create_payment(
         )
 
     payment_dict = payment_input.model_dump()
+    if not payment_dict.get("id"):
+        payment_dict.pop("id", None)
     payment_dict["created_by"] = current_user.username
     payment_obj = Payment(**payment_dict)
     doc = payment_obj.model_dump()

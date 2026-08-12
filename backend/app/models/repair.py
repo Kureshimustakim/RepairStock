@@ -36,6 +36,7 @@ class RepairJob(BaseModel):
     completed_at: Optional[str] = None
 
 class RepairJobCreate(BaseModel):
+    id: Optional[str] = None
     customer_name: str
     customer_phone: str
     customer_email: Optional[str] = None

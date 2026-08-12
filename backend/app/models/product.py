@@ -26,6 +26,7 @@ class Product(BaseModel):
     )
 
 class ProductCreate(BaseModel):
+    id: Optional[str] = None
     name: str
     category: str
     sku: str

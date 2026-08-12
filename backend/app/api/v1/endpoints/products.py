@@ -15,7 +15,10 @@ logger = logging.getLogger(__name__)
 async def create_product(
     product_input: ProductCreate, current_user: User = Depends(deps.get_staff_or_admin_user)
 ):
-    product_obj = Product(**product_input.model_dump())
+    product_data = product_input.model_dump()
+    if not product_data.get("id"):
+        product_data.pop("id", None)
+    product_obj = Product(**product_data)
     doc = product_obj.model_dump()
     await db_manager.db.products.insert_one(doc)
     return product_obj
@@ -71,6 +74,7 @@ async def update_product(
     current_user: User = Depends(deps.get_staff_or_admin_user),
 ):
     doc = product_input.model_dump()
+    doc.pop("id", None)
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
     result = await db_manager.db.products.update_one({"id": product_id}, {"$set": doc})
     if result.matched_count == 0:

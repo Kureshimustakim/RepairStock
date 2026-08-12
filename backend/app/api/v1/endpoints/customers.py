@@ -1,4 +1,5 @@
 from typing import List
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.api import deps
 from app.db.session import db_manager
@@ -11,7 +12,10 @@ router = APIRouter()
 async def create_customer(
     customer_input: CustomerCreate, current_user: User = Depends(deps.get_current_user)
 ):
-    customer_obj = Customer(**customer_input.model_dump())
+    customer_data = customer_input.model_dump()
+    if not customer_data.get("id"):
+        customer_data.pop("id", None)
+    customer_obj = Customer(**customer_data)
     doc = customer_obj.model_dump()
     await db_manager.db.customers.insert_one(doc)
     return customer_obj
@@ -41,8 +45,10 @@ async def update_customer(
         raise HTTPException(status_code=404, detail="Customer not found")
 
     doc = customer_input.model_dump()
+    doc.pop("id", None)
     doc["total_purchases"] = existing["total_purchases"]
     doc["outstanding_balance"] = existing["outstanding_balance"]
+    doc["updated_at"] = datetime.now(timezone.utc).isoformat()
 
     await db_manager.db.customers.update_one({"id": customer_id}, {"$set": doc})
     updated = await db_manager.db.customers.find_one({"id": customer_id}, {"_id": 0})

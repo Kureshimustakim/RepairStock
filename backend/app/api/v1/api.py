@@ -16,6 +16,7 @@ from app.api.v1.endpoints import (
     upload,
     notifications,
     dashboard,
+    sync,
 )
 from app.models.product import Product
 from app.models.orders import RetailerOrder, RetailerOrderCreate
@@ -39,6 +40,7 @@ api_router.include_router(upload.router, prefix="/upload", tags=["Upload"])
 api_router.include_router(
     notifications.router, prefix="/notifications", tags=["Notifications"]
 )
+api_router.include_router(sync.router, prefix="/sync", tags=["Sync"])
 
 # Legacy/compatibility routes (frontend still calling /v1/retailer/*)
 
