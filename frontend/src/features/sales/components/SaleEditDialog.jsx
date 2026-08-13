@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
+import { getErrorMessage } from '../../../utils/errors';
 
 const fmt = (val) =>
     new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
@@ -51,7 +52,7 @@ export default function SaleEditDialog({ open, onOpenChange, sale }) {
             onOpenChange(false);
         },
         onError: (error) => {
-            toast.error(error.response?.data?.detail || 'Failed to update sale');
+            toast.error(getErrorMessage(error, 'Failed to update sale'));
         },
     });
 

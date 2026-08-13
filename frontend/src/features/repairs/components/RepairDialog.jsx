@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { axiosInstance } from '../../../App';
+import { getErrorMessage } from '../../../utils/errors';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
@@ -138,7 +139,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
             toast.success(jobToEdit ? 'Repair job updated' : 'Repair job created');
             onOpenChange(false);
         },
-        onError: (err) => toast.error(err.response?.data?.detail || 'Operation failed')
+        onError: (err) => toast.error(getErrorMessage(err, 'Operation failed'))
     });
 
     const statusOptions = ['Pending', 'In Progress', 'Ready for Pickup', 'Completed', 'Cancelled'];

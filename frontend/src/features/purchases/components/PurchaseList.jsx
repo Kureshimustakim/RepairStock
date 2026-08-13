@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { getErrorMessage } from '../../../utils/errors';
 import {
     Table,
     TableBody,
@@ -25,7 +26,7 @@ export default function PurchaseList({ purchases, loading, onViewPurchase, onEdi
             queryClient.invalidateQueries({ queryKey: ['suppliers'] });
             toast.success('Purchase deleted — stock and balance reversed');
         },
-        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to delete purchase'),
+        onError: (err) => toast.error(getErrorMessage(err, 'Failed to delete purchase')),
     });
 
     const handleDelete = (purchase) => {

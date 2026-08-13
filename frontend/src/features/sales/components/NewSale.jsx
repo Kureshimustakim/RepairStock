@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
+import { getErrorMessage } from '../../../utils/errors';
 import { Card } from '../../../components/ui/card';
 import { Input } from '../../../components/ui/input';
 import { Button } from '../../../components/ui/button';
@@ -120,7 +121,7 @@ export default function NewSale({ onComplete, onCancel }) {
             onComplete();
         },
         onError: (err) => {
-            toast.error(err.response?.data?.detail || 'Failed to complete sale');
+            toast.error(getErrorMessage(err, 'Failed to complete sale'));
         }
     });
 

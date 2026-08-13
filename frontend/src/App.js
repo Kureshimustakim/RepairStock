@@ -29,10 +29,23 @@ import Repairs from './features/repairs/Repairs';
 import { Toaster } from './components/ui/sonner';
 import { getSecureToken, removeToken, checkSessionTimeout, isRememberedSession } from './utils/security';
 import { isBiometricEnabled, verifyBiometric } from './utils/biometric';
+// Offline sync (SQLite cache/queue) is temporarily disconnected pending a
+// crash investigation — see utils/offlineCache.js and utils/syncEngine.js,
+// which still contain the implementation, just unused for now.
 import './App.css';
 
-// Create a client
-const queryClient = new QueryClient();
+// Create a client. Data fetched within the last minute is treated as fresh
+// (avoids refetching on every screen visit — the app was hitting the network
+// on every mount with no caching at all); a single retry means a slow/cold
+// backend fails visibly instead of quietly retrying for several seconds.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      retry: 1,
+    },
+  },
+});
 
 // Helper to get local IP address (for LAN testing)
 function getLocalIPBackendURL() {

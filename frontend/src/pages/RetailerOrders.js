@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { axiosInstance } from '../App';
+import { getErrorMessage } from '../utils/errors';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Search } from 'lucide-react';
@@ -81,7 +82,7 @@ export default function RetailerOrders({ user }) {
       toast.success(`Order ${orderId} updated to ${newStatus}`);
       fetchOrders();
     } catch (error) {
-      toast.error(error.response?.data?.detail || `Failed to update order ${orderId}`);
+      toast.error(getErrorMessage(error, `Failed to update order ${orderId}`));
     }
   };
 

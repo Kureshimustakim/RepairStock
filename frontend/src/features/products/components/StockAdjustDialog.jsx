@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
+import { getErrorMessage } from '../../../utils/errors';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
@@ -33,7 +34,7 @@ export default function StockAdjustDialog({ open, onOpenChange, product }) {
             reset();
             onOpenChange(false);
         },
-        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to adjust stock'),
+        onError: (err) => toast.error(getErrorMessage(err, 'Failed to adjust stock')),
     });
 
     if (!product) return null;

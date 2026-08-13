@@ -1,0 +1,29 @@
+/**
+ * Safely extract a displayable string from an axios error.
+ *
+ * FastAPI returns `detail` as a plain string for most errors, but as an
+ * array of Pydantic validation objects (`{type, loc, msg, input, ctx}`) for
+ * 422 request-validation failures. Passing that array straight into a toast
+ * (`toast.error(err.response?.data?.detail)`) crashes the app — React
+ * refuses to render a raw object as a child ("Objects are not valid as a
+ * React child"), which is an uncaught error with no error boundary here, so
+ * the whole app unmounts to a blank screen. Always route error display
+ * through this instead.
+ */
+export function getErrorMessage(error, fallback = 'Something went wrong') {
+    const detail = error?.response?.data?.detail;
+
+    if (!detail) return fallback;
+    if (typeof detail === 'string') return detail;
+
+    if (Array.isArray(detail)) {
+        const messages = detail
+            .map((item) => (typeof item === 'string' ? item : item?.msg))
+            .filter(Boolean);
+        return messages.length > 0 ? messages.join('; ') : fallback;
+    }
+
+    if (typeof detail === 'object' && detail.msg) return detail.msg;
+
+    return fallback;
+}

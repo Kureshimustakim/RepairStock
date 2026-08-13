@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from pydantic import BaseModel, Field, ConfigDict, EmailStr, field_validator
 from typing import Optional
 import uuid
 from datetime import datetime, timezone
@@ -19,9 +19,19 @@ class Supplier(BaseModel):
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def blank_email_to_none(cls, v):
+        return v or None
+
 class SupplierCreate(BaseModel):
     id: Optional[str] = None
     name: str
     phone: str
     email: Optional[EmailStr] = None
     address: Optional[str] = None
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def blank_email_to_none(cls, v):
+        return v or None

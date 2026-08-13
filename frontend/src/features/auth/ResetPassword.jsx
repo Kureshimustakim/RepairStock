@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AuthLayout from './AuthLayout';
 import { axiosInstance } from '../../App';
+import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -36,7 +37,7 @@ export default function ResetPassword() {
             });
             setDone(true);
         } catch (err) {
-            toast.error(err.response?.data?.detail || 'Reset failed. The link may have expired.');
+            toast.error(getErrorMessage(err, 'Reset failed. The link may have expired.'));
         } finally {
             setLoading(false);
         }

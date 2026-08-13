@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { axiosInstance } from '../App';
+import { getErrorMessage } from '../utils/errors';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -116,7 +117,7 @@ export default function Users() {
 
       let errorMessage = 'Operation failed';
       if (error.response?.data?.detail) {
-        errorMessage = error.response.data.detail;
+        errorMessage = getErrorMessage(error, 'Operation failed');
       } else if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error.response?.status === 401) {
@@ -124,7 +125,7 @@ export default function Users() {
       } else if (error.response?.status === 403) {
         errorMessage = 'Forbidden: Admin access required';
       } else if (error.response?.status === 400) {
-        errorMessage = error.response.data?.detail || 'Invalid input data';
+        errorMessage = getErrorMessage(error, 'Invalid input data');
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -182,7 +183,7 @@ export default function Users() {
       setPermissionsDialogOpen(false);
       fetchUsers();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to update permissions');
+      toast.error(getErrorMessage(error, 'Failed to update permissions'));
     }
   };
 
@@ -194,7 +195,7 @@ export default function Users() {
       setSelectedUser(null);
       fetchUsers();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to delete user');
+      toast.error(getErrorMessage(error, 'Failed to delete user'));
     }
   };
 

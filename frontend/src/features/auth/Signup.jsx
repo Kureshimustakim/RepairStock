@@ -8,6 +8,7 @@ import { Label } from '../../components/ui/label';
 import { toast } from 'sonner';
 import { User, Mail, Lock } from 'lucide-react';
 import { setSecureToken, sanitizeInput, logSecurityEvent, validatePasswordStrength } from '../../utils/security';
+import { getErrorMessage } from '../../utils/errors';
 
 export default function Signup({ setUser }) {
     const [username, setUsername] = useState('');
@@ -62,7 +63,7 @@ export default function Signup({ setUser }) {
             }
         } catch (err) {
             logSecurityEvent('signup_failed', { username: sanitizeInput(username), error: err.response?.status });
-            const msg = err.response?.data?.detail || err.message || 'Signup failed';
+            const msg = getErrorMessage(err, err.message || 'Signup failed');
             toast.error(msg);
         } finally {
             setLoading(false);

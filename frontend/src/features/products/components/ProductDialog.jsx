@@ -8,6 +8,7 @@ import { Input } from '../../../components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../../../components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getErrorMessage } from '../../../utils/errors';
 import { axiosInstance } from '../../../App';
 import ImageUpload from './ImageUpload';
 import { toast } from 'sonner';
@@ -109,7 +110,7 @@ export default function ProductDialog({ open, onOpenChange, product }) {
             onOpenChange(false);
         },
         onError: (error) => {
-            toast.error(error.response?.data?.detail || 'Failed to save product');
+            toast.error(getErrorMessage(error, 'Failed to save product'));
         },
     });
 

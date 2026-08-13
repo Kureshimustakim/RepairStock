@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { getErrorMessage } from '../../../utils/errors';
 import {
     Table,
     TableBody,
@@ -28,7 +29,7 @@ export default function SalesList({ sales, loading, onViewSale }) {
             queryClient.invalidateQueries({ queryKey: ['customers'] });
             toast.success('Sale cancelled — stock restored');
         },
-        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to cancel sale'),
+        onError: (err) => toast.error(getErrorMessage(err, 'Failed to cancel sale')),
     });
 
     const handleCancel = (sale) => {

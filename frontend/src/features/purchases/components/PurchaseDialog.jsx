@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
+import { getErrorMessage } from '../../../utils/errors';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
@@ -96,7 +97,7 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
             toast.success(isEditing ? 'Purchase updated' : 'Purchase recorded');
             handleOpenChange(false);
         },
-        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to save purchase')
+        onError: (err) => toast.error(getErrorMessage(err, 'Failed to save purchase'))
     });
 
     const handleSubmit = () => {

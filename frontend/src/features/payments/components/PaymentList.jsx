@@ -24,6 +24,7 @@ import { CreditCard, TrendingUp, TrendingDown, Trash2 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { toast } from 'sonner';
+import { getErrorMessage } from '../../../utils/errors';
 
 export default function PaymentList({ payments, loading }) {
     const [deleteTarget, setDeleteTarget] = useState(null);
@@ -41,7 +42,7 @@ export default function PaymentList({ payments, loading }) {
             setDeleteTarget(null);
         },
         onError: (error) => {
-            toast.error(error.response?.data?.detail || 'Failed to delete payment');
+            toast.error(getErrorMessage(error, 'Failed to delete payment'));
         },
     });
 

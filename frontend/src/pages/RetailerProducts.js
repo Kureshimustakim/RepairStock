@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { axiosInstance } from '../App';
+import { getErrorMessage } from '../utils/errors';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -54,7 +55,7 @@ export default function RetailerProducts() {
       await axiosInstance.post('/retailer/orders', payload);
       toast.success(`Order created with ${items.length} items! Awaiting approval.`);
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to create order');
+      toast.error(getErrorMessage(error, 'Failed to create order'));
     }
   };
 

@@ -8,6 +8,7 @@ import { Input } from '../../../components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../../../components/ui/form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
+import { getErrorMessage } from '../../../utils/errors';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
@@ -64,7 +65,7 @@ export default function SupplierDialog({ open, onOpenChange, supplier }) {
             onOpenChange(false);
         },
         onError: (error) => {
-            toast.error(error.response?.data?.detail || 'Failed to save supplier');
+            toast.error(getErrorMessage(error, 'Failed to save supplier'));
         },
     });
 

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from pydantic import BaseModel, Field, ConfigDict, EmailStr, field_validator
 from typing import Optional
 import uuid
 from datetime import datetime, timezone
@@ -21,6 +21,14 @@ class Customer(BaseModel):
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def blank_email_to_none(cls, v):
+        # Forms submit "" for "no email", but EmailStr only accepts a real
+        # address or None — without this, saving a customer with a blank
+        # email field fails validation (422).
+        return v or None
+
 class CustomerCreate(BaseModel):
     id: Optional[str] = None
     name: str
@@ -28,3 +36,8 @@ class CustomerCreate(BaseModel):
     email: Optional[EmailStr] = None
     address: Optional[str] = None
     customer_type: str = "walk_in"
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def blank_email_to_none(cls, v):
+        return v or None

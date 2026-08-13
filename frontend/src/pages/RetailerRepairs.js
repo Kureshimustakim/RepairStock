@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { axiosInstance } from '../App';
+import { getErrorMessage } from '../utils/errors';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -27,7 +28,7 @@ export default function RetailerRepairs() {
       });
       setJobData(res.data);
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Repair job not found');
+      toast.error(getErrorMessage(error, 'Repair job not found'));
       setJobData(null);
     } finally {
       setLoading(false);

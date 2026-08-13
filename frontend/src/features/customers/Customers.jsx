@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
+import { getErrorMessage } from '../../utils/errors';
 import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -24,9 +25,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../componen
 import CustomerDialog from './components/CustomerDialog';
 import { toast } from 'sonner';
 
-export default function Customers() {
+export default function Customers({ typeFilter = 'all' }) {
     const [searchQuery, setSearchQuery] = useState('');
-    const [typeFilter, setTypeFilter] = useState('all');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingCustomer, setEditingCustomer] = useState(null);
     const [portalDialogCustomer, setPortalDialogCustomer] = useState(null);
@@ -66,7 +66,7 @@ export default function Customers() {
             setPortalUsername('');
             setPortalPassword('');
         },
-        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to create portal access'),
+        onError: (err) => toast.error(getErrorMessage(err, 'Failed to create portal access')),
     });
 
     const handleEdit = (customer) => {
@@ -160,26 +160,6 @@ export default function Customers() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
-            </div>
-
-            {/* Type filter tabs */}
-            <div className="flex gap-2">
-                {[
-                    { value: 'all', label: 'All' },
-                    { value: 'walk_in', label: 'Walk-in' },
-                    { value: 'retailer', label: 'Retailers' },
-                ].map(tab => (
-                    <button
-                        key={tab.value}
-                        onClick={() => setTypeFilter(tab.value)}
-                        className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${typeFilter === tab.value
-                            ? 'bg-gray-900 text-white'
-                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            }`}
-                    >
-                        {tab.label}
-                    </button>
-                ))}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
