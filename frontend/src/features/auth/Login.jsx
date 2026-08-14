@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
 import { setSecureToken, removeToken, sanitizeInput, logSecurityEvent } from '../../utils/security';
 import { isBiometricAvailable, isBiometricEnabled, setBiometricEnabled, verifyBiometric } from '../../utils/biometric';
+import { getErrorMessage } from '../../utils/errors';
 
 export default function Login({ setUser, portalType = 'staff' }) {
     const [username, setUsername] = useState('');
@@ -91,9 +92,9 @@ export default function Login({ setUser, portalType = 'staff' }) {
                 if (error.response.status === 429) errorMessage = 'Too many attempts. Try again later.';
                 else if (error.response.status === 401) errorMessage = 'Invalid username or password.';
                 else if (error.response.status === 423) errorMessage = 'Account temporarily locked.';
-                else errorMessage = error.response.data?.detail || 'Server error';
+                else errorMessage = getErrorMessage(error, 'Server error');
             } else if (error.request) {
-                errorMessage = 'Cannot reach server. Check your connection.';
+                errorMessage = 'Cannot reach server. It may be waking up from sleep — please try again in a moment.';
             }
             toast.error(errorMessage);
         } finally {

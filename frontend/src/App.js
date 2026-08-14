@@ -29,9 +29,8 @@ import Repairs from './features/repairs/Repairs';
 import { Toaster } from './components/ui/sonner';
 import { getSecureToken, removeToken, checkSessionTimeout, isRememberedSession } from './utils/security';
 import { isBiometricEnabled, verifyBiometric } from './utils/biometric';
-// Offline sync (SQLite cache/queue) is temporarily disconnected pending a
-// crash investigation — see utils/offlineCache.js and utils/syncEngine.js,
-// which still contain the implementation, just unused for now.
+import { initOfflineCache, isOfflineCacheReady, cacheResponse, getCachedResponse, enqueueOperation } from './utils/offlineCache';
+import { initSyncEngine, mapRequestToOperation } from './utils/syncEngine';
 import './App.css';
 
 // Create a client. Data fetched within the last minute is treated as fresh
@@ -90,9 +89,12 @@ if (process.env.NODE_ENV === 'development') {
   console.log('💡 TIP: To use a different backend, add ?api=http://192.168.x.x:8000 to the URL');
 }
 
+// Render's free tier spins the backend down after ~15 min idle; a cold start
+// can take 30-50s to respond. 10s was cutting that off mid-wake, which is why
+// the first request after a while would fail and only the retry succeeded.
 export const axiosInstance = axios.create({
   baseURL: API,
-  timeout: 10000,
+  timeout: 45000,
   withCredentials: false,
 });
 
@@ -109,18 +111,61 @@ axiosInstance.interceptors.request.use(
   }
 );
 
+function generateClientId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
 axiosInstance.interceptors.response.use(
   (response) => {
+    if (response.config?.method === 'get') {
+      cacheResponse(response.config.url, response.data);
+    }
     return response;
   },
-  (error) => {
+  async (error) => {
+    const config = error.config || {};
+    const method = (config.method || 'get').toLowerCase();
+    const requestUrl = config.url || '';
+    const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+    const isConnectivityFailure = !isAuthEndpoint && (
+      error.code === 'ECONNABORTED' || error.message === 'Network Error' || !error.response ||
+      [502, 503, 504].includes(error.response?.status)
+    );
+
+    // Fall back to cache/queue only on genuine connectivity failures — never
+    // on auth failures or on validation errors the backend actually answered.
+    if (isConnectivityFailure && isOfflineCacheReady()) {
+      if (method === 'get') {
+        const cached = await getCachedResponse(requestUrl);
+        if (cached !== null) {
+          console.warn('Serving cached response for', requestUrl);
+          return { data: cached, status: 200, statusText: 'OK (cached)', headers: {}, config };
+        }
+      } else if (['post', 'put', 'delete'].includes(method)) {
+        let payload = {};
+        try { payload = typeof config.data === 'string' ? JSON.parse(config.data) : (config.data || {}); } catch { payload = {}; }
+        const op = mapRequestToOperation(method, requestUrl, payload);
+        if (op) {
+          const opId = generateClientId();
+          if (op.action === 'create') {
+            payload = { ...payload, id: payload.id || generateClientId() };
+            op.payload = payload;
+          }
+          const queued = await enqueueOperation({ op_id: opId, ...op });
+          if (queued) {
+            console.warn('Queued offline operation:', op.entity, op.action);
+            return { data: { queued: true, op_id: opId, ...payload }, status: 202, statusText: 'Accepted (queued offline)', headers: {}, config };
+          }
+        }
+      }
+    }
+
     if (error.code === 'ECONNABORTED' || error.message === 'Network Error' || !error.response) {
       console.error('❌ Backend connection failed. Please ensure the backend server is running on', BACKEND_URL);
       console.error('Error details:', error.message);
     } else if (error.response?.status === 401 || error.response?.status === 423) {
       // Don't redirect on auth endpoints (login/register) — let the component handle the error
-      const requestUrl = error.config?.url || '';
-      const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
       if (!isAuthEndpoint) {
         console.warn('Authentication failed - removing token');
         removeToken();
@@ -155,6 +200,8 @@ function App() {
   };
 
   useEffect(() => {
+    initOfflineCache();
+
     if (checkSessionTimeout()) {
       removeToken();
       setLoading(false);
@@ -215,6 +262,14 @@ function App() {
 
     return () => clearInterval(sessionCheckInterval);
   }, []);
+
+  // Runs once per authenticated session (full page reloads on logout reset
+  // this, so there's no risk of piling up duplicate network listeners).
+  useEffect(() => {
+    if (user) {
+      initSyncEngine(axiosInstance, queryClient);
+    }
+  }, [user]);
 
   if (loading) {
     return (
