@@ -5,7 +5,6 @@ import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import {
-    Plus,
     Search,
     Truck,
     Phone,
@@ -51,11 +50,6 @@ export default function Suppliers() {
         setDialogOpen(true);
     };
 
-    const handleAdd = () => {
-        setEditingSupplier(null);
-        setDialogOpen(true);
-    };
-
     const openWhatsApp = (phone, name) => {
         const message = `Hello ${name}, regarding our recent order...`;
         const url = `https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(message)}`;
@@ -77,12 +71,6 @@ export default function Suppliers() {
 
     return (
         <div className="space-y-6 animate-in fade-in-50">
-            <div className="flex justify-end">
-                <Button onClick={handleAdd} className="gap-2">
-                    <Plus className="w-4 h-4" /> Add Supplier
-                </Button>
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card>
                     <CardContent className="p-6 flex items-center justify-between">
