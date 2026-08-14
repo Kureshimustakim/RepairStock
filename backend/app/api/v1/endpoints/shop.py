@@ -33,6 +33,7 @@ async def update_shop_profile(
     profile = ShopProfile(
         shop_name=profile_input.shop_name,
         phone=profile_input.phone,
+        email=profile_input.email,
         address=profile_input.address,
         upi_id=profile_input.upi_id,
     )

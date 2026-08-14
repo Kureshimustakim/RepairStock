@@ -7,7 +7,7 @@ import { axiosInstance } from '../App';
 import { getErrorMessage } from '../utils/errors';
 import { Loader2 } from 'lucide-react';
 
-const EMPTY_FORM = { shop_name: '', phone: '', address: '', upi_id: '' };
+const EMPTY_FORM = { shop_name: '', phone: '', email: '', address: '', upi_id: '' };
 
 export default function ShopProfile() {
     const [form, setForm] = useState(EMPTY_FORM);
@@ -19,6 +19,7 @@ export default function ShopProfile() {
             .then((res) => setForm({
                 shop_name: res.data.shop_name || '',
                 phone: res.data.phone || '',
+                email: res.data.email || '',
                 address: res.data.address || '',
                 upi_id: res.data.upi_id || '',
             }))
@@ -59,6 +60,10 @@ export default function ShopProfile() {
                         <div className="space-y-1">
                             <label className="text-sm font-medium text-foreground">Mobile Number</label>
                             <Input value={form.phone} onChange={setField('phone')} placeholder="9876543210" />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-sm font-medium text-foreground">Email</label>
+                            <Input type="email" value={form.email} onChange={setField('email')} placeholder="yourshop@example.com" />
                         </div>
                         <div className="space-y-1">
                             <label className="text-sm font-medium text-foreground">Address</label>

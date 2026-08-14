@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 class ShopProfile(BaseModel):
     shop_name: str = "RepairStock"
     phone: Optional[str] = None
+    email: Optional[str] = None
     address: Optional[str] = None
     upi_id: Optional[str] = None
     updated_at: str = Field(
@@ -16,5 +17,6 @@ class ShopProfile(BaseModel):
 class ShopProfileUpdate(BaseModel):
     shop_name: str
     phone: Optional[str] = None
+    email: Optional[str] = None
     address: Optional[str] = None
     upi_id: Optional[str] = None
