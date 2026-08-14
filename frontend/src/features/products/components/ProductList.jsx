@@ -63,11 +63,11 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
             {products.map((product) => {
                 const { color, icon: StatusIcon, label } = getStockStatus(product);
                 return (
-                    <Card key={product.id} className={cn("overflow-hidden group hover:shadow-lg transition-all", viewMode === 'list' && "flex flex-row items-center p-4 gap-6")}>
+                    <Card key={product.id} className={cn("overflow-hidden group hover:shadow-lg transition-all", viewMode === 'list' && "flex flex-row items-center p-4 gap-4")}>
                         {/* Image Section */}
                         <div className={cn(
                             "relative overflow-hidden bg-muted",
-                            viewMode === 'grid' ? "aspect-square" : "w-24 h-24 rounded-lg shrink-0"
+                            viewMode === 'grid' ? "aspect-square" : "w-20 h-20 rounded-lg shrink-0"
                         )}>
                             {product.image_url ? (
                                 <img
@@ -93,18 +93,16 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                         </div>
 
                         {/* Content Section */}
-                        <div className={cn("flex-1", viewMode === 'grid' ? "p-4" : "")}>
-                            <div className="flex justify-between items-start mb-2">
-                                <div>
+                        <div className={cn("flex-1 min-w-0", viewMode === 'grid' ? "p-4" : "")}>
+                            <div className="flex flex-wrap justify-between items-start gap-x-3 gap-y-1 mb-2">
+                                <div className="min-w-0">
                                     <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">{product.category}</p>
                                     <h3 className="font-bold truncate" title={product.name}>{product.name}</h3>
                                 </div>
                                 {viewMode === 'list' && (
-                                    <div className="flex items-center gap-4 text-right">
-                                        <div>
-                                            <p className="font-bold">{formatCurrency(product.retail_price)}</p>
-                                            <p className="text-xs text-muted-foreground">Cost: {formatCurrency(product.cost_price)}</p>
-                                        </div>
+                                    <div className="shrink-0 text-right">
+                                        <p className="font-bold">{formatCurrency(product.retail_price)}</p>
+                                        <p className="text-xs text-muted-foreground">Cost: {formatCurrency(product.cost_price)}</p>
                                     </div>
                                 )}
                             </div>
@@ -122,7 +120,7 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                             )}
 
                             {viewMode === 'list' && (
-                                <div className="flex gap-2 ml-auto">
+                                <div className="flex flex-wrap gap-2">
                                     <Button size="sm" variant="outline" onClick={() => onAdjustStock && onAdjustStock(product)}>
                                         Stock
                                     </Button>
