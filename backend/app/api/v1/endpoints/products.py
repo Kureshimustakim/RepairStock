@@ -1,12 +1,18 @@
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
 from app.api import deps
 from app.db.session import db_manager
 from app.core import security
+from app.core.config import settings
 from app.models.product import Product, ProductCreate
 from app.models.user import User
 from datetime import datetime, timezone
+import io
+import os
+import re
+import uuid
 import logging
+import pandas as pd
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -170,3 +176,158 @@ async def get_stock_history(
     ).sort("created_at", -1).to_list(100)
 
     return history
+
+
+# Maps a normalized (lowercased, trimmed) column header to the Product field
+# it fills. "stock"/"min stock level" map to the DB's current_stock/
+# min_stock_level names since the spreadsheet uses friendlier labels.
+_IMPORT_COLUMNS = {
+    "name": "name",
+    "sku": "sku",
+    "category": "category",
+    "quality": "quality",
+    "cost price": "cost_price",
+    "retail price": "retail_price",
+    "wholesale price": "wholesale_price",
+    "stock": "current_stock",
+    "min stock level": "min_stock_level",
+    "supplier name": "supplier_name",
+    "description": "description",
+}
+_NUMERIC_FLOAT_FIELDS = {"cost_price", "retail_price", "wholesale_price"}
+_NUMERIC_INT_FIELDS = {"current_stock", "min_stock_level"}
+
+
+def _cell(row, field_by_column, field):
+    """Reads one field out of a pandas row via the header->field map, treating
+    blank/NaN cells as absent (None) rather than empty strings/zeros."""
+    column = next((c for c, f in field_by_column.items() if f == field), None)
+    if column is None or column not in row.index:
+        return None
+    value = row[column]
+    if pd.isna(value):
+        return None
+    if isinstance(value, str):
+        value = value.strip()
+        return value if value else None
+    return value
+
+
+@router.post("/bulk-import")
+async def bulk_import_products(
+    file: UploadFile = File(...),
+    current_user: User = Depends(deps.get_staff_or_admin_user),
+):
+    """Create/update products in bulk from an uploaded CSV or Excel file.
+    A row whose SKU matches an existing product updates only the columns
+    that are actually filled in (blank cells leave existing data alone,
+    Stock is a straight replacement); a row with an unrecognized SKU creates
+    a new product, requiring name/category/cost price/retail price."""
+    if db_manager.db is None:
+        raise HTTPException(status_code=503, detail="Database connection not available")
+
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in [".csv", ".xlsx"]:
+        raise HTTPException(status_code=400, detail="Only .csv and .xlsx files are supported.")
+
+    contents = await file.read()
+    max_size_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+    if len(contents) > max_size_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"File too large. Max upload size is {settings.MAX_UPLOAD_SIZE_MB} MB.",
+        )
+
+    try:
+        if ext == ".csv":
+            df = pd.read_csv(io.BytesIO(contents))
+        else:
+            df = pd.read_excel(io.BytesIO(contents), engine="openpyxl")
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Could not read file: {e}")
+
+    field_by_column = {}
+    for column in df.columns:
+        normalized = str(column).strip().lower()
+        if normalized in _IMPORT_COLUMNS:
+            field_by_column[column] = _IMPORT_COLUMNS[normalized]
+
+    existing_products = await db_manager.db.products.find({}, {"_id": 0}).to_list(10000)
+    sku_index = {p["sku"]: p for p in existing_products if p.get("sku")}
+    supplier_cache: dict = {}
+
+    async def resolve_supplier(name: str):
+        key = name.strip().lower()
+        if key in supplier_cache:
+            return supplier_cache[key]
+        doc = await db_manager.db.suppliers.find_one(
+            {"name": {"$regex": f"^{re.escape(name.strip())}$", "$options": "i"}}, {"_id": 0}
+        )
+        supplier_cache[key] = doc["id"] if doc else None
+        return supplier_cache[key]
+
+    created, updated = 0, 0
+    errors, warnings = [], []
+    now = datetime.now(timezone.utc).isoformat()
+
+    for idx, row in df.iterrows():
+        row_num = idx + 2  # header is row 1, so first data row is row 2
+        sku = _cell(row, field_by_column, "sku")
+        if not sku:
+            errors.append({"row": row_num, "sku": None, "reason": "SKU is required"})
+            continue
+
+        try:
+            fields = {f: _cell(row, field_by_column, f) for f in set(_IMPORT_COLUMNS.values()) if f != "sku"}
+            for f in _NUMERIC_FLOAT_FIELDS:
+                if fields.get(f) is not None:
+                    fields[f] = float(fields[f])
+            for f in _NUMERIC_INT_FIELDS:
+                if fields.get(f) is not None:
+                    fields[f] = int(fields[f])
+
+            supplier_id = None
+            if fields.get("supplier_name"):
+                supplier_id = await resolve_supplier(fields["supplier_name"])
+                if supplier_id is None:
+                    warnings.append({"row": row_num, "sku": sku, "reason": f"Supplier '{fields['supplier_name']}' not found"})
+            fields.pop("supplier_name", None)
+
+            if sku in sku_index:
+                update_doc = {k: v for k, v in fields.items() if v is not None}
+                if supplier_id is not None:
+                    update_doc["supplier_id"] = supplier_id
+                if update_doc:
+                    update_doc["updated_at"] = now
+                    await db_manager.db.products.update_one({"sku": sku}, {"$set": update_doc})
+                    sku_index[sku].update(update_doc)
+                updated += 1
+            else:
+                missing = [f for f in ("name", "category", "cost_price", "retail_price") if fields.get(f) is None]
+                if missing:
+                    errors.append({"row": row_num, "sku": sku, "reason": f"Missing required field(s): {', '.join(missing)}"})
+                    continue
+                new_doc = {
+                    "id": str(uuid.uuid4()),
+                    "name": fields["name"],
+                    "category": fields["category"],
+                    "sku": sku,
+                    "description": fields.get("description"),
+                    "cost_price": fields["cost_price"],
+                    "retail_price": fields["retail_price"],
+                    "wholesale_price": fields.get("wholesale_price"),
+                    "quality": fields.get("quality"),
+                    "image_url": None,
+                    "current_stock": fields.get("current_stock") or 0,
+                    "min_stock_level": fields.get("min_stock_level") or 5,
+                    "supplier_id": supplier_id,
+                    "created_at": now,
+                    "updated_at": now,
+                }
+                await db_manager.db.products.insert_one(dict(new_doc))
+                sku_index[sku] = new_doc
+                created += 1
+        except Exception as e:
+            errors.append({"row": row_num, "sku": sku, "reason": str(e)})
+
+    return {"created": created, "updated": updated, "errors": errors, "warnings": warnings}

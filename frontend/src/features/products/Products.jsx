@@ -1,23 +1,28 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
-import { Plus, Search, Grid, List, Download } from 'lucide-react';
+import { Search, Grid, List, Download, Upload } from 'lucide-react';
 import ProductList from './components/ProductList';
 import ProductDialog from './components/ProductDialog';
 import StockAdjustDialog from './components/StockAdjustDialog';
+import BulkImportDialog from './components/BulkImportDialog';
 import { toast } from 'sonner';
 
 export default function Products() {
-    const [viewMode, setViewMode] = useState('grid');
+    const [viewMode, setViewMode] = useState('list');
     const [searchQuery, setSearchQuery] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('all');
     const [stockFilter, setStockFilter] = useState('all');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null);
     const [adjustProduct, setAdjustProduct] = useState(null);
+    const [importOpen, setImportOpen] = useState(false);
 
     const { data: products = [], isLoading } = useQuery({
         queryKey: ['products'],
@@ -26,6 +31,12 @@ export default function Products() {
             return res.data;
         }
     });
+
+    const { data: suppliers = [] } = useQuery({
+        queryKey: ['suppliers'],
+        queryFn: async () => (await axiosInstance.get('/suppliers')).data
+    });
+    const supplierNameById = Object.fromEntries(suppliers.map(s => [s.id, s.name]));
 
     // Derived state for filtering
     const filteredProducts = products.filter(product => {
@@ -59,13 +70,43 @@ export default function Products() {
         return () => window.removeEventListener('repairstock:add-product', handler);
     }, []);
 
-    const handleExport = () => {
+    const csvEscape = (val) => {
+        const str = val === null || val === undefined ? '' : String(val);
+        return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+    };
+
+    const handleExport = async () => {
         const csvContent = [
-            ['Name', 'SKU', 'Category', 'Stock', 'Retail Price'],
+            ['Name', 'SKU', 'Category', 'Quality', 'Cost Price', 'Retail Price', 'Wholesale Price', 'Stock', 'Min Stock Level', 'Supplier Name', 'Description'],
             ...filteredProducts.map(p => [
-                p.name, p.sku, p.category, p.current_stock, p.retail_price
+                p.name, p.sku, p.category, p.quality, p.cost_price, p.retail_price,
+                p.wholesale_price, p.current_stock, p.min_stock_level,
+                supplierNameById[p.supplier_id] || '', p.description
             ])
-        ].map(row => row.join(',')).join('\n');
+        ].map(row => row.map(csvEscape).join(',')).join('\n');
+
+        // A plain <a download> click is silently a no-op in Android's WebView
+        // (unlike a desktop browser) -- write the file and hand it to the
+        // native Share sheet instead, so it can be saved or sent anywhere.
+        if (Capacitor.isNativePlatform()) {
+            try {
+                const fileName = `products_export_${Date.now()}.csv`;
+                const { uri } = await Filesystem.writeFile({
+                    path: fileName,
+                    data: csvContent,
+                    directory: Directory.Cache,
+                    encoding: Encoding.UTF8,
+                });
+                await Share.share({
+                    title: 'Products Export',
+                    url: uri,
+                    dialogTitle: 'Save or share products CSV',
+                });
+            } catch (err) {
+                toast.error('Failed to export CSV');
+            }
+            return;
+        }
 
         const blob = new Blob([csvContent], { type: 'text/csv' });
         const url = window.URL.createObjectURL(blob);
@@ -78,14 +119,9 @@ export default function Products() {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-gray-900">Products</h1>
-                    <p className="text-muted-foreground">Manage your inventory and stock levels</p>
-                </div>
-                <Button onClick={handleOpenAdd} className="gap-2">
-                    <Plus className="w-4 h-4" /> Add Product
-                </Button>
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight text-gray-900">Products</h1>
+                <p className="text-muted-foreground">Manage your inventory and stock levels</p>
             </div>
 
             <div className="flex flex-col md:flex-row gap-4 items-center bg-card p-4 rounded-lg border">
@@ -127,6 +163,9 @@ export default function Products() {
                     <Button variant="outline" size="icon" onClick={handleExport}>
                         <Download className="w-4 h-4" />
                     </Button>
+                    <Button variant="outline" size="icon" onClick={() => setImportOpen(true)}>
+                        <Upload className="w-4 h-4" />
+                    </Button>
                 </div>
             </div>
 
@@ -149,6 +188,8 @@ export default function Products() {
                 onOpenChange={(open) => { if (!open) setAdjustProduct(null); }}
                 product={adjustProduct}
             />
+
+            <BulkImportDialog open={importOpen} onOpenChange={setImportOpen} />
         </div>
     );
 }
