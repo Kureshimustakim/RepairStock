@@ -196,7 +196,7 @@ const StaffLayout = ({ user, children, onLogout }) => {
                                 onClick={() => goTo(action.href)}
                                 className="flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-card shadow-lg border border-border text-sm font-semibold text-foreground hover:bg-muted whitespace-nowrap animate-in fade-in-0 zoom-in-95 duration-150"
                             >
-                                <action.Icon size={16} className="text-blue-600" />
+                                <action.Icon size={16} className="text-[#7c3aed]" />
                                 {action.name}
                             </button>
                         ))}
@@ -234,7 +234,7 @@ const StaffLayout = ({ user, children, onLogout }) => {
                     <button
                         aria-label={fabOpen ? 'Close quick actions' : 'Open quick actions'}
                         onClick={() => setFabOpen(v => !v)}
-                        className="absolute left-1/2 -top-6 -translate-x-1/2 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 shadow-lg flex items-center justify-center text-white transition-transform"
+                        className="absolute left-1/2 -top-6 -translate-x-1/2 w-14 h-14 rounded-full bg-gradient-to-r from-[#7c3aed] to-[#4f46e5] hover:from-[#6d28d9] hover:to-[#4338ca] shadow-lg flex items-center justify-center text-white transition-colors"
                     >
                         {fabOpen ? <X size={24} /> : <Plus size={24} />}
                     </button>

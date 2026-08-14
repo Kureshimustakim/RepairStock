@@ -85,21 +85,23 @@ export default function Customers({ typeFilter = 'all' }) {
         window.open(url, '_blank');
     };
 
-    const filteredCustomers = customers
-        .filter(c =>
-            (c.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (c.phone || '').includes(searchQuery)
-        )
-        .filter(c => {
-            if (typeFilter === 'all') return true;
-            if (typeFilter === 'retailer') return c.customer_type === 'retailer';
-            return c.customer_type !== 'retailer';
-        });
+    const typeFilteredCustomers = customers.filter(c => {
+        if (typeFilter === 'all') return true;
+        if (typeFilter === 'retailer') return c.customer_type === 'retailer';
+        return c.customer_type !== 'retailer';
+    });
+
+    const filteredCustomers = typeFilteredCustomers.filter(c =>
+        (c.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (c.phone || '').includes(searchQuery)
+    );
+
+    const isRetailerView = typeFilter === 'retailer';
 
     const stats = {
-        total: customers.length,
-        purchases: customers.reduce((acc, c) => acc + (c.total_purchases || 0), 0),
-        outstanding: customers.reduce((acc, c) => acc + (c.outstanding_balance || 0), 0)
+        total: typeFilteredCustomers.length,
+        purchases: typeFilteredCustomers.reduce((acc, c) => acc + (c.total_purchases || 0), 0),
+        outstanding: typeFilteredCustomers.reduce((acc, c) => acc + (c.outstanding_balance || 0), 0)
     };
 
     if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading customers...</div>;
@@ -116,7 +118,7 @@ export default function Customers({ typeFilter = 'all' }) {
                 <Card>
                     <CardContent className="p-6 flex items-center justify-between">
                         <div>
-                            <p className="text-sm font-medium text-muted-foreground">Total Customers</p>
+                            <p className="text-sm font-medium text-muted-foreground">{isRetailerView ? 'Total Retailer' : 'Total Customers'}</p>
                             <h3 className="text-2xl font-bold">{stats.total}</h3>
                         </div>
                         <div className="p-3 bg-primary/10 rounded-full text-primary">

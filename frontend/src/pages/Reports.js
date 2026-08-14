@@ -433,13 +433,20 @@ function LedgerReport({ customers, suppliers }) {
   const [ledger, setLedger] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const parties = partyType === 'customer' ? customers : suppliers;
+  // Retailers are still customers on the backend (same collection, same
+  // /reports/ledger/customer endpoint) — just filtered to customer_type
+  // === 'retailer' here, matching how Customers/Retailers are now split
+  // into separate tabs elsewhere in the app.
+  const isCustomerLedger = partyType !== 'supplier';
+  const parties = partyType === 'supplier'
+    ? suppliers
+    : customers.filter(c => (c.customer_type === 'retailer') === (partyType === 'retailer'));
 
   const fetchLedger = async () => {
     if (!selectedParty) return toast.error('Select a party first');
     setLoading(true);
     try {
-      const endpoint = partyType === 'customer'
+      const endpoint = isCustomerLedger
         ? `/reports/ledger/customer/${selectedParty}`
         : `/reports/ledger/supplier/${selectedParty}`;
       const res = await axiosInstance.get(endpoint);
@@ -472,12 +479,13 @@ function LedgerReport({ customers, suppliers }) {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="customer">Customer</SelectItem>
+                <SelectItem value="retailer">Retailer</SelectItem>
                 <SelectItem value="supplier">Supplier</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="flex-[2] space-y-1.5">
-            <label className="text-sm font-medium text-gray-700">Select {partyType === 'customer' ? 'Customer' : 'Supplier'}</label>
+            <label className="text-sm font-medium text-gray-700 capitalize">Select {partyType}</label>
             <Select value={selectedParty} onValueChange={setSelectedParty}>
               <SelectTrigger className="h-11">
                 <SelectValue placeholder={`Choose a ${partyType}`} />
@@ -504,15 +512,15 @@ function LedgerReport({ customers, suppliers }) {
           <Card className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${partyType === 'customer' ? 'bg-blue-100 text-blue-600' : 'bg-amber-100 text-amber-600'}`}>
-                  {partyType === 'customer' ? <Users size={22} /> : <Truck size={22} />}
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${isCustomerLedger ? 'bg-blue-100 text-blue-600' : 'bg-amber-100 text-amber-600'}`}>
+                  {isCustomerLedger ? <Users size={22} /> : <Truck size={22} />}
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-gray-900">
-                    {partyType === 'customer' ? ledger.customer?.name : ledger.supplier?.name}
+                    {isCustomerLedger ? ledger.customer?.name : ledger.supplier?.name}
                   </h2>
                   <p className="text-sm text-gray-500">
-                    {partyType === 'customer' ? ledger.customer?.phone : ledger.supplier?.phone}
+                    {isCustomerLedger ? ledger.customer?.phone : ledger.supplier?.phone}
                   </p>
                 </div>
               </div>
@@ -522,7 +530,7 @@ function LedgerReport({ customers, suppliers }) {
                   {fmt(Math.abs(ledger.closing_balance))}
                 </p>
                 <p className="text-xs text-gray-400">
-                  {partyType === 'customer'
+                  {isCustomerLedger
                     ? (ledger.closing_balance > 0 ? 'They owe you' : 'Settled')
                     : (ledger.closing_balance > 0 ? 'You owe them' : 'Settled')
                   }
@@ -535,13 +543,13 @@ function LedgerReport({ customers, suppliers }) {
           <div className="grid grid-cols-2 gap-4">
             <Card className="p-4 border-l-4 border-l-red-400">
               <p className="text-xs text-gray-500 font-semibold uppercase">
-                {partyType === 'customer' ? 'Total Sales (You Gave)' : 'Total Purchases (You Got)'}
+                {isCustomerLedger ? 'Total Sales (You Gave)' : 'Total Purchases (You Got)'}
               </p>
               <p className="text-xl font-bold text-red-600">{fmt(ledger.total_debit)}</p>
             </Card>
             <Card className="p-4 border-l-4 border-l-green-400">
               <p className="text-xs text-gray-500 font-semibold uppercase">
-                {partyType === 'customer' ? 'Total Received (You Got)' : 'Total Paid (You Gave)'}
+                {isCustomerLedger ? 'Total Received (You Got)' : 'Total Paid (You Gave)'}
               </p>
               <p className="text-xl font-bold text-green-600">{fmt(ledger.total_credit)}</p>
             </Card>
@@ -556,10 +564,10 @@ function LedgerReport({ customers, suppliers }) {
                     <th className="text-left px-4 py-3 font-semibold text-gray-600">Date</th>
                     <th className="text-left px-4 py-3 font-semibold text-gray-600">Description</th>
                     <th className="text-right px-4 py-3 font-semibold text-red-600">
-                      {partyType === 'customer' ? 'You Gave' : 'You Got'}
+                      {isCustomerLedger ? 'You Gave' : 'You Got'}
                     </th>
                     <th className="text-right px-4 py-3 font-semibold text-green-600">
-                      {partyType === 'customer' ? 'You Got' : 'You Gave'}
+                      {isCustomerLedger ? 'You Got' : 'You Gave'}
                     </th>
                     <th className="text-right px-4 py-3 font-semibold text-gray-600">Balance</th>
                   </tr>
