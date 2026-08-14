@@ -1,7 +1,10 @@
+import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import Customers from '../features/customers/Customers';
 import Suppliers from '../features/suppliers/Suppliers';
+import CustomerDialog from '../features/customers/components/CustomerDialog';
+import SupplierDialog from '../features/suppliers/components/SupplierDialog';
 
 export default function Parties({ canViewCustomers = true, canViewSuppliers = true }) {
     const [searchParams] = useSearchParams();
@@ -11,6 +14,24 @@ export default function Parties({ canViewCustomers = true, canViewSuppliers = tr
         : tabParam === 'retailer' && canViewCustomers
             ? 'retailer'
             : 'walk_in';
+
+    // The FAB's "Add Walk-in/Retailer/Supplier" actions need a dialog that's
+    // reachable no matter which sub-tab is currently visible — Radix unmounts
+    // inactive TabsContent, so listening inside Customers/Suppliers wouldn't
+    // hear the event unless that tab happens to already be active.
+    const [fabCustomerDialog, setFabCustomerDialog] = useState({ open: false, type: 'walk_in' });
+    const [fabSupplierDialogOpen, setFabSupplierDialogOpen] = useState(false);
+
+    useEffect(() => {
+        const onAddCustomer = (e) => setFabCustomerDialog({ open: true, type: e.detail?.type || 'walk_in' });
+        const onAddSupplier = () => setFabSupplierDialogOpen(true);
+        window.addEventListener('repairstock:add-customer', onAddCustomer);
+        window.addEventListener('repairstock:add-supplier', onAddSupplier);
+        return () => {
+            window.removeEventListener('repairstock:add-customer', onAddCustomer);
+            window.removeEventListener('repairstock:add-supplier', onAddSupplier);
+        };
+    }, []);
 
     return (
         <div className="space-y-8 animate-in fade-in-50">
@@ -41,6 +62,22 @@ export default function Parties({ canViewCustomers = true, canViewSuppliers = tr
                     </TabsContent>
                 )}
             </Tabs>
+
+            {canViewCustomers && (
+                <CustomerDialog
+                    open={fabCustomerDialog.open}
+                    onOpenChange={(open) => setFabCustomerDialog((s) => ({ ...s, open }))}
+                    customer={null}
+                    defaultType={fabCustomerDialog.type}
+                />
+            )}
+            {canViewSuppliers && (
+                <SupplierDialog
+                    open={fabSupplierDialogOpen}
+                    onOpenChange={setFabSupplierDialogOpen}
+                    supplier={null}
+                />
+            )}
         </div>
     );
 }

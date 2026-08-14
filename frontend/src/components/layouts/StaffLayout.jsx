@@ -10,7 +10,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
     BarChart3, Users, Package, Wrench, ShoppingCart,
     CreditCard, Settings, UserCog, LogOut, Bell,
-    Home, Truck, Plus, X,
+    Home, Truck, Plus, X, UserPlus,
 } from 'lucide-react';
 import { axiosInstance } from '../../App';
 
@@ -22,11 +22,33 @@ const DOCK_NAV = [
     { name: 'Reports', href: '/staff/reports', Icon: BarChart3 },
 ];
 
-const FAB_ACTIONS = [
-    { name: 'Sales', href: '/staff/sales', Icon: ShoppingCart },
-    { name: 'Repairs', href: '/staff/repairs', Icon: Wrench },
-    { name: 'Payments', href: '/staff/payments', Icon: CreditCard },
-    { name: 'Purchases', href: '/staff/purchases', Icon: Truck },
+// Default FAB pop-out — used on Dashboard and as the fallback for any page
+// without its own dedicated set below.
+const DASHBOARD_ACTIONS = [
+    { name: 'Sales', href: '/staff/sales', Icon: ShoppingCart, kind: 'nav' },
+    { name: 'Repairs', href: '/staff/repairs', Icon: Wrench, kind: 'nav' },
+    { name: 'Payments', href: '/staff/payments', Icon: CreditCard, kind: 'nav' },
+    { name: 'Purchases', href: '/staff/purchases', Icon: Truck, kind: 'nav' },
+];
+
+// Page-specific FAB pop-outs. 'event' actions dispatch a namespaced window
+// CustomEvent instead of navigating, so the current page's own dialog opens
+// in place (see Products.jsx / Parties.js listeners).
+const FAB_ROUTES = [
+    {
+        path: '/staff/inventory',
+        actions: [
+            { name: 'Add Product', Icon: Package, kind: 'event', event: 'repairstock:add-product' },
+        ],
+    },
+    {
+        path: '/staff/customers',
+        actions: [
+            { name: 'Add Walk-in', Icon: UserPlus, kind: 'event', event: 'repairstock:add-customer', detail: { type: 'walk_in' } },
+            { name: 'Add Retailer', Icon: UserPlus, kind: 'event', event: 'repairstock:add-customer', detail: { type: 'retailer' } },
+            { name: 'Add Supplier', Icon: Truck, kind: 'event', event: 'repairstock:add-supplier' },
+        ],
+    },
 ];
 
 /* ── Main component ─────────────────────────────────────────── */
@@ -76,6 +98,17 @@ const StaffLayout = ({ user, children, onLogout }) => {
     const goTo = (href) => {
         setFabOpen(false);
         navigate(href);
+    };
+
+    const fabActions = FAB_ROUTES.find(r => r.path === location.pathname)?.actions ?? DASHBOARD_ACTIONS;
+
+    const runFabAction = (action) => {
+        setFabOpen(false);
+        if (action.kind === 'nav') {
+            navigate(action.href);
+        } else {
+            window.dispatchEvent(new CustomEvent(action.event, { detail: action.detail }));
+        }
     };
 
     return (
@@ -190,10 +223,10 @@ const StaffLayout = ({ user, children, onLogout }) => {
                 {/* Pop-out actions */}
                 {fabOpen && (
                     <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-10 flex flex-col-reverse items-center gap-3">
-                        {FAB_ACTIONS.map((action) => (
+                        {fabActions.map((action) => (
                             <button
-                                key={action.href}
-                                onClick={() => goTo(action.href)}
+                                key={action.name}
+                                onClick={() => runFabAction(action)}
                                 className="flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-card shadow-lg border border-border text-sm font-semibold text-foreground hover:bg-muted whitespace-nowrap animate-in fade-in-0 zoom-in-95 duration-150"
                             >
                                 <action.Icon size={16} className="text-[#7c3aed]" />

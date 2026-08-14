@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -11,6 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '../../../utils/errors';
 import { axiosInstance } from '../../../App';
 import ImageUpload from './ImageUpload';
+import { generateSku } from '../utils/generateSku';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
@@ -32,6 +33,7 @@ const productSchema = z.object({
 export default function ProductDialog({ open, onOpenChange, product }) {
     const queryClient = useQueryClient();
     const isEditing = !!product;
+    const skuTouchedRef = useRef(false);
 
     const form = useForm({
         resolver: zodResolver(productSchema),
@@ -63,6 +65,7 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                 image_url: product.image_url || '',
             });
         } else {
+            skuTouchedRef.current = false;
             form.reset({
                 name: '',
                 category: '',
@@ -79,6 +82,19 @@ export default function ProductDialog({ open, onOpenChange, product }) {
             });
         }
     }, [product, form, open]);
+
+    // Auto-generate the SKU from Category + Name + Quality while adding a new
+    // product, until the user manually types into the SKU field themselves.
+    const watchedName = form.watch('name');
+    const watchedCategory = form.watch('category');
+    const watchedQuality = form.watch('quality');
+    useEffect(() => {
+        if (isEditing || skuTouchedRef.current) return;
+        const generated = generateSku({ category: watchedCategory, name: watchedName, quality: watchedQuality });
+        if (generated) {
+            form.setValue('sku', generated, { shouldValidate: true });
+        }
+    }, [watchedName, watchedCategory, watchedQuality, isEditing, form]);
 
     // Fetch Suppliers
     const { data: suppliers = [] } = useQuery({
@@ -164,7 +180,14 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                                     <FormItem>
                                         <FormLabel>SKU *</FormLabel>
                                         <FormControl>
-                                            <Input placeholder="SCR-IP13-ORIG" {...field} />
+                                            <Input
+                                                placeholder="SCR-IPH13-ORG"
+                                                {...field}
+                                                onChange={(e) => {
+                                                    skuTouchedRef.current = true;
+                                                    field.onChange(e);
+                                                }}
+                                            />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>

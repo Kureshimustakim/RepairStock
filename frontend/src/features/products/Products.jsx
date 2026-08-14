@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
@@ -51,6 +51,13 @@ export default function Products() {
         setEditingProduct(null);
         setDialogOpen(true);
     };
+
+    // Lets the layout's context-aware FAB open this dialog without navigating
+    useEffect(() => {
+        const handler = () => handleOpenAdd();
+        window.addEventListener('repairstock:add-product', handler);
+        return () => window.removeEventListener('repairstock:add-product', handler);
+    }, []);
 
     const handleExport = () => {
         const csvContent = [

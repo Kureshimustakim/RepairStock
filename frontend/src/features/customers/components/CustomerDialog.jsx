@@ -21,7 +21,7 @@ const customerSchema = z.object({
     customer_type: z.enum(['walk_in', 'retailer']),
 });
 
-export default function CustomerDialog({ open, onOpenChange, customer }) {
+export default function CustomerDialog({ open, onOpenChange, customer, defaultType = 'walk_in' }) {
     const queryClient = useQueryClient();
     const isEditing = !!customer;
 
@@ -51,10 +51,10 @@ export default function CustomerDialog({ open, onOpenChange, customer }) {
                 phone: '',
                 email: '',
                 address: '',
-                customer_type: 'walk_in',
+                customer_type: defaultType,
             });
         }
-    }, [customer, form, open]);
+    }, [customer, form, open, defaultType]);
 
     const mutation = useMutation({
         mutationFn: async (values) => {
