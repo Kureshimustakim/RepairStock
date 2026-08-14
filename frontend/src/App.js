@@ -21,6 +21,7 @@ import Purchases from './features/purchases/Purchases';
 import Payments from './features/payments/Payments';
 import Reports from './pages/Reports';
 import Users from './pages/Users';
+import ShopProfile from './pages/ShopProfile';
 import Preferences from './pages/Preferences';
 import RetailerComingSoon from './pages/RetailerComingSoon';
 import Repairs from './features/repairs/Repairs';
@@ -396,14 +397,24 @@ function App() {
 
             {/* Admin-only routes */}
             {user && user.role === 'admin' && (
-              <Route
-                path="/staff/settings"
-                element={
-                  <StaffLayout user={user} onLogout={handleLogout}>
-                    <Users />
-                  </StaffLayout>
-                }
-              />
+              <>
+                <Route
+                  path="/staff/settings"
+                  element={
+                    <StaffLayout user={user} onLogout={handleLogout}>
+                      <Users />
+                    </StaffLayout>
+                  }
+                />
+                <Route
+                  path="/staff/shop-profile"
+                  element={
+                    <StaffLayout user={user} onLogout={handleLogout}>
+                      <ShopProfile />
+                    </StaffLayout>
+                  }
+                />
+              </>
             )}
 
             {/* Personal device preferences — available to any staff/admin user */}

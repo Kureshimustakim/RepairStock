@@ -10,7 +10,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
     BarChart3, Users, Package, Wrench, ShoppingCart,
     CreditCard, Settings, UserCog, LogOut, Bell,
-    Home, Truck, Plus, X, UserPlus,
+    Home, Truck, Plus, X, UserPlus, Store,
 } from 'lucide-react';
 import { axiosInstance } from '../../App';
 
@@ -61,6 +61,11 @@ const StaffLayout = ({ user, children, onLogout }) => {
     const [showNotifications, setShowNotifications] = useState(false);
     const [notificationsRead, setNotificationsRead] = useState(false);
     const [showProfile, setShowProfile] = useState(false);
+    const [shopProfile, setShopProfile] = useState(null);
+
+    useEffect(() => {
+        axiosInstance.get('/shop/profile').then(r => setShopProfile(r.data)).catch(() => { });
+    }, []);
 
     useEffect(() => {
         axiosInstance.get('/dashboard/stats').then(r => {
@@ -115,7 +120,7 @@ const StaffLayout = ({ user, children, onLogout }) => {
         <div className="flex flex-col h-dvh bg-background overflow-hidden">
             {/* ═══ TOP BAR ═══ */}
             <header className="flex items-center justify-between h-[64px] px-5 lg:px-8 bg-card border-b border-border flex-shrink-0 z-30">
-                <span className="text-[15px] font-bold text-foreground">
+                <span className="text-xl font-extrabold text-foreground tracking-tight">
                     RepairStock
                 </span>
 
@@ -168,8 +173,8 @@ const StaffLayout = ({ user, children, onLogout }) => {
                         {showProfile && (
                             <div className="absolute top-full right-0 mt-2 w-64 bg-card rounded-xl shadow-xl border border-border z-50 overflow-hidden">
                                 <div className="px-4 py-3 border-b border-border">
-                                    <p className="font-semibold text-sm text-foreground">{user?.full_name || user?.username}</p>
-                                    <p className="text-xs text-muted-foreground">{user?.email}</p>
+                                    <p className="font-semibold text-sm text-foreground">{shopProfile?.shop_name || 'RepairStock'}</p>
+                                    <p className="text-xs text-muted-foreground">{user?.full_name || user?.username} · {user?.email}</p>
                                     <span className="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wide bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
                                         {user?.role}
                                     </span>
@@ -184,6 +189,16 @@ const StaffLayout = ({ user, children, onLogout }) => {
                                         <UserCog size={14} />
                                         User Management
                                     </Link>
+                                    {user?.role === 'admin' && (
+                                        <Link
+                                            to="/staff/shop-profile"
+                                            onClick={() => setShowProfile(false)}
+                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted rounded-lg transition-colors"
+                                        >
+                                            <Store size={14} />
+                                            Shop Profile
+                                        </Link>
+                                    )}
                                     <Link
                                         to="/staff/preferences"
                                         onClick={() => setShowProfile(false)}

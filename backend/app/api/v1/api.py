@@ -17,6 +17,7 @@ from app.api.v1.endpoints import (
     notifications,
     dashboard,
     sync,
+    shop,
 )
 from app.models.product import Product
 from app.models.orders import RetailerOrder, RetailerOrderCreate
@@ -41,6 +42,7 @@ api_router.include_router(
     notifications.router, prefix="/notifications", tags=["Notifications"]
 )
 api_router.include_router(sync.router, prefix="/sync", tags=["Sync"])
+api_router.include_router(shop.router, prefix="/shop", tags=["Shop"])
 
 # Legacy/compatibility routes (frontend still calling /v1/retailer/*)
 
