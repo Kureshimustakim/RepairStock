@@ -7,22 +7,31 @@ import { axiosInstance } from '../App';
 import { getErrorMessage } from '../utils/errors';
 import { Loader2 } from 'lucide-react';
 
+const EMPTY_FORM = { shop_name: '', phone: '', address: '', upi_id: '' };
+
 export default function ShopProfile() {
-    const [shopName, setShopName] = useState('');
+    const [form, setForm] = useState(EMPTY_FORM);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         axiosInstance.get('/shop/profile')
-            .then((res) => setShopName(res.data.shop_name))
+            .then((res) => setForm({
+                shop_name: res.data.shop_name || '',
+                phone: res.data.phone || '',
+                address: res.data.address || '',
+                upi_id: res.data.upi_id || '',
+            }))
             .catch((err) => toast.error(getErrorMessage(err, 'Failed to load shop profile')))
             .finally(() => setLoading(false));
     }, []);
 
+    const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+
     const handleSave = async () => {
         setSaving(true);
         try {
-            await axiosInstance.put('/shop/profile', { shop_name: shopName });
+            await axiosInstance.put('/shop/profile', form);
             toast.success('Shop profile updated');
         } catch (err) {
             toast.error(getErrorMessage(err, 'Failed to save shop profile'));
@@ -39,20 +48,27 @@ export default function ShopProfile() {
             </div>
 
             <Card className="p-5 space-y-4 max-w-md">
-                <div>
-                    <h2 className="text-sm font-semibold text-foreground">Shop Name</h2>
-                    <p className="text-sm text-muted-foreground">Shown in the staff header instead of an individual account name.</p>
-                </div>
                 {loading ? (
                     <div className="text-sm text-muted-foreground">Loading...</div>
                 ) : (
                     <>
-                        <Input
-                            value={shopName}
-                            onChange={(e) => setShopName(e.target.value)}
-                            placeholder="Your shop's name"
-                        />
-                        <Button onClick={handleSave} disabled={saving || !shopName.trim()}>
+                        <div className="space-y-1">
+                            <label className="text-sm font-medium text-foreground">Shop Name</label>
+                            <Input value={form.shop_name} onChange={setField('shop_name')} placeholder="Your shop's name" />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-sm font-medium text-foreground">Mobile Number</label>
+                            <Input value={form.phone} onChange={setField('phone')} placeholder="9876543210" />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-sm font-medium text-foreground">Address</label>
+                            <Input value={form.address} onChange={setField('address')} placeholder="Shop No, Street, City" />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-sm font-medium text-foreground">UPI ID</label>
+                            <Input value={form.upi_id} onChange={setField('upi_id')} placeholder="yourshop@upi" />
+                        </div>
+                        <Button onClick={handleSave} disabled={saving || !form.shop_name.trim()}>
                             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             Save
                         </Button>

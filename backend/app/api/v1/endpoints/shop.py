@@ -30,7 +30,12 @@ async def update_shop_profile(
     if db_manager.db is None:
         raise HTTPException(status_code=503, detail="Database connection not available")
 
-    profile = ShopProfile(shop_name=profile_input.shop_name)
+    profile = ShopProfile(
+        shop_name=profile_input.shop_name,
+        phone=profile_input.phone,
+        address=profile_input.address,
+        upi_id=profile_input.upi_id,
+    )
     await db_manager.db.shop_profile.update_one(
         {"_id": _SINGLETON_ID},
         {"$set": profile.model_dump()},

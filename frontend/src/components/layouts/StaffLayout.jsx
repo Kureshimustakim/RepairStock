@@ -51,6 +51,14 @@ const FAB_ROUTES = [
     },
 ];
 
+// e.g. "Real Mobile Care" -> "RM", single-word names -> first 2 letters
+function shopInitials(name) {
+    const words = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return 'RS';
+}
+
 /* ── Main component ─────────────────────────────────────────── */
 const StaffLayout = ({ user, children, onLogout }) => {
     const location = useLocation();
@@ -167,14 +175,14 @@ const StaffLayout = ({ user, children, onLogout }) => {
                             onClick={() => setShowProfile(v => !v)}
                             className="w-10 h-10 rounded-full bg-foreground text-background flex items-center justify-center text-sm font-bold hover:ring-2 hover:ring-border transition-all"
                         >
-                            {user?.username?.charAt(0).toUpperCase()}
+                            {shopInitials(shopProfile?.shop_name)}
                         </button>
 
                         {showProfile && (
                             <div className="absolute top-full right-0 mt-2 w-64 bg-card rounded-xl shadow-xl border border-border z-50 overflow-hidden">
                                 <div className="px-4 py-3 border-b border-border">
                                     <p className="font-semibold text-sm text-foreground">{shopProfile?.shop_name || 'RepairStock'}</p>
-                                    <p className="text-xs text-muted-foreground">{user?.full_name || user?.username} · {user?.email}</p>
+                                    <p className="text-xs text-muted-foreground">{user?.email}</p>
                                     <span className="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wide bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
                                         {user?.role}
                                     </span>
