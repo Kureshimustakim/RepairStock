@@ -1,12 +1,13 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
 import { Separator } from '../../../components/ui/separator';
-import { Truck } from 'lucide-react';
+import { Truck, Pencil, Trash2 } from 'lucide-react';
 
 const fmt = (val) =>
     new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
-export default function PurchaseViewDialog({ open, onOpenChange, purchase }) {
+export default function PurchaseViewDialog({ open, onOpenChange, purchase, onEdit, onDeletePurchase }) {
     if (!purchase) return null;
 
     const methodLabel = {
@@ -15,9 +16,23 @@ export default function PurchaseViewDialog({ open, onOpenChange, purchase }) {
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Purchase Details</DialogTitle>
+                    <div className="flex items-center justify-between pr-8">
+                        <DialogTitle>Purchase Details</DialogTitle>
+                        <div className="flex items-center gap-1">
+                            {onEdit && (
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit} aria-label="Edit purchase">
+                                    <Pencil className="w-4 h-4" />
+                                </Button>
+                            )}
+                            {onDeletePurchase && (
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={onDeletePurchase} aria-label="Delete purchase">
+                                    <Trash2 className="w-4 h-4" />
+                                </Button>
+                            )}
+                        </div>
+                    </div>
                 </DialogHeader>
 
                 {/* Header */}

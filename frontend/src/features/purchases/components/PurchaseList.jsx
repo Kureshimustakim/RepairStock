@@ -1,33 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { getErrorMessage } from '../../../utils/errors';
 import { Card, CardContent } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
-import { Button } from '../../../components/ui/button';
-import { ShoppingBag, Eye, Truck, Pencil, Trash2 } from 'lucide-react';
-import { axiosInstance } from '../../../App';
-import { toast } from 'sonner';
+import { ShoppingBag, Truck } from 'lucide-react';
 
 const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
-export default function PurchaseList({ purchases, loading, onViewPurchase, onEditPurchase }) {
-    const queryClient = useQueryClient();
-
-    const deleteMutation = useMutation({
-        mutationFn: async (purchaseId) => await axiosInstance.delete(`/purchases/${purchaseId}`),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['purchases'] });
-            queryClient.invalidateQueries({ queryKey: ['products'] });
-            queryClient.invalidateQueries({ queryKey: ['suppliers'] });
-            toast.success('Purchase deleted — stock and balance reversed');
-        },
-        onError: (err) => toast.error(getErrorMessage(err, 'Failed to delete purchase')),
-    });
-
-    const handleDelete = (purchase) => {
-        if (window.confirm(`Delete purchase from "${purchase.supplier_name}" for ₹${purchase.total}? This will reverse stock and supplier balance.`)) {
-            deleteMutation.mutate(purchase.id);
-        }
-    };
+export default function PurchaseList({ purchases, loading, onViewPurchase }) {
     if (loading) {
         return <div className="text-center py-10">Loading purchase history...</div>;
     }
@@ -47,7 +24,11 @@ export default function PurchaseList({ purchases, loading, onViewPurchase, onEdi
     return (
         <div className="space-y-3">
             {purchases.map((purchase) => (
-                <Card key={purchase.id}>
+                <Card
+                    key={purchase.id}
+                    className="cursor-pointer hover:border-primary transition-colors"
+                    onClick={() => onViewPurchase(purchase)}
+                >
                     <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
@@ -65,17 +46,6 @@ export default function PurchaseList({ purchases, loading, onViewPurchase, onEdi
                                     {purchase.due_amount > 0 ? `Due: ₹${purchase.due_amount.toLocaleString('en-IN')}` : 'Paid'}
                                 </Badge>
                             </div>
-                        </div>
-                        <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t">
-                            <Button variant="outline" size="sm" onClick={() => onViewPurchase(purchase)}>
-                                <Eye className="w-4 h-4 mr-1" /> View
-                            </Button>
-                            <Button variant="outline" size="sm" onClick={() => onEditPurchase(purchase)}>
-                                <Pencil className="w-4 h-4 mr-1" /> Edit
-                            </Button>
-                            <Button variant="outline" size="sm" className="text-red-500 hover:text-red-700" onClick={() => handleDelete(purchase)}>
-                                <Trash2 className="w-4 h-4 mr-1" /> Delete
-                            </Button>
                         </div>
                     </CardContent>
                 </Card>

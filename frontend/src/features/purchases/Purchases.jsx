@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../App';
+import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
 import { Plus, Search, ShoppingBag, Truck } from 'lucide-react';
 import { Input } from '../../components/ui/input';
+import { toast } from 'sonner';
 import StatTile from '../../components/StatTile';
 import PurchaseList from './components/PurchaseList';
 import PurchaseDialog from './components/PurchaseDialog';
@@ -14,11 +16,30 @@ export default function Purchases() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingPurchase, setEditingPurchase] = useState(null);
     const [selectedPurchase, setSelectedPurchase] = useState(null);
+    const queryClient = useQueryClient();
 
     const { data: purchases = [], isLoading } = useQuery({
         queryKey: ['purchases'],
         queryFn: async () => (await axiosInstance.get('/purchases')).data
     });
+
+    const deleteMutation = useMutation({
+        mutationFn: async (purchaseId) => await axiosInstance.delete(`/purchases/${purchaseId}`),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['purchases'] });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
+            queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+            toast.success('Purchase deleted — stock and balance reversed');
+            setSelectedPurchase(null);
+        },
+        onError: (err) => toast.error(getErrorMessage(err, 'Failed to delete purchase')),
+    });
+
+    const handleDeletePurchase = (purchase) => {
+        if (window.confirm(`Delete purchase from "${purchase.supplier_name}" for ₹${purchase.total}? This will reverse stock and supplier balance.`)) {
+            deleteMutation.mutate(purchase.id);
+        }
+    };
 
     const filteredPurchases = purchases.filter(p =>
         (p.supplier_name || '').toLowerCase().includes(searchQuery.toLowerCase())
@@ -63,7 +84,6 @@ export default function Purchases() {
                 purchases={filteredPurchases}
                 loading={isLoading}
                 onViewPurchase={(p) => setSelectedPurchase(p)}
-                onEditPurchase={(p) => { setEditingPurchase(p); setDialogOpen(true); }}
             />
 
             <PurchaseDialog
@@ -76,6 +96,8 @@ export default function Purchases() {
                 open={!!selectedPurchase}
                 onOpenChange={(open) => { if (!open) setSelectedPurchase(null); }}
                 purchase={selectedPurchase}
+                onEdit={() => { setEditingPurchase(selectedPurchase); setDialogOpen(true); setSelectedPurchase(null); }}
+                onDeletePurchase={() => handleDeletePurchase(selectedPurchase)}
             />
         </div>
     );

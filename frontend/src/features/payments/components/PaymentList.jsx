@@ -70,26 +70,27 @@ export default function PaymentList({ payments, loading }) {
                                         {payment.notes ? ` · ${payment.notes}` : ''}
                                     </p>
                                 </div>
-                                <div className="text-right shrink-0">
-                                    <p className="font-bold">{formatCurrency(payment.amount)}</p>
-                                    <Badge variant="outline" className={`mt-1 ${payment.entity_type === 'customer' ? 'text-green-600 border-green-200 bg-green-50' : 'text-red-600 border-red-200 bg-red-50'}`}>
-                                        {payment.entity_type === 'customer' ? (
-                                            <><TrendingUp className="w-3 h-3 mr-1" /> Received</>
-                                        ) : (
-                                            <><TrendingDown className="w-3 h-3 mr-1" /> Paid</>
-                                        )}
-                                    </Badge>
+                                <div className="flex items-start gap-1 shrink-0">
+                                    <div className="text-right">
+                                        <p className="font-bold">{formatCurrency(payment.amount)}</p>
+                                        <Badge variant="outline" className={`mt-1 ${payment.entity_type === 'customer' ? 'text-green-600 border-green-200 bg-green-50' : 'text-red-600 border-red-200 bg-red-50'}`}>
+                                            {payment.entity_type === 'customer' ? (
+                                                <><TrendingUp className="w-3 h-3 mr-1" /> Received</>
+                                            ) : (
+                                                <><TrendingDown className="w-3 h-3 mr-1" /> Paid</>
+                                            )}
+                                        </Badge>
+                                    </div>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 -mt-1 -mr-1 text-red-500 hover:text-red-600 hover:bg-red-50"
+                                        onClick={() => setDeleteTarget(payment)}
+                                        aria-label="Delete payment"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </Button>
                                 </div>
-                            </div>
-                            <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="text-red-500 hover:text-red-600 hover:bg-red-50"
-                                    onClick={() => setDeleteTarget(payment)}
-                                >
-                                    <Trash2 className="w-4 h-4 mr-1" /> Delete
-                                </Button>
                             </div>
                         </CardContent>
                     </Card>
