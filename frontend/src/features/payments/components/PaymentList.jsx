@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '../../../components/ui/table';
-import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card';
+import { Card, CardContent } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import {
@@ -25,6 +17,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { toast } from 'sonner';
 import { getErrorMessage } from '../../../utils/errors';
+
+const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
 export default function PaymentList({ payments, loading }) {
     const [deleteTarget, setDeleteTarget] = useState(null);
@@ -64,58 +58,43 @@ export default function PaymentList({ payments, loading }) {
 
     return (
         <>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Transaction History</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Type</TableHead>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Amount</TableHead>
-                                <TableHead>Method</TableHead>
-                                <TableHead>Notes</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {payments.map((payment) => (
-                                <TableRow key={payment.id}>
-                                    <TableCell>{new Date(payment.created_at).toLocaleDateString()}</TableCell>
-                                    <TableCell>
-                                        <Badge variant="outline" className={payment.entity_type === 'customer' ? 'text-green-600 border-green-200 bg-green-50' : 'text-red-600 border-red-200 bg-red-50'}>
-                                            {payment.entity_type === 'customer' ? (
-                                                <><TrendingUp className="w-3 h-3 mr-1" /> Received</>
-                                            ) : (
-                                                <><TrendingDown className="w-3 h-3 mr-1" /> Paid</>
-                                            )}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell className="font-medium">{payment.entity_name}</TableCell>
-                                    <TableCell className="font-bold">
-                                        {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(payment.amount)}
-                                    </TableCell>
-                                    <TableCell className="capitalize">{payment.payment_method}</TableCell>
-                                    <TableCell className="text-muted-foreground text-sm">{payment.notes || '-'}</TableCell>
-                                    <TableCell className="text-right">
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="text-red-500 hover:text-red-600 hover:bg-red-50"
-                                            onClick={() => setDeleteTarget(payment)}
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+            <div className="space-y-3">
+                {payments.map((payment) => (
+                    <Card key={payment.id}>
+                        <CardContent className="p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h3 className="font-semibold truncate">{payment.entity_name}</h3>
+                                    <p className="text-xs text-muted-foreground truncate">
+                                        {new Date(payment.created_at).toLocaleDateString()} · <span className="capitalize">{payment.payment_method}</span>
+                                        {payment.notes ? ` · ${payment.notes}` : ''}
+                                    </p>
+                                </div>
+                                <div className="text-right shrink-0">
+                                    <p className="font-bold">{formatCurrency(payment.amount)}</p>
+                                    <Badge variant="outline" className={`mt-1 ${payment.entity_type === 'customer' ? 'text-green-600 border-green-200 bg-green-50' : 'text-red-600 border-red-200 bg-red-50'}`}>
+                                        {payment.entity_type === 'customer' ? (
+                                            <><TrendingUp className="w-3 h-3 mr-1" /> Received</>
+                                        ) : (
+                                            <><TrendingDown className="w-3 h-3 mr-1" /> Paid</>
+                                        )}
+                                    </Badge>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                                    onClick={() => setDeleteTarget(payment)}
+                                >
+                                    <Trash2 className="w-4 h-4 mr-1" /> Delete
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
 
             <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
                 <AlertDialogContent>
@@ -124,7 +103,7 @@ export default function PaymentList({ payments, loading }) {
                         <AlertDialogDescription>
                             This will delete the payment of{' '}
                             <strong>
-                                {deleteTarget && new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(deleteTarget.amount)}
+                                {deleteTarget && formatCurrency(deleteTarget.amount)}
                             </strong>{' '}
                             from <strong>{deleteTarget?.entity_name}</strong> and reverse the balance adjustment. This cannot be undone.
                         </AlertDialogDescription>

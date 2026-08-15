@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Card, CardContent } from '../../components/ui/card';
+import StatTile from '../../components/StatTile';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import {
@@ -103,43 +104,9 @@ export default function Customers({ typeFilter = 'all' }) {
     return (
         <div className="space-y-6 animate-in fade-in-50">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card>
-                    <CardContent className="p-6 flex items-center justify-between">
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">{isRetailerView ? 'Total Retailer' : 'Total Customers'}</p>
-                            <h3 className="text-2xl font-bold">{stats.total}</h3>
-                        </div>
-                        <div className="p-3 bg-primary/10 rounded-full text-primary">
-                            <Users className="w-6 h-6" />
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="p-6 flex items-center justify-between">
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">Total Purchases</p>
-                            <h3 className="text-2xl font-bold text-green-600">
-                                ₹{stats.purchases.toLocaleString('en-IN')}
-                            </h3>
-                        </div>
-                        <div className="p-3 bg-green-100 rounded-full text-green-600">
-                            <TrendingUp className="w-6 h-6" />
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="p-6 flex items-center justify-between">
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">Outstanding</p>
-                            <h3 className="text-2xl font-bold text-red-600">
-                                ₹{stats.outstanding.toLocaleString('en-IN')}
-                            </h3>
-                        </div>
-                        <div className="p-3 bg-red-100 rounded-full text-red-600">
-                            <IndianRupee className="w-6 h-6" />
-                        </div>
-                    </CardContent>
-                </Card>
+                <StatTile label={isRetailerView ? 'Total Retailer' : 'Total Customers'} value={stats.total} icon={Users} color="primary" />
+                <StatTile label="Total Purchases" value={`₹${stats.purchases.toLocaleString('en-IN')}`} icon={TrendingUp} color="green" />
+                <StatTile label="Outstanding" value={`₹${stats.outstanding.toLocaleString('en-IN')}`} icon={IndianRupee} color="red" />
             </div>
 
             <div className="relative bg-card p-4 rounded-lg border">

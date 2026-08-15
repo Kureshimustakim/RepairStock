@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Switch } from '../components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -217,7 +218,7 @@ export default function Users() {
           <h1 className="text-3xl font-bold tracking-tight text-foreground">
             User Management
           </h1>
-          <p className="text-gray-600 text-base font-medium">Manage system users and permissions</p>
+          <p className="text-muted-foreground text-base font-medium">Manage system users and permissions</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
@@ -235,11 +236,11 @@ export default function Users() {
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-bold text-gray-900">Add New User</DialogTitle>
+              <DialogTitle className="text-2xl font-bold text-foreground">Add New User</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="username" className="text-gray-700 font-bold">Username *</Label>
+                <Label htmlFor="username" className="text-foreground font-bold">Username *</Label>
                 <Input
                   id="username"
                   data-testid="user-username-input"
@@ -251,7 +252,7 @@ export default function Users() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-gray-700 font-bold">Email *</Label>
+                <Label htmlFor="email" className="text-foreground font-bold">Email *</Label>
                 <Input
                   id="email"
                   data-testid="user-email-input"
@@ -264,7 +265,7 @@ export default function Users() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="full_name" className="text-gray-700 font-bold">Full Name *</Label>
+                <Label htmlFor="full_name" className="text-foreground font-bold">Full Name *</Label>
                 <Input
                   id="full_name"
                   data-testid="user-fullname-input"
@@ -276,7 +277,7 @@ export default function Users() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phone" className="text-gray-700 font-bold">Phone</Label>
+                <Label htmlFor="phone" className="text-foreground font-bold">Phone</Label>
                 <Input
                   id="phone"
                   data-testid="user-phone-input"
@@ -288,7 +289,7 @@ export default function Users() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-gray-700 font-bold">Password *</Label>
+                <Label htmlFor="password" className="text-foreground font-bold">Password *</Label>
                 <Input
                   id="password"
                   data-testid="user-password-input"
@@ -302,18 +303,20 @@ export default function Users() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="role" className="text-gray-700 font-bold">Role *</Label>
-                <select
-                  id="role"
-                  data-testid="user-role-select"
+                <Label htmlFor="role" className="text-foreground font-bold">Role *</Label>
+                <Select
                   value={formData.role}
-                  onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                  className="input-premium w-full h-11"
+                  onValueChange={(value) => setFormData({ ...formData, role: value })}
                 >
-                  <option value="staff">Staff</option>
-                  <option value="admin">Admin</option>
-                  <option value="retailer">Retailer</option>
-                </select>
+                  <SelectTrigger id="role" data-testid="user-role-select">
+                    <SelectValue placeholder="Select role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="staff">Staff</SelectItem>
+                    <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="retailer">Retailer</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="flex space-x-3 pt-4">
@@ -343,7 +346,7 @@ export default function Users() {
         <Card className="card-premium p-6 premium-surface hover-lift">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Total Users</p>
+              <p className="text-sm font-bold text-muted-foreground uppercase tracking-wide mb-2">Total Users</p>
               <p className="text-3xl font-bold text-gradient-primary truncate">{totalUsers}</p>
             </div>
             <div className="w-16 h-16 rounded-2xl gradient-primary shadow-glow flex items-center justify-center shrink-0">
@@ -355,7 +358,7 @@ export default function Users() {
         <Card className="card-premium p-6 premium-surface hover-lift">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Admins</p>
+              <p className="text-sm font-bold text-muted-foreground uppercase tracking-wide mb-2">Admins</p>
               <p className="text-3xl font-bold text-gradient-danger truncate">{adminCount}</p>
             </div>
             <div className="w-16 h-16 rounded-2xl gradient-danger shadow-glow flex items-center justify-center shrink-0">
@@ -367,7 +370,7 @@ export default function Users() {
         <Card className="card-premium p-6 premium-surface hover-lift">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Staff</p>
+              <p className="text-sm font-bold text-muted-foreground uppercase tracking-wide mb-2">Staff</p>
               <p className="text-3xl font-bold text-gradient-success truncate">{staffCount}</p>
             </div>
             <div className="w-16 h-16 rounded-2xl gradient-success shadow-glow flex items-center justify-center shrink-0">
@@ -379,7 +382,7 @@ export default function Users() {
         <Card className="card-premium p-6 premium-surface hover-lift">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Retailers</p>
+              <p className="text-sm font-bold text-muted-foreground uppercase tracking-wide mb-2">Retailers</p>
               <p className="text-3xl font-bold truncate" style={{ color: '#7c3aed' }}>{retailerCount}</p>
             </div>
             <div className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg, #7c3aed, #a855f7)' }}>
@@ -407,10 +410,10 @@ export default function Users() {
                   <UserCog className="w-7 h-7 text-white" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-bold text-gray-900 text-lg truncate">{user.full_name}</h3>
-                  <p className="text-sm text-gray-600 font-medium truncate">@{user.username}</p>
+                  <h3 className="font-bold text-foreground text-lg truncate">{user.full_name}</h3>
+                  <p className="text-sm text-muted-foreground font-medium truncate">@{user.username}</p>
                   {user.phone && (
-                    <p className="text-sm text-gray-500 font-medium flex items-center gap-1">
+                    <p className="text-sm text-muted-foreground font-medium flex items-center gap-1">
                       <Phone className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{user.phone}</span>
                     </p>
@@ -430,12 +433,12 @@ export default function Users() {
 
             <div className="space-y-2 mb-5">
               <div className="flex justify-between gap-2 text-sm">
-                <span className="text-gray-600 font-medium shrink-0">Email:</span>
-                <span className="font-semibold truncate min-w-0 ml-2 text-gray-900">{user.email}</span>
+                <span className="text-muted-foreground font-medium shrink-0">Email:</span>
+                <span className="font-semibold truncate min-w-0 ml-2 text-foreground">{user.email}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600 font-medium">Created:</span>
-                <span className="font-semibold text-gray-900">
+                <span className="text-muted-foreground font-medium">Created:</span>
+                <span className="font-semibold text-foreground">
                   {new Date(user.created_at).toLocaleDateString()}
                 </span>
               </div>
@@ -453,7 +456,7 @@ export default function Users() {
                   size="sm"
                   onClick={() => openPermissionsDialog(user)}
                   disabled={user.role === 'admin'}
-                  className="flex-1 text-xs h-9 border-gray-200 hover:bg-gradient-to-r hover:from-indigo-50 hover:to-purple-50 hover:border-indigo-300 font-semibold"
+                  className="flex-1 text-xs h-9 border-border hover:bg-gradient-to-r hover:from-indigo-50 hover:to-purple-50 hover:border-indigo-300 font-semibold"
                   data-testid={`permissions-button-${user.id}`}
                 >
                   <Settings className="w-3.5 h-3.5 mr-1" />
@@ -481,8 +484,8 @@ export default function Users() {
             <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 mx-auto mb-4 flex items-center justify-center">
               <UserCog className="w-10 h-10 text-indigo-600" />
             </div>
-            <p className="text-gray-600 font-semibold text-lg">No users found</p>
-            <p className="text-gray-500 text-sm mt-1">Start by adding your first user</p>
+            <p className="text-muted-foreground font-semibold text-lg">No users found</p>
+            <p className="text-muted-foreground text-sm mt-1">Start by adding your first user</p>
           </div>
         </Card>
       )}
@@ -527,8 +530,8 @@ export default function Users() {
                     { key: 'payments', label: 'Payments' },
                     { key: 'reports', label: 'Reports' },
                   ].map((perm) => (
-                    <div key={perm.key} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
-                      <Label htmlFor={perm.key} className="text-sm font-semibold text-gray-700">
+                    <div key={perm.key} className="flex items-center justify-between p-3 bg-muted rounded-xl">
+                      <Label htmlFor={perm.key} className="text-sm font-semibold text-foreground">
                         {perm.label}
                       </Label>
                       <Switch
@@ -541,7 +544,7 @@ export default function Users() {
                     </div>
                   ))}
                 </div>
-                <div className="pt-4 border-t border-gray-200">
+                <div className="pt-4 border-t border-border">
                   <div className="flex gap-3">
                     <Button
                       onClick={handleUpdatePermissions}

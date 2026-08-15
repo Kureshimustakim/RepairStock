@@ -10,6 +10,7 @@ import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Textarea } from '../../../components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../../../components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
 import { toast } from 'sonner';
 import { Loader2, Plus, Trash2, Package } from 'lucide-react';
 
@@ -285,16 +286,16 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                             {parts.map((part, idx) => (
                                 <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
                                     <div className="col-span-2 sm:col-span-5">
-                                        <select
-                                            value={part.product_id}
-                                            onChange={(e) => updatePart(idx, 'product_id', e.target.value)}
-                                            className="w-full h-9 px-2 rounded-md border border-input bg-background text-sm"
-                                        >
-                                            <option value="">Select part…</option>
-                                            {products.map(p => (
-                                                <option key={p.id} value={p.id}>{p.name}</option>
-                                            ))}
-                                        </select>
+                                        <Select value={part.product_id} onValueChange={(value) => updatePart(idx, 'product_id', value)}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select part…" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {products.map(p => (
+                                                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                     <div className="col-span-1 sm:col-span-2">
                                         <Input
@@ -331,23 +332,33 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                             <FormField control={form.control} name="status" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Status</FormLabel>
-                                    <FormControl>
-                                        <select {...field} className="w-full h-9 px-2 rounded-md border border-input bg-background text-sm">
-                                            {statusOptions.map(s => <option key={s} value={s}>{s}</option>)}
-                                        </select>
-                                    </FormControl>
+                                    <Select onValueChange={field.onChange} value={field.value}>
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select status" />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            {statusOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
                                     <FormMessage />
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="payment_status" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Payment</FormLabel>
-                                    <FormControl>
-                                        <select {...field} className="w-full h-9 px-2 rounded-md border border-input bg-background text-sm">
-                                            <option value="Unpaid">Unpaid</option>
-                                            <option value="Paid">Paid</option>
-                                        </select>
-                                    </FormControl>
+                                    <Select onValueChange={field.onChange} value={field.value}>
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select payment status" />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="Unpaid">Unpaid</SelectItem>
+                                            <SelectItem value="Paid">Paid</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                     <FormMessage />
                                 </FormItem>
                             )} />

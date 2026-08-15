@@ -1,21 +1,15 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '../../../utils/errors';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '../../../components/ui/table';
-import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card';
+import { Card, CardContent } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { ShoppingCart, Eye, Pencil, Trash2 } from 'lucide-react';
 import { axiosInstance } from '../../../App';
 import { toast } from 'sonner';
 import SaleEditDialog from './SaleEditDialog';
+
+const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
 export default function SalesList({ sales, loading, onViewSale }) {
     const [editSale, setEditSale] = useState(null);
@@ -56,53 +50,39 @@ export default function SalesList({ sales, loading, onViewSale }) {
 
     return (
         <>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Sales History</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Customer</TableHead>
-                                <TableHead>Items</TableHead>
-                                <TableHead>Total</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {sales.map((sale) => (
-                                <TableRow key={sale.id}>
-                                    <TableCell>{new Date(sale.created_at).toLocaleDateString()}</TableCell>
-                                    <TableCell className="font-medium">{sale.customer_name}</TableCell>
-                                    <TableCell>{sale.items?.length || 0} items</TableCell>
-                                    <TableCell className="font-bold">
-                                        {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(sale.total)}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Badge variant={sale.due_amount > 0 ? "destructive" : "success"} className={sale.due_amount > 0 ? "bg-red-500" : "bg-green-500"}>
-                                            {sale.due_amount > 0 ? `Due: ₹${sale.due_amount.toFixed(2)}` : 'Paid'}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell className="text-right space-x-1">
-                                        <Button variant="ghost" size="sm" onClick={() => onViewSale(sale)}>
-                                            <Eye className="w-4 h-4 mr-1" /> View
-                                        </Button>
-                                        <Button variant="ghost" size="sm" onClick={() => setEditSale(sale)}>
-                                            <Pencil className="w-4 h-4 mr-1" /> Edit
-                                        </Button>
-                                        <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-700" onClick={() => handleCancel(sale)}>
-                                            <Trash2 className="w-4 h-4 mr-1" /> Cancel
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+            <div className="space-y-3">
+                {sales.map((sale) => (
+                    <Card key={sale.id}>
+                        <CardContent className="p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h3 className="font-semibold truncate">{sale.customer_name}</h3>
+                                    <p className="text-xs text-muted-foreground">
+                                        {new Date(sale.created_at).toLocaleDateString()} · {sale.items?.length || 0} item(s)
+                                    </p>
+                                </div>
+                                <div className="text-right shrink-0">
+                                    <p className="font-bold">{formatCurrency(sale.total)}</p>
+                                    <Badge variant={sale.due_amount > 0 ? "destructive" : "success"} className="mt-1">
+                                        {sale.due_amount > 0 ? `Due: ₹${sale.due_amount.toFixed(2)}` : 'Paid'}
+                                    </Badge>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t">
+                                <Button variant="outline" size="sm" onClick={() => onViewSale(sale)}>
+                                    <Eye className="w-4 h-4 mr-1" /> View
+                                </Button>
+                                <Button variant="outline" size="sm" onClick={() => setEditSale(sale)}>
+                                    <Pencil className="w-4 h-4 mr-1" /> Edit
+                                </Button>
+                                <Button variant="outline" size="sm" className="text-red-500 hover:text-red-700" onClick={() => handleCancel(sale)}>
+                                    <Trash2 className="w-4 h-4 mr-1" /> Cancel
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
 
             <SaleEditDialog
                 open={!!editSale}

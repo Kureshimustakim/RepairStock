@@ -22,7 +22,7 @@ export default function SaleViewDialog({ open, onOpenChange, sale }) {
                 {/* Header info */}
                 <div className="flex justify-between text-sm text-muted-foreground mb-1">
                     <span>{new Date(sale.created_at).toLocaleString()}</span>
-                    <Badge className={sale.due_amount > 0 ? 'bg-red-500' : 'bg-green-500'}>
+                    <Badge variant={sale.due_amount > 0 ? 'destructive' : 'success'}>
                         {sale.due_amount > 0 ? 'Partial / Due' : 'Fully Paid'}
                     </Badge>
                 </div>

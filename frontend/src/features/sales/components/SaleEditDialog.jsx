@@ -107,7 +107,7 @@ export default function SaleEditDialog({ open, onOpenChange, sale }) {
 
                         <div className="flex items-center justify-between text-sm px-1">
                             <span className="text-muted-foreground">Due after update</span>
-                            <Badge className={previewDue > 0 ? 'bg-red-500' : 'bg-green-500'}>
+                            <Badge variant={previewDue > 0 ? 'destructive' : 'success'}>
                                 {previewDue > 0 ? fmt(previewDue) : 'Fully Paid'}
                             </Badge>
                         </div>

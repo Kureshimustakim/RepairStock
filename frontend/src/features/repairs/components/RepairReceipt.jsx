@@ -109,22 +109,22 @@ ${parts.length > 0 ? `
                     <DialogTitle>Repair Receipt</DialogTitle>
                 </DialogHeader>
 
-                {loading && <p className="text-center py-8 text-gray-400">Loading receipt...</p>}
+                {loading && <p className="text-center py-8 text-muted-foreground">Loading receipt...</p>}
 
                 {receipt && (
                     <div className="space-y-4">
                         {/* Preview */}
-                        <div className="border rounded-lg p-5 bg-gray-50 text-sm space-y-3">
+                        <div className="border rounded-lg p-5 bg-muted text-sm space-y-3">
                             <div className="text-center border-b pb-3">
                                 <p className="font-bold text-lg">Real Mobile Care</p>
-                                <p className="text-xs text-gray-500">RepairStock — Your Trusted Repair Partner</p>
-                                <span className="inline-block mt-2 px-3 py-1 bg-gray-200 rounded-md text-xs font-bold">{receipt.job_id}</span>
+                                <p className="text-xs text-muted-foreground">RepairStock — Your Trusted Repair Partner</p>
+                                <span className="inline-block mt-2 px-3 py-1 bg-muted rounded-md text-xs font-bold">{receipt.job_id}</span>
                             </div>
                             <div className="grid grid-cols-2 gap-2 text-xs">
-                                <div><span className="text-gray-500">Customer:</span> <span className="font-medium">{receipt.customer_name}</span></div>
-                                <div><span className="text-gray-500">Phone:</span> <span className="font-medium">{receipt.customer_phone}</span></div>
-                                <div><span className="text-gray-500">Device:</span> <span className="font-medium">{receipt.device_model}</span></div>
-                                <div><span className="text-gray-500">Problem:</span> <span className="font-medium">{receipt.problem}</span></div>
+                                <div><span className="text-muted-foreground">Customer:</span> <span className="font-medium">{receipt.customer_name}</span></div>
+                                <div><span className="text-muted-foreground">Phone:</span> <span className="font-medium">{receipt.customer_phone}</span></div>
+                                <div><span className="text-muted-foreground">Device:</span> <span className="font-medium">{receipt.device_model}</span></div>
+                                <div><span className="text-muted-foreground">Problem:</span> <span className="font-medium">{receipt.problem}</span></div>
                             </div>
                             <div className="flex justify-between items-center pt-3 border-t">
                                 <span className="font-bold text-base">Total: ₹{(receipt.actual_cost || receipt.cost_estimate || 0).toFixed(2)}</span>

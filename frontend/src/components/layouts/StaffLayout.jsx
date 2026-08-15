@@ -231,7 +231,7 @@ const StaffLayout = ({ user, children, onLogout }) => {
 
             {/* ═══ PAGE CONTENT ═══ */}
             <main className="flex-1 overflow-y-auto">
-                <div className="p-4 pb-28 lg:p-8 lg:pb-28 max-w-7xl mx-auto">
+                <div className="p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-[calc(7rem+env(safe-area-inset-bottom))] max-w-7xl mx-auto">
                     {children}
                 </div>
             </main>
@@ -242,7 +242,7 @@ const StaffLayout = ({ user, children, onLogout }) => {
             )}
 
             {/* ═══ FLOATING BOTTOM BAR + CENTER FAB ═══ */}
-            <div className="fixed bottom-4 inset-x-4 z-50 max-w-md mx-auto" data-fab>
+            <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 z-50 max-w-md mx-auto" data-fab>
                 {/* Pop-out actions */}
                 {fabOpen && (
                     <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-10 flex flex-col-reverse items-center gap-3">
@@ -265,7 +265,7 @@ const StaffLayout = ({ user, children, onLogout }) => {
                         <Link
                             key={item.href}
                             to={item.href}
-                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-blue-600' : 'text-muted-foreground'}`}
+                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-[#7c3aed]' : 'text-muted-foreground'}`}
                         >
                             <item.Icon size={20} />
                             <span className="text-[10px] font-medium">{item.name}</span>
@@ -279,7 +279,7 @@ const StaffLayout = ({ user, children, onLogout }) => {
                         <Link
                             key={item.href}
                             to={item.href}
-                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-blue-600' : 'text-muted-foreground'}`}
+                            className={`flex flex-col items-center gap-0.5 px-2 ${isActive(item.href) ? 'text-[#7c3aed]' : 'text-muted-foreground'}`}
                         >
                             <item.Icon size={20} />
                             <span className="text-[10px] font-medium">{item.name}</span>

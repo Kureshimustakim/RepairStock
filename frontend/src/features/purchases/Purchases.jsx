@@ -4,7 +4,7 @@ import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Plus, Search, ShoppingBag, Truck } from 'lucide-react';
 import { Input } from '../../components/ui/input';
-import { Card, CardContent } from '../../components/ui/card';
+import StatTile from '../../components/StatTile';
 import PurchaseList from './components/PurchaseList';
 import PurchaseDialog from './components/PurchaseDialog';
 import PurchaseViewDialog from './components/PurchaseViewDialog';
@@ -44,50 +44,16 @@ export default function Purchases() {
 
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card>
-                    <CardContent className="p-6 flex items-center justify-between">
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">Total Orders</p>
-                            <h3 className="text-2xl font-bold">{stats.total}</h3>
-                        </div>
-                        <div className="p-3 bg-primary/10 rounded-full text-primary">
-                            <ShoppingBag className="w-6 h-6" />
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="p-6 flex items-center justify-between">
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">Total Value</p>
-                            <h3 className="text-2xl font-bold text-primary">
-                                ₹{stats.amount.toLocaleString('en-IN')}
-                            </h3>
-                        </div>
-                        <div className="p-3 bg-indigo-100 rounded-full text-indigo-600">
-                            <Truck className="w-6 h-6" />
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="p-6 flex items-center justify-between">
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">Outstanding Dues</p>
-                            <h3 className="text-2xl font-bold text-red-500">
-                                ₹{stats.due.toLocaleString('en-IN')}
-                            </h3>
-                        </div>
-                        <div className="p-3 bg-red-100 rounded-full text-red-600">
-                            <ShoppingBag className="w-6 h-6" />
-                        </div>
-                    </CardContent>
-                </Card>
+                <StatTile label="Total Orders" value={stats.total} icon={ShoppingBag} color="primary" />
+                <StatTile label="Total Value" value={`₹${stats.amount.toLocaleString('en-IN')}`} icon={Truck} color="indigo" />
+                <StatTile label="Outstanding Dues" value={`₹${stats.due.toLocaleString('en-IN')}`} icon={ShoppingBag} color="red" />
             </div>
 
-            <div className="flex items-center bg-card p-4 rounded-lg border gap-4">
-                <Search className="w-5 h-5 text-muted-foreground" />
+            <div className="relative bg-card p-4 rounded-lg border">
+                <Search className="absolute left-7 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                     placeholder="Search purchases by supplier..."
-                    className="border-0 focus-visible:ring-0 px-0 h-auto text-base"
+                    className="pl-9"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />

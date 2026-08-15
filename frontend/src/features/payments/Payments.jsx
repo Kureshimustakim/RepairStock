@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button';
 import { Plus, Search, TrendingUp, TrendingDown } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { Card, CardContent } from '../../components/ui/card';
+import StatTile from '../../components/StatTile';
 import PaymentList from './components/PaymentList';
 import PaymentDialog from './components/PaymentDialog';
 
@@ -61,32 +62,8 @@ export default function Payments() {
 
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Card>
-                    <CardContent className="p-6 flex items-center justify-between">
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">Total Received</p>
-                            <h3 className="text-2xl font-bold text-green-600">
-                                ₹{stats.received.toLocaleString('en-IN')}
-                            </h3>
-                        </div>
-                        <div className="p-3 bg-green-100 rounded-full text-green-600">
-                            <TrendingUp className="w-6 h-6" />
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="p-6 flex items-center justify-between">
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">Total Paid</p>
-                            <h3 className="text-2xl font-bold text-red-500">
-                                ₹{stats.paid.toLocaleString('en-IN')}
-                            </h3>
-                        </div>
-                        <div className="p-3 bg-red-100 rounded-full text-red-600">
-                            <TrendingDown className="w-6 h-6" />
-                        </div>
-                    </CardContent>
-                </Card>
+                <StatTile label="Total Received" value={`₹${stats.received.toLocaleString('en-IN')}`} icon={TrendingUp} color="green" />
+                <StatTile label="Total Paid" value={`₹${stats.paid.toLocaleString('en-IN')}`} icon={TrendingDown} color="red" />
             </div>
 
             {/* Per-entity breakdown */}
@@ -129,11 +106,11 @@ export default function Payments() {
                 </div>
             )}
 
-            <div className="flex items-center bg-card p-4 rounded-lg border gap-4">
-                <Search className="w-5 h-5 text-muted-foreground" />
+            <div className="relative bg-card p-4 rounded-lg border">
+                <Search className="absolute left-7 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                     placeholder="Search transactions..."
-                    className="border-0 focus-visible:ring-0 px-0 h-auto text-base"
+                    className="pl-9"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />

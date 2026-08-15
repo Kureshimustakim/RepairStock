@@ -39,10 +39,10 @@ export default function StatCard({ title, value, change, icon: Icon, type, color
 
     return (
         <Card className="card-premium p-6 premium-surface hover-lift">
-            <div className="flex items-center justify-between">
-                <div>
+            <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
                     <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">{title}</p>
-                    <p className={`text-3xl font-bold ${gradient.text}`}>{formatValue(value)}</p>
+                    <p className={`text-3xl font-bold truncate ${gradient.text}`}>{formatValue(value)}</p>
                     {change !== undefined && change !== 0 && (
                         <p className="text-xs text-gray-400 mt-1">
                             <span className={change > 0 ? 'text-green-500' : 'text-red-500'}>
@@ -52,7 +52,7 @@ export default function StatCard({ title, value, change, icon: Icon, type, color
                         </p>
                     )}
                 </div>
-                <div className={`w-14 h-14 rounded-2xl ${gradient.bg} shadow-glow flex items-center justify-center`}>
+                <div className={`w-14 h-14 rounded-2xl ${gradient.bg} shadow-glow flex items-center justify-center shrink-0`}>
                     <Icon className="w-7 h-7 text-white" />
                 </div>
             </div>
