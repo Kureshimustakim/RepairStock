@@ -26,8 +26,14 @@ module.exports = {
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
 
-				// Primary Colors - Tech Blue
+				// Primary Colors - Tech Blue (explicit shades, e.g. bg-primary-500)
+				// plus DEFAULT/foreground wired to the CSS variables so bare
+				// bg-primary/text-primary (used throughout the shared ui/
+				// components) resolve to the app's actual purple brand color
+				// instead of compiling to nothing.
 				primary: {
+					DEFAULT: 'hsl(var(--primary))',
+					foreground: 'hsl(var(--primary-foreground))',
 					50: '#f0f6ff',
 					100: '#e0ecff',
 					200: '#c7dcff',
@@ -40,8 +46,11 @@ module.exports = {
 					900: '#001829',
 				},
 
-				// Secondary Colors - Orange
+				// Secondary Colors - Orange (explicit shades) plus DEFAULT/
+				// foreground wired to the CSS variables, same reasoning as primary.
 				secondary: {
+					DEFAULT: 'hsl(var(--secondary))',
+					foreground: 'hsl(var(--secondary-foreground))',
 					50: '#fef5f0',
 					100: '#fde5d9',
 					200: '#fcc9ae',

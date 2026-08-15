@@ -94,7 +94,7 @@ export default function Reports() {
     <div className="space-y-8 animate-fadeIn" data-testid="reports-page">
       {/* Premium Header */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">
           Reports
         </h1>
         <p className="text-gray-600 text-base font-medium">Generate detailed business reports</p>

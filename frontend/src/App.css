@@ -694,6 +694,21 @@ body {
     0 0 0 1px rgba(99, 102, 241, 0.08);
 }
 
+/* Premium Badges — declared before the gradient-* rules below so that
+   combining badge-premium with a gradient-* class (e.g. gradient-danger)
+   lets the gradient win instead of badge-premium's own default background. */
+.badge-premium {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.375rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: white;
+  box-shadow: 0 2px 4px rgba(99, 102, 241, 0.2);
+}
+
 /* Premium Gradients */
 .gradient-primary {
   background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
@@ -921,19 +936,6 @@ body {
   box-shadow:
     0 0 0 3px rgba(99, 102, 241, 0.1),
     0 4px 12px rgba(99, 102, 241, 0.1);
-}
-
-/* Premium Badges */
-.badge-premium {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.375rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: white;
-  box-shadow: 0 2px 4px rgba(99, 102, 241, 0.2);
 }
 
 /* Loading States */

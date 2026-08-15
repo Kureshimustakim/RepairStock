@@ -25,7 +25,7 @@ export default function Sales() {
         <div className="space-y-6 h-full flex flex-col">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shrink-0">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-gray-900">Sales & POS</h1>
+                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Sales & POS</h1>
                     <p className="text-muted-foreground">Manage transactions and point of sale</p>
                 </div>
 
