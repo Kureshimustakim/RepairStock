@@ -142,11 +142,11 @@ export default function Customers({ typeFilter = 'all' }) {
                 </Card>
             </div>
 
-            <div className="flex items-center bg-card p-4 rounded-lg border gap-4">
-                <Search className="w-5 h-5 text-muted-foreground" />
+            <div className="relative bg-card p-4 rounded-lg border">
+                <Search className="absolute left-7 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                     placeholder="Search by name or phone..."
-                    className="border-0 focus-visible:ring-0 px-0 h-auto text-base"
+                    className="pl-9"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />

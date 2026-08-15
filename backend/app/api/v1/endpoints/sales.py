@@ -12,6 +12,7 @@ from app.services.sms import send_sale_thank_you_message
 router = APIRouter()
 
 
+@router.post("", response_model=Sale)
 @router.post("/", response_model=Sale)
 async def create_sale(
     sale_input: SaleCreate, current_user: User = Depends(deps.get_staff_or_admin_user)

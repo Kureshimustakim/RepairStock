@@ -154,7 +154,7 @@ export default function NewSale({ onComplete, onCancel }) {
     };
 
     return (
-        <div className="flex flex-col lg:flex-row gap-6 h-[calc(100vh-140px)]">
+        <div className="flex flex-col lg:flex-row gap-6 lg:h-[calc(100vh-140px)]">
             {/* Product Grid Area */}
             <div className="flex-1 flex flex-col gap-4">
                 <div className="relative">
