@@ -6,6 +6,7 @@ const GRADIENTS = {
     blue: { bg: 'gradient-secondary', text: 'text-blue-600' },
     purple: { bg: 'gradient-primary', text: 'text-indigo-600' },
     amber: { bg: 'gradient-warning', text: 'text-amber-600' },
+    cyan: { bg: 'gradient-cool', text: 'text-cyan-600' },
 };
 
 export default function StatCard({ title, value, change, icon: Icon, type, color = 'blue', loading }) {

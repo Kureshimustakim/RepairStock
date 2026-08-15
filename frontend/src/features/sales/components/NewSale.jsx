@@ -181,6 +181,9 @@ export default function NewSale({ onComplete, onCancel }) {
                             >
                                 <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                                 <h3 className="font-semibold line-clamp-2 leading-tight">{product.name}</h3>
+                                {product.quality && (
+                                    <p className="text-xs text-muted-foreground -mt-1">{product.quality}</p>
+                                )}
                                 <div className="mt-auto flex items-center justify-between">
                                     <p className="font-bold text-lg">₹{product.retail_price}</p>
                                     <Badge variant={product.current_stock > 5 ? "secondary" : "destructive"}>

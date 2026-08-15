@@ -45,6 +45,30 @@ async def get_dashboard_stats(
             if o.get("created_at") and datetime.fromisoformat(o["created_at"]) >= month_start
         )
 
+        # Repair revenue is tracked separately from product Sales, so it
+        # doesn't get silently merged into (or double-count against) the
+        # sales figures above -- counted at completion, since that's when
+        # a repair's payment_status="Paid" actually means money was received.
+        paid_repairs = await db_manager.db.repair_jobs.find(
+            {"status": "Completed", "payment_status": "Paid"},
+            {"_id": 0, "actual_cost": 1, "cost_estimate": 1, "completed_at": 1, "created_at": 1}
+        ).to_list(10000)
+
+        def _repair_amount(r):
+            return r.get("actual_cost") or r.get("cost_estimate", 0)
+
+        def _repair_date(r):
+            return r.get("completed_at") or r.get("created_at")
+
+        total_repair_revenue_today = sum(
+            _repair_amount(r) for r in paid_repairs
+            if _repair_date(r) and datetime.fromisoformat(_repair_date(r)) >= today
+        )
+        total_repair_revenue_month = sum(
+            _repair_amount(r) for r in paid_repairs
+            if _repair_date(r) and datetime.fromisoformat(_repair_date(r)) >= month_start
+        )
+
         total_customers = await db_manager.db.customers.count_documents({})
         total_products = await db_manager.db.products.count_documents({})
 
@@ -67,6 +91,8 @@ async def get_dashboard_stats(
         return DashboardStats(
             total_sales_today=total_sales_today,
             total_sales_month=total_sales_month,
+            total_repair_revenue_today=total_repair_revenue_today,
+            total_repair_revenue_month=total_repair_revenue_month,
             total_customers=total_customers,
             total_products=total_products,
             low_stock_count=low_stock_count,

@@ -6,6 +6,7 @@ import {
     BarChart3,
     Users,
     Package,
+    Wrench,
     Zap,
     Clock
 } from 'lucide-react';
@@ -81,6 +82,13 @@ export default function Dashboard() {
             icon: Package,
             type: 'number',
             color: 'amber',
+        },
+        {
+            title: "Repair Revenue (Month)",
+            value: stats?.total_repair_revenue_month || 0,
+            icon: Wrench,
+            type: 'currency',
+            color: 'cyan',
         }
     ];
 
@@ -102,7 +110,7 @@ export default function Dashboard() {
                 </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
                 {dashboardStats.map((stat, i) => (
                     <StatCard key={i} {...stat} loading={statsLoading} />
                 ))}

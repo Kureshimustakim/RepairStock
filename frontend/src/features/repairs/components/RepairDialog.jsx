@@ -119,7 +119,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                 const product = products.find(p => p.id === value);
                 if (product) {
                     updated[idx].product_name = product.name;
-                    updated[idx].unit_price = product.selling_price || 0;
+                    updated[idx].unit_price = product.retail_price || 0;
                 }
             }
             return updated;

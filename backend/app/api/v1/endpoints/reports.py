@@ -35,6 +35,18 @@ async def sales_report(
     total_paid = sum(sale["paid_amount"] for sale in sales)
     total_due = sum(sale["due_amount"] for sale in sales)
 
+    # Repair revenue, kept as its own line rather than merged into total_sales
+    # -- product sales and repair service revenue are different things.
+    repair_query = {"status": "Completed", "payment_status": "Paid"}
+    if start_date and end_date:
+        repair_query["completed_at"] = {"$gte": start_date, "$lte": end_date}
+    paid_repairs = await db_manager.db.repair_jobs.find(
+        repair_query, {"_id": 0, "actual_cost": 1, "cost_estimate": 1}
+    ).to_list(10000)
+    total_repair_revenue = sum(
+        (r.get("actual_cost") or r.get("cost_estimate", 0)) for r in paid_repairs
+    )
+
     return {
         "sales": sales,
         "summary": {
@@ -42,6 +54,8 @@ async def sales_report(
             "total_paid": total_paid,
             "total_due": total_due,
             "count": len(sales),
+            "total_repair_revenue": total_repair_revenue,
+            "repair_count": len(paid_repairs),
         },
     }
 
@@ -375,9 +389,13 @@ async def customer_ledger(
         {"customer_id": customer_id}, {"_id": 0}
     ).sort("created_at", 1).to_list(10000)
 
-    # Get all payments for this customer
+    # Get all payments for this customer. Repair payments are excluded here --
+    # they're not tied to a sale debit, so counting them as a ledger credit
+    # would show a phantom balance; the repair job itself is already listed
+    # below as a zero-value context entry, and the payment is still fully
+    # visible in the flat Payment History page.
     payments = await db_manager.db.payments.find(
-        {"entity_type": "customer", "entity_id": customer_id}, {"_id": 0}
+        {"entity_type": "customer", "entity_id": customer_id, "payment_method": {"$ne": "Repair"}}, {"_id": 0}
     ).sort("created_at", 1).to_list(10000)
 
     # Get retailer orders (linked by phone)

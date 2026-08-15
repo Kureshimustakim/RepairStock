@@ -267,26 +267,25 @@ async def update_repair_job(
                 or job.get("actual_cost")
                 or job.get("cost_estimate", 0)
             )
-            # Only create a payment record if customer is linked AND has outstanding balance
-            # (This avoids creating misleading credits in the ledger for walk-in cash repairs)
-            customer_id = job.get("customer_id")
-            if customer_id:
-                customer = await db_manager.db.customers.find_one(
-                    {"id": customer_id}, {"_id": 0, "outstanding_balance": 1}
-                )
-                # Only record as payment if customer actually has outstanding balance
-                if customer and customer.get("outstanding_balance", 0) > 0:
-                    payment_dict = {
-                        "entity_type": "customer",
-                        "entity_id": customer_id,
-                        "entity_name": job.get("customer_name", ""),
-                        "amount": min(amount, customer.get("outstanding_balance", 0)),
-                        "payment_method": "Repair",
-                        "notes": f"Payment for repair job {job_id}",
-                        "created_by": current_user.username,
-                    }
-                    payment_obj = Payment(**payment_dict)
-                    await db_manager.db.payments.insert_one(payment_obj.model_dump())
+            # Always record the payment so it shows in Payment History, even
+            # for walk-ins with no saved customer record. This intentionally
+            # does NOT touch customer.outstanding_balance -- repairs aren't
+            # tracked as sale debt, so there's nothing to offset (the ledger
+            # query separately excludes payment_method="Repair" to avoid
+            # showing a phantom credit there).
+            if amount > 0:
+                customer_id = job.get("customer_id")
+                payment_dict = {
+                    "entity_type": "customer",
+                    "entity_id": customer_id or job_id,
+                    "entity_name": job.get("customer_name", ""),
+                    "amount": amount,
+                    "payment_method": "Repair",
+                    "notes": f"Payment for repair job {job_id}",
+                    "created_by": current_user.username,
+                }
+                payment_obj = Payment(**payment_dict)
+                await db_manager.db.payments.insert_one(payment_obj.model_dump())
 
     if update_dict:
         update_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
