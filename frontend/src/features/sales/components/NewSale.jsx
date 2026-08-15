@@ -216,11 +216,11 @@ export default function NewSale({ onComplete, onCancel }) {
                         <div className="space-y-4">
                             {cart.map(item => (
                                 <div key={item.product_id} className="flex gap-3 items-start animate-in slide-in-from-left-2">
-                                    <div className="flex-1">
+                                    <div className="flex-1 min-w-0">
                                         <p className="font-medium text-sm line-clamp-1">{item.name}</p>
                                         <p className="text-xs text-muted-foreground">₹{item.price} x {item.quantity}</p>
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2 shrink-0">
                                         <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => updateQuantity(item.product_id, -1)}>
                                             <Minus className="w-3 h-3" />
                                         </Button>
@@ -229,7 +229,7 @@ export default function NewSale({ onComplete, onCancel }) {
                                             <Plus className="w-3 h-3" />
                                         </Button>
                                     </div>
-                                    <Button size="icon" variant="ghost" className="h-7 w-7 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => removeFromCart(item.product_id)}>
+                                    <Button size="icon" variant="ghost" className="h-7 w-7 text-red-500 hover:text-red-600 hover:bg-red-50 shrink-0" onClick={() => removeFromCart(item.product_id)}>
                                         <Trash2 className="w-4 h-4" />
                                     </Button>
                                 </div>

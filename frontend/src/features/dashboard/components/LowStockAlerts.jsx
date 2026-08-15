@@ -34,12 +34,12 @@ export default function LowStockAlerts({ className, products, loading }) {
                         <p className="text-sm text-muted-foreground">All products are well stocked.</p>
                     ) : (
                         products?.slice(0, 5).map((product, i) => (
-                            <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-slate-200 bg-white/90">
-                                <div className="space-y-1">
-                                    <p className="text-sm font-semibold text-slate-900">{product.name}</p>
-                                    <p className="text-xs text-slate-500">SKU: {product.sku}</p>
+                            <div key={i} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-white/90">
+                                <div className="space-y-1 min-w-0">
+                                    <p className="text-sm font-semibold text-slate-900 truncate">{product.name}</p>
+                                    <p className="text-xs text-slate-500 truncate">SKU: {product.sku}</p>
                                 </div>
-                                <div className="text-right">
+                                <div className="text-right shrink-0">
                                     <p className="text-sm font-bold text-rose-600">{product.current_stock} left</p>
                                 </div>
                             </div>

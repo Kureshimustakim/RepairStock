@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Card, CardContent } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
 import { ScrollArea } from '../../../components/ui/scroll-area';
-import { Clock, Wrench, CheckCircle2, User, Edit, AlertCircle } from 'lucide-react';
+import { Clock, Wrench, CheckCircle2, User, Edit, AlertCircle, XCircle } from 'lucide-react';
 
 const STATUS_COLUMNS = [
     { id: 'Pending', label: 'Pending', icon: Clock, color: 'text-yellow-500', bg: 'bg-yellow-500/10', border: 'border-yellow-200' },
     { id: 'In Progress', label: 'In Progress', icon: Wrench, color: 'text-blue-500', bg: 'bg-blue-500/10', border: 'border-blue-200' },
     { id: 'Ready for Pickup', label: 'Ready', icon: CheckCircle2, color: 'text-purple-500', bg: 'bg-purple-500/10', border: 'border-purple-200' },
     { id: 'Completed', label: 'Completed', icon: CheckCircle2, color: 'text-green-500', bg: 'bg-green-500/10', border: 'border-green-200' },
+    { id: 'Cancelled', label: 'Cancelled', icon: XCircle, color: 'text-slate-500', bg: 'bg-slate-500/10', border: 'border-slate-200' },
 ];
 
 function ColumnJobs({ jobs, onEdit, onPrintReceipt }) {
@@ -21,16 +22,16 @@ function ColumnJobs({ jobs, onEdit, onPrintReceipt }) {
                     onClick={() => onEdit(job)}
                 >
                     <CardContent className="p-4 space-y-3">
-                        <div className="flex justify-between items-start">
-                            <h4 className="font-bold text-sm line-clamp-1">{job.device_model}</h4>
-                            <span className="text-xs font-mono text-muted-foreground bg-secondary px-1 rounded">
+                        <div className="flex justify-between items-start gap-2">
+                            <h4 className="font-bold text-sm line-clamp-1 min-w-0">{job.device_model}</h4>
+                            <span className="text-xs font-mono text-muted-foreground bg-secondary px-1 rounded shrink-0">
                                 #{job.job_id}
                             </span>
                         </div>
 
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <User className="w-3 h-3" />
-                            <span className="truncate">{job.customer_name}</span>
+                            <User className="w-3 h-3 shrink-0" />
+                            <span className="truncate min-w-0">{job.customer_name}</span>
                         </div>
 
                         <div className="text-xs bg-muted/50 p-2 rounded text-muted-foreground line-clamp-2">
@@ -47,11 +48,11 @@ function ColumnJobs({ jobs, onEdit, onPrintReceipt }) {
                                     }`}>
                                     {job.payment_status || 'Unpaid'}
                                 </span>
-                                <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => { e.stopPropagation(); onEdit(job); }}>
+                                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); onEdit(job); }}>
                                     <Edit className="w-3 h-3" />
                                 </Button>
                                 {(job.status === 'Completed' || job.status === 'Ready for Pickup') && onPrintReceipt && (
-                                    <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" title="Print Receipt" onClick={(e) => { e.stopPropagation(); onPrintReceipt(job); }}>
+                                    <Button size="icon" variant="ghost" className="h-6 w-6" title="Print Receipt" onClick={(e) => { e.stopPropagation(); onPrintReceipt(job); }}>
                                         <span className="text-[10px]">🖨</span>
                                     </Button>
                                 )}
@@ -78,8 +79,6 @@ export default function RepairKanban({ jobs, onEdit, onPrintReceipt }) {
             return acc;
         }, {});
 
-        // Also handle Cancelled or other statuses by grouping them into a "Cancelled" or similar if needed.
-        // For now we just filter primarily by the columns we defined.
         jobs.forEach(job => {
             if (cols[job.status]) {
                 cols[job.status].push(job);

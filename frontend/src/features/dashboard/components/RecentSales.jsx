@@ -34,17 +34,17 @@ export default function RecentSales({ className, sales, loading }) {
                     ) : (
                         sales?.map((sale, i) => (
                             <div key={sale.id || i} className="flex items-center">
-                                <Avatar className="h-9 w-9">
+                                <Avatar className="h-9 w-9 shrink-0">
                                     <AvatarImage src={`https://ui-avatars.com/api/?name=${sale.customer_name}&background=random`} alt="Avatar" />
                                     <AvatarFallback>{sale.customer_name?.charAt(0)}</AvatarFallback>
                                 </Avatar>
-                                <div className="ml-4 space-y-1">
-                                    <p className="text-sm font-medium leading-none">{sale.customer_name}</p>
+                                <div className="ml-4 space-y-1 min-w-0">
+                                    <p className="text-sm font-medium leading-none truncate">{sale.customer_name}</p>
                                     <p className="text-xs text-muted-foreground">
                                         {sale.items?.length || 0} item(s)
                                     </p>
                                 </div>
-                                <div className="ml-auto font-medium">+{formatCurrency(sale.total || 0)}</div>
+                                <div className="ml-auto pl-2 font-medium shrink-0">+{formatCurrency(sale.total || 0)}</div>
                             </div>
                         ))
                     )}

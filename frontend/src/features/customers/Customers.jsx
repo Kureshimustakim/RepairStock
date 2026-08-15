@@ -157,19 +157,19 @@ export default function Customers({ typeFilter = 'all' }) {
                     <Card key={customer.id} className="group hover:shadow-lg transition-all">
                         <CardContent className="p-6 space-y-4">
                             <div className="flex justify-between items-start">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">
                                         {customer.name.charAt(0)}
                                     </div>
-                                    <div>
+                                    <div className="min-w-0">
                                         <div className="flex items-center gap-2">
-                                            <h3 className="font-bold text-lg leading-tight">{customer.name}</h3>
+                                            <h3 className="font-bold text-lg leading-tight truncate">{customer.name}</h3>
                                             {customer.customer_type === 'retailer' && (
-                                                <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-blue-100 text-blue-700 rounded-full">Retailer</span>
+                                                <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-blue-100 text-blue-700 rounded-full shrink-0">Retailer</span>
                                             )}
                                         </div>
                                         <div className="flex items-center text-sm text-muted-foreground gap-1">
-                                            <Phone className="w-3 h-3" /> {customer.phone}
+                                            <Phone className="w-3 h-3 shrink-0" /> <span className="truncate">{customer.phone}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -177,13 +177,13 @@ export default function Customers({ typeFilter = 'all' }) {
 
                             <div className="grid gap-2 text-sm">
                                 {customer.email && (
-                                    <div className="flex items-center gap-2 text-muted-foreground">
-                                        <Mail className="w-4 h-4" /> {customer.email}
+                                    <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+                                        <Mail className="w-4 h-4 shrink-0" /> <span className="truncate">{customer.email}</span>
                                     </div>
                                 )}
                                 {customer.address && (
-                                    <div className="flex items-center gap-2 text-muted-foreground">
-                                        <MapPin className="w-4 h-4" /> {customer.address}
+                                    <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+                                        <MapPin className="w-4 h-4 shrink-0" /> <span className="truncate">{customer.address}</span>
                                     </div>
                                 )}
                             </div>
@@ -237,7 +237,7 @@ export default function Customers({ typeFilter = 'all' }) {
 
             {/* Portal Access Dialog */}
             <Dialog open={!!portalDialogCustomer} onOpenChange={(open) => { if (!open) setPortalDialogCustomer(null); }}>
-                <DialogContent className="sm:max-w-[400px]">
+                <DialogContent className="sm:max-w-[400px] max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>Give Portal Access</DialogTitle>
                     </DialogHeader>

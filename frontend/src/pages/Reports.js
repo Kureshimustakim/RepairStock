@@ -161,42 +161,42 @@ export default function Reports() {
             <Card className="card-premium p-6 premium-surface">
               <div className="space-y-6">
                 <h3 className="text-2xl font-bold text-gray-900">Sales Summary</h3>
-                <div className="grid grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                   <Card className="card-premium p-6 premium-surface hover-lift">
-                    <div className="flex items-center justify-between">
-                      <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Total Sales</p>
-                        <p className="text-3xl font-bold text-gradient-success">
+                        <p className="text-3xl font-bold text-gradient-success truncate">
                           ₹{salesReport.summary.total_sales.toFixed(2)}
                         </p>
                       </div>
-                      <div className="w-14 h-14 rounded-xl gradient-success shadow-glow flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-xl gradient-success shadow-glow flex items-center justify-center shrink-0">
                         <TrendingUp className="w-7 h-7 text-white" />
                       </div>
                     </div>
                   </Card>
                   <Card className="card-premium p-6 premium-surface hover-lift">
-                    <div className="flex items-center justify-between">
-                      <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Total Paid</p>
-                        <p className="text-3xl font-bold text-gradient-primary">
+                        <p className="text-3xl font-bold text-gradient-primary truncate">
                           ₹{salesReport.summary.total_paid.toFixed(2)}
                         </p>
                       </div>
-                      <div className="w-14 h-14 rounded-xl gradient-primary shadow-glow flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-xl gradient-primary shadow-glow flex items-center justify-center shrink-0">
                         <IndianRupee className="w-7 h-7 text-white" />
                       </div>
                     </div>
                   </Card>
                   <Card className="card-premium p-6 premium-surface hover-lift">
-                    <div className="flex items-center justify-between">
-                      <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Total Due</p>
-                        <p className="text-3xl font-bold text-gradient-danger">
+                        <p className="text-3xl font-bold text-gradient-danger truncate">
                           ₹{salesReport.summary.total_due.toFixed(2)}
                         </p>
                       </div>
-                      <div className="w-14 h-14 rounded-xl gradient-danger shadow-glow flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-xl gradient-danger shadow-glow flex items-center justify-center shrink-0">
                         <TrendingDown className="w-7 h-7 text-white" />
                       </div>
                     </div>
@@ -255,52 +255,52 @@ export default function Reports() {
             <Card className="card-premium p-6 premium-surface">
               <div className="space-y-6">
                 <h3 className="text-2xl font-bold text-gray-900">Profit & Loss Summary</h3>
-                <div className="grid grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                   <Card className="card-premium p-6 premium-surface hover-lift">
-                    <div className="flex items-center justify-between">
-                      <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Total Revenue</p>
-                        <p className="text-3xl font-bold text-gradient-success">
+                        <p className="text-3xl font-bold text-gradient-success truncate">
                           ₹{profitLossReport.total_revenue.toFixed(2)}
                         </p>
                         <p className="text-xs text-gray-500 mt-1">
                           {profitLossReport.sales_count} sales
                         </p>
                       </div>
-                      <div className="w-14 h-14 rounded-xl gradient-success shadow-glow flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-xl gradient-success shadow-glow flex items-center justify-center shrink-0">
                         <TrendingUp className="w-7 h-7 text-white" />
                       </div>
                     </div>
                   </Card>
                   <Card className="card-premium p-6 premium-surface hover-lift">
-                    <div className="flex items-center justify-between">
-                      <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Total Cost</p>
-                        <p className="text-3xl font-bold text-gradient-danger">
+                        <p className="text-3xl font-bold text-gradient-danger truncate">
                           ₹{profitLossReport.total_cost.toFixed(2)}
                         </p>
                         <p className="text-xs text-gray-500 mt-1">
                           {profitLossReport.purchases_count} purchases
                         </p>
                       </div>
-                      <div className="w-14 h-14 rounded-xl gradient-danger shadow-glow flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-xl gradient-danger shadow-glow flex items-center justify-center shrink-0">
                         <TrendingDown className="w-7 h-7 text-white" />
                       </div>
                     </div>
                   </Card>
                   <Card className={`card-premium p-6 premium-surface hover-lift ${profitLossReport.profit >= 0 ? 'border-green-200' : 'border-orange-200'
                     }`}>
-                    <div className="flex items-center justify-between">
-                      <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">
                           {profitLossReport.profit >= 0 ? 'Profit' : 'Loss'}
                         </p>
-                        <p className={`text-3xl font-bold ${profitLossReport.profit >= 0 ? 'text-gradient-success' : 'text-gradient-warning'
+                        <p className={`text-3xl font-bold truncate ${profitLossReport.profit >= 0 ? 'text-gradient-success' : 'text-gradient-warning'
                           }`}>
                           ₹{Math.abs(profitLossReport.profit).toFixed(2)}
                         </p>
                       </div>
-                      <div className={`w-14 h-14 rounded-xl shadow-glow flex items-center justify-center ${profitLossReport.profit >= 0 ? 'gradient-success' : 'gradient-warning'
+                      <div className={`w-14 h-14 rounded-xl shadow-glow flex items-center justify-center shrink-0 ${profitLossReport.profit >= 0 ? 'gradient-success' : 'gradient-warning'
                         }`}>
                         {profitLossReport.profit >= 0 ? (
                           <TrendingUp className="w-7 h-7 text-white" />
@@ -510,21 +510,21 @@ function LedgerReport({ customers, suppliers }) {
         <div className="space-y-4">
           {/* Summary Header */}
           <Card className="p-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${isCustomerLedger ? 'bg-blue-100 text-blue-600' : 'bg-amber-100 text-amber-600'}`}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${isCustomerLedger ? 'bg-blue-100 text-blue-600' : 'bg-amber-100 text-amber-600'}`}>
                   {isCustomerLedger ? <Users size={22} /> : <Truck size={22} />}
                 </div>
-                <div>
-                  <h2 className="text-xl font-bold text-gray-900">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-bold text-gray-900 truncate">
                     {isCustomerLedger ? ledger.customer?.name : ledger.supplier?.name}
                   </h2>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 truncate">
                     {isCustomerLedger ? ledger.customer?.phone : ledger.supplier?.phone}
                   </p>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <p className="text-xs text-gray-500 uppercase font-semibold">Closing Balance</p>
                 <p className={`text-2xl font-bold ${ledger.closing_balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
                   {fmt(Math.abs(ledger.closing_balance))}

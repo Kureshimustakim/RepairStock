@@ -341,48 +341,48 @@ export default function Users() {
       {/* Premium Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
         <Card className="card-premium p-6 premium-surface hover-lift">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Total Users</p>
-              <p className="text-3xl font-bold text-gradient-primary">{totalUsers}</p>
+              <p className="text-3xl font-bold text-gradient-primary truncate">{totalUsers}</p>
             </div>
-            <div className="w-16 h-16 rounded-2xl gradient-primary shadow-glow flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl gradient-primary shadow-glow flex items-center justify-center shrink-0">
               <UsersIcon className="w-8 h-8 text-white" />
             </div>
           </div>
         </Card>
 
         <Card className="card-premium p-6 premium-surface hover-lift">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Admins</p>
-              <p className="text-3xl font-bold text-gradient-danger">{adminCount}</p>
+              <p className="text-3xl font-bold text-gradient-danger truncate">{adminCount}</p>
             </div>
-            <div className="w-16 h-16 rounded-2xl gradient-danger shadow-glow flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl gradient-danger shadow-glow flex items-center justify-center shrink-0">
               <Shield className="w-8 h-8 text-white" />
             </div>
           </div>
         </Card>
 
         <Card className="card-premium p-6 premium-surface hover-lift">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Staff</p>
-              <p className="text-3xl font-bold text-gradient-success">{staffCount}</p>
+              <p className="text-3xl font-bold text-gradient-success truncate">{staffCount}</p>
             </div>
-            <div className="w-16 h-16 rounded-2xl gradient-success shadow-glow flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl gradient-success shadow-glow flex items-center justify-center shrink-0">
               <UserCog className="w-8 h-8 text-white" />
             </div>
           </div>
         </Card>
 
         <Card className="card-premium p-6 premium-surface hover-lift">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-2">Retailers</p>
-              <p className="text-3xl font-bold" style={{ color: '#7c3aed' }}>{retailerCount}</p>
+              <p className="text-3xl font-bold truncate" style={{ color: '#7c3aed' }}>{retailerCount}</p>
             </div>
-            <div className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #7c3aed, #a855f7)' }}>
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg, #7c3aed, #a855f7)' }}>
               <UsersIcon className="w-8 h-8 text-white" />
             </div>
           </div>
@@ -398,27 +398,27 @@ export default function Users() {
             className="card-premium p-6 premium-surface hover-lift"
             style={{ animationDelay: `${index * 50}ms` }}
           >
-            <div className="flex items-start justify-between mb-5">
-              <div className="flex items-center space-x-3">
-                <div className={`w-14 h-14 rounded-2xl shadow-glow flex items-center justify-center ${
+            <div className="flex items-start justify-between gap-2 mb-5">
+              <div className="flex items-center space-x-3 min-w-0">
+                <div className={`w-14 h-14 rounded-2xl shadow-glow flex items-center justify-center shrink-0 ${
                   user.role === 'admin' ? 'gradient-danger' :
                   user.role === 'retailer' ? '' : 'gradient-primary'
                 }`} style={user.role === 'retailer' ? { background: 'linear-gradient(135deg, #7c3aed, #a855f7)' } : {}}>
                   <UserCog className="w-7 h-7 text-white" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-gray-900 text-lg">{user.full_name}</h3>
-                  <p className="text-sm text-gray-600 font-medium">@{user.username}</p>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-gray-900 text-lg truncate">{user.full_name}</h3>
+                  <p className="text-sm text-gray-600 font-medium truncate">@{user.username}</p>
                   {user.phone && (
                     <p className="text-sm text-gray-500 font-medium flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5" />
-                      {user.phone}
+                      <Phone className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{user.phone}</span>
                     </p>
                   )}
                 </div>
               </div>
               <span
-                className={`badge-premium ${
+                className={`badge-premium shrink-0 ${
                   user.role === 'admin' ? 'gradient-danger' :
                   user.role === 'retailer' ? '' : 'gradient-primary'
                 }`}
@@ -429,9 +429,9 @@ export default function Users() {
             </div>
 
             <div className="space-y-2 mb-5">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600 font-medium">Email:</span>
-                <span className="font-semibold truncate ml-2 text-gray-900">{user.email}</span>
+              <div className="flex justify-between gap-2 text-sm">
+                <span className="text-gray-600 font-medium shrink-0">Email:</span>
+                <span className="font-semibold truncate min-w-0 ml-2 text-gray-900">{user.email}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600 font-medium">Created:</span>

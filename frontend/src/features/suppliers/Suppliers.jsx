@@ -126,14 +126,14 @@ export default function Suppliers() {
                     <Card key={supplier.id} className="group hover:shadow-lg transition-all border-amber-500/10 hover:border-amber-500/30">
                         <CardContent className="p-6 space-y-4">
                             <div className="flex justify-between items-start">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 font-bold text-lg">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 font-bold text-lg shrink-0">
                                         {supplier.name.charAt(0)}
                                     </div>
-                                    <div>
-                                        <h3 className="font-bold text-lg leading-tight">{supplier.name}</h3>
+                                    <div className="min-w-0">
+                                        <h3 className="font-bold text-lg leading-tight truncate">{supplier.name}</h3>
                                         <div className="flex items-center text-sm text-muted-foreground gap-1">
-                                            <Phone className="w-3 h-3" /> {supplier.phone}
+                                            <Phone className="w-3 h-3 shrink-0" /> <span className="truncate">{supplier.phone}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -141,13 +141,13 @@ export default function Suppliers() {
 
                             <div className="grid gap-2 text-sm">
                                 {supplier.email && (
-                                    <div className="flex items-center gap-2 text-muted-foreground">
-                                        <Mail className="w-4 h-4" /> {supplier.email}
+                                    <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+                                        <Mail className="w-4 h-4 shrink-0" /> <span className="truncate">{supplier.email}</span>
                                     </div>
                                 )}
                                 {supplier.address && (
-                                    <div className="flex items-center gap-2 text-muted-foreground">
-                                        <MapPin className="w-4 h-4" /> {supplier.address}
+                                    <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+                                        <MapPin className="w-4 h-4 shrink-0" /> <span className="truncate">{supplier.address}</span>
                                     </div>
                                 )}
                             </div>

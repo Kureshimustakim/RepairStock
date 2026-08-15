@@ -185,14 +185,14 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
                         {items.length > 0 && (
                             <div className="space-y-2 mt-2">
                                 {items.map((item, idx) => (
-                                    <div key={idx} className="flex items-center justify-between bg-card p-2 rounded border text-sm">
-                                        <div className="flex items-center gap-2">
-                                            <Package className="w-4 h-4 text-primary" />
-                                            <span>{item.product_name}</span>
+                                    <div key={idx} className="flex items-center justify-between gap-2 bg-card p-2 rounded border text-sm">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <Package className="w-4 h-4 text-primary shrink-0" />
+                                            <span className="truncate">{item.product_name}</span>
                                         </div>
-                                        <div className="flex items-center gap-4">
-                                            <span>{item.quantity} x ₹{item.price} = <b>₹{item.total}</b></span>
-                                            <Button size="icon" variant="ghost" className="h-6 w-6 text-destructive" onClick={() => removeItem(idx)}>
+                                        <div className="flex items-center gap-4 shrink-0">
+                                            <span className="whitespace-nowrap">{item.quantity} x ₹{item.price} = <b>₹{item.total}</b></span>
+                                            <Button size="icon" variant="ghost" className="h-6 w-6 text-destructive shrink-0" onClick={() => removeItem(idx)}>
                                                 <X className="w-3 h-3" />
                                             </Button>
                                         </div>

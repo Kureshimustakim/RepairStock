@@ -36,7 +36,7 @@ export default function Repairs() {
     };
 
     return (
-        <div className="space-y-6 animate-in fade-in-50 h-[calc(100vh-100px)] flex flex-col">
+        <div className="space-y-6 animate-in fade-in-50 md:h-[calc(100vh-100px)] flex flex-col">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 flex-shrink-0">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-gray-900">Repair Jobs</h1>
