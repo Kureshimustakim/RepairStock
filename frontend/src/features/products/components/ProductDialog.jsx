@@ -15,6 +15,19 @@ import { generateSku } from '../utils/generateSku';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
+const CATEGORIES = [
+    'Screen',
+    'Battery',
+    'Charging Port (CC Plate)',
+    'Camera',
+    'Speaker',
+    'Mic',
+    'Back Panel',
+    'Motherboard',
+    'Flex Cable',
+    'Other',
+];
+
 const productSchema = z.object({
     name: z.string().min(1, 'Product Name is required'),
     category: z.string().min(1, 'Category is required'),
@@ -163,9 +176,18 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Category *</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder="Screens" {...field} />
-                                        </FormControl>
+                                        <Select onValueChange={field.onChange} value={field.value || undefined}>
+                                            <FormControl>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Select category" />
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {CATEGORIES.map(cat => (
+                                                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                         <FormMessage />
                                     </FormItem>
                                 )}
