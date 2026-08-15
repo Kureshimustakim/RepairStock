@@ -1,20 +1,43 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../App';
+import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
-import { Plus, ListFilter, ArrowLeft } from 'lucide-react';
+import { Plus, ArrowLeft } from 'lucide-react';
+import { toast } from 'sonner';
 import SalesList from './components/SalesList';
 import NewSale from './components/NewSale';
 import SaleViewDialog from './components/SaleViewDialog';
+import SaleEditDialog from './components/SaleEditDialog';
 
 export default function Sales() {
     const [view, setView] = useState('list'); // 'list' or 'pos'
     const [selectedSale, setSelectedSale] = useState(null);
+    const [editSale, setEditSale] = useState(null);
+    const queryClient = useQueryClient();
 
     const { data: sales = [], isLoading: salesLoading, refetch } = useQuery({
         queryKey: ['sales'],
         queryFn: async () => (await axiosInstance.get('/sales')).data
     });
+
+    const cancelMutation = useMutation({
+        mutationFn: async (saleId) => await axiosInstance.delete(`/sales/${saleId}`),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['sales'] });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
+            queryClient.invalidateQueries({ queryKey: ['customers'] });
+            toast.success('Sale cancelled — stock restored');
+            setSelectedSale(null);
+        },
+        onError: (err) => toast.error(getErrorMessage(err, 'Failed to cancel sale')),
+    });
+
+    const handleCancelSale = (sale) => {
+        if (window.confirm(`Cancel sale to "${sale.customer_name}" for ₹${sale.total}? This will restore stock and reverse the balance.`)) {
+            cancelMutation.mutate(sale.id);
+        }
+    };
 
     const handleSaleComplete = () => {
         refetch();
@@ -23,18 +46,18 @@ export default function Sales() {
 
     return (
         <div className="space-y-6 h-full flex flex-col">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shrink-0">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Sales & POS</h1>
+            <div className="flex flex-row justify-between items-center gap-4 shrink-0">
+                <div className="min-w-0">
+                    <h1 className="text-3xl font-bold tracking-tight text-foreground truncate">Sales & POS</h1>
                     <p className="text-muted-foreground">Manage transactions and point of sale</p>
                 </div>
 
                 {view === 'list' ? (
-                    <Button onClick={() => setView('pos')} className="gap-2 shadow-lg hover:shadow-xl transition-all">
+                    <Button onClick={() => setView('pos')} className="gap-2 shadow-lg hover:shadow-xl transition-all shrink-0">
                         <Plus className="w-4 h-4" /> New Sale
                     </Button>
                 ) : (
-                    <Button variant="outline" onClick={() => setView('list')} className="gap-2">
+                    <Button variant="outline" onClick={() => setView('list')} className="gap-2 shrink-0">
                         <ArrowLeft className="w-4 h-4" /> Back to History
                     </Button>
                 )}
@@ -59,6 +82,14 @@ export default function Sales() {
                 open={!!selectedSale}
                 onOpenChange={(open) => { if (!open) setSelectedSale(null); }}
                 sale={selectedSale}
+                onEdit={() => { setEditSale(selectedSale); setSelectedSale(null); }}
+                onCancelSale={() => handleCancelSale(selectedSale)}
+            />
+
+            <SaleEditDialog
+                open={!!editSale}
+                onOpenChange={(open) => { if (!open) setEditSale(null); }}
+                sale={editSale}
             />
         </div>
     );

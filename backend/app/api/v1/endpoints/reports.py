@@ -389,13 +389,11 @@ async def customer_ledger(
         {"customer_id": customer_id}, {"_id": 0}
     ).sort("created_at", 1).to_list(10000)
 
-    # Get all payments for this customer. Repair payments are excluded here --
-    # they're not tied to a sale debit, so counting them as a ledger credit
-    # would show a phantom balance; the repair job itself is already listed
-    # below as a zero-value context entry, and the payment is still fully
-    # visible in the flat Payment History page.
+    # Get all payments for this customer -- including repair payments, which
+    # now have a matching debit entry below (a completed repair's cost), so
+    # they net out correctly instead of showing as a phantom credit.
     payments = await db_manager.db.payments.find(
-        {"entity_type": "customer", "entity_id": customer_id, "payment_method": {"$ne": "Repair"}}, {"_id": 0}
+        {"entity_type": "customer", "entity_id": customer_id}, {"_id": 0}
     ).sort("created_at", 1).to_list(10000)
 
     # Get retailer orders (linked by phone)
@@ -460,11 +458,16 @@ async def customer_ledger(
         })
 
     for repair in repairs:
+        # Only a finalized (Completed) repair's cost counts as a real debit --
+        # an in-progress job's cost_estimate can still change, so it shouldn't
+        # show as firm money owed yet.
+        is_finalized = repair.get("status") == "Completed"
+        cost = (repair.get("actual_cost") or repair.get("cost_estimate", 0)) if is_finalized else 0
         entries.append({
             "date": repair.get("created_at"),
             "type": "repair",
             "description": f"Repair {repair.get('job_id')} — {repair.get('device_model')} ({repair.get('status')})",
-            "debit": 0,
+            "debit": cost,
             "credit": 0,
             "ref_id": repair.get("job_id"),
         })

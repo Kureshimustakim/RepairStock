@@ -1,11 +1,13 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../../components/ui/dialog';
 import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
 import { Separator } from '../../../components/ui/separator';
+import { Pencil, Trash2 } from 'lucide-react';
 
 const fmt = (val) =>
     new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
-export default function SaleViewDialog({ open, onOpenChange, sale }) {
+export default function SaleViewDialog({ open, onOpenChange, sale, onEdit, onCancelSale }) {
     if (!sale) return null;
 
     const paymentMethodLabel = {
@@ -14,7 +16,7 @@ export default function SaleViewDialog({ open, onOpenChange, sale }) {
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>Sale Details</DialogTitle>
                 </DialogHeader>
@@ -89,6 +91,21 @@ export default function SaleViewDialog({ open, onOpenChange, sale }) {
 
                 {sale.notes && (
                     <p className="text-xs text-muted-foreground border-t pt-2">Notes: {sale.notes}</p>
+                )}
+
+                {(onEdit || onCancelSale) && (
+                    <DialogFooter className="pt-2 border-t">
+                        {onEdit && (
+                            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={onEdit}>
+                                <Pencil className="w-4 h-4 mr-1" /> Edit
+                            </Button>
+                        )}
+                        {onCancelSale && (
+                            <Button variant="outline" size="sm" className="flex-1 sm:flex-none text-red-500 hover:text-red-700" onClick={onCancelSale}>
+                                <Trash2 className="w-4 h-4 mr-1" /> Cancel Sale
+                            </Button>
+                        )}
+                    </DialogFooter>
                 )}
             </DialogContent>
         </Dialog>
