@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../../components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { Separator } from '../../../components/ui/separator';
@@ -18,7 +18,21 @@ export default function SaleViewDialog({ open, onOpenChange, sale, onEdit, onCan
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Sale Details</DialogTitle>
+                    <div className="flex items-center justify-between pr-8">
+                        <DialogTitle>Sale Details</DialogTitle>
+                        <div className="flex items-center gap-1">
+                            {onEdit && (
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit} aria-label="Edit sale">
+                                    <Pencil className="w-4 h-4" />
+                                </Button>
+                            )}
+                            {onCancelSale && (
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={onCancelSale} aria-label="Cancel sale">
+                                    <Trash2 className="w-4 h-4" />
+                                </Button>
+                            )}
+                        </div>
+                    </div>
                 </DialogHeader>
 
                 {/* Header info */}
@@ -91,21 +105,6 @@ export default function SaleViewDialog({ open, onOpenChange, sale, onEdit, onCan
 
                 {sale.notes && (
                     <p className="text-xs text-muted-foreground border-t pt-2">Notes: {sale.notes}</p>
-                )}
-
-                {(onEdit || onCancelSale) && (
-                    <DialogFooter className="pt-2 border-t">
-                        {onEdit && (
-                            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={onEdit}>
-                                <Pencil className="w-4 h-4 mr-1" /> Edit
-                            </Button>
-                        )}
-                        {onCancelSale && (
-                            <Button variant="outline" size="sm" className="flex-1 sm:flex-none text-red-500 hover:text-red-700" onClick={onCancelSale}>
-                                <Trash2 className="w-4 h-4 mr-1" /> Cancel Sale
-                            </Button>
-                        )}
-                    </DialogFooter>
                 )}
             </DialogContent>
         </Dialog>
