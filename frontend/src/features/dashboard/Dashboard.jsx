@@ -1,23 +1,28 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '../../components/ui/button';
 import {
     TrendingUp,
     BarChart3,
     Users,
     Package,
     Wrench,
-    Zap,
-    Clock
+    Settings2,
 } from 'lucide-react';
 import { axiosInstance } from '../../App';
+import { Button } from '../../components/ui/button';
 import RecentSales from './components/RecentSales';
 import LowStockAlerts from './components/LowStockAlerts';
 import QuickActions from './components/QuickActions';
 import StatCard from './components/StatCard';
+import RepairStatusCard from './components/RepairStatusCard';
+import DashboardCustomizeDialog from './components/DashboardCustomizeDialog';
+import { WIDGET_DEFINITIONS, WIDGET_DEFINITIONS_BY_ID } from './widgets';
+import { getDashboardLayout } from '../../utils/dashboardLayout';
+import PullToRefresh from '../../components/PullToRefresh';
 
 export default function Dashboard() {
-    const [lastRefreshed, setLastRefreshed] = useState(new Date());
+    const [customizeOpen, setCustomizeOpen] = useState(false);
+    const [layout, setLayout] = useState(() => getDashboardLayout(WIDGET_DEFINITIONS.map((w) => w.id)));
 
     const { data: stats, isLoading: statsLoading, refetch: refetchStats } = useQuery({
         queryKey: ['dashboardStats'],
@@ -43,85 +48,99 @@ export default function Dashboard() {
         }
     });
 
-    const handleRefresh = () => {
-        refetchStats();
-        refetchLowStock();
-        refetchSales();
-        setLastRefreshed(new Date());
+    const handleRefresh = async () => {
+        await Promise.all([refetchStats(), refetchLowStock(), refetchSales()]);
     };
 
-    const dashboardStats = [
-        {
-            title: "Today's Sales",
-            value: stats?.total_sales_today || 0,
-            change: stats?.revenue_change || 0,
-            icon: TrendingUp,
-            type: 'currency',
-            color: 'green',
-        },
-        {
-            title: "Monthly Sales",
-            value: stats?.total_sales_month || 0,
-            change: stats?.profit_change || 0,
-            icon: BarChart3,
-            type: 'currency',
-            color: 'blue',
-        },
-        {
-            title: "Total Customers",
-            value: stats?.total_customers || 0,
-            change: stats?.customers_change || 0,
-            icon: Users,
-            type: 'number',
-            color: 'purple',
-        },
-        {
-            title: "Products",
-            value: stats?.total_products || 0,
-            change: stats?.products_change || 0,
-            icon: Package,
-            type: 'number',
-            color: 'amber',
-        },
-        {
-            title: "Repair Revenue (Month)",
-            value: stats?.total_repair_revenue_month || 0,
-            icon: Wrench,
-            type: 'currency',
-            color: 'cyan',
-        }
-    ];
+    const renderers = {
+        'stat-today-sales': () => (
+            <StatCard
+                title="Today's Sales"
+                value={stats?.total_sales_today || 0}
+                change={stats?.revenue_change || 0}
+                icon={TrendingUp}
+                type="currency"
+                color="green"
+                loading={statsLoading}
+            />
+        ),
+        'stat-monthly-sales': () => (
+            <StatCard
+                title="Monthly Sales"
+                value={stats?.total_sales_month || 0}
+                change={stats?.profit_change || 0}
+                icon={BarChart3}
+                type="currency"
+                color="blue"
+                loading={statsLoading}
+            />
+        ),
+        'stat-customers': () => (
+            <StatCard
+                title="Total Customers"
+                value={stats?.total_customers || 0}
+                change={stats?.customers_change || 0}
+                icon={Users}
+                type="number"
+                color="purple"
+                loading={statsLoading}
+            />
+        ),
+        'stat-products': () => (
+            <StatCard
+                title="Products"
+                value={stats?.total_products || 0}
+                change={stats?.products_change || 0}
+                icon={Package}
+                type="number"
+                color="amber"
+                loading={statsLoading}
+            />
+        ),
+        'stat-repair-revenue': () => (
+            <StatCard
+                title="Repair Revenue (Month)"
+                value={stats?.total_repair_revenue_month || 0}
+                icon={Wrench}
+                type="currency"
+                color="cyan"
+                loading={statsLoading}
+            />
+        ),
+        'repair-status': () => <RepairStatusCard />,
+        'recent-sales': () => <RecentSales sales={recentSales} loading={salesLoading} />,
+        'low-stock': () => <LowStockAlerts products={lowStock} loading={lowStockLoading} />,
+        'quick-actions': () => <QuickActions />,
+    };
 
     return (
-        <div className="space-y-8 animate-in fade-in-50">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Dashboard</h1>
-                    <p className="text-muted-foreground">Real-time business insights and analytics</p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-md text-sm text-muted-foreground">
-                        <Clock className="w-3 h-3" />
-                        <span>Last updated: {lastRefreshed.toLocaleTimeString()}</span>
+        <PullToRefresh onRefresh={handleRefresh}>
+            <div className="space-y-8 animate-in fade-in-50">
+                <div className="flex items-center justify-between gap-4">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight text-foreground">Dashboard</h1>
+                        <p className="text-muted-foreground">Real-time business insights and analytics</p>
                     </div>
-                    <Button onClick={handleRefresh} size="sm" className="gap-2">
-                        <Zap className="w-4 h-4" /> Refresh
+                    <Button variant="outline" onClick={() => setCustomizeOpen(true)} aria-label="Customize dashboard" title="Customize dashboard">
+                        <Settings2 className="w-4 h-4" />
                     </Button>
                 </div>
-            </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-                {dashboardStats.map((stat, i) => (
-                    <StatCard key={i} {...stat} loading={statsLoading} />
-                ))}
-            </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                    {layout.filter((w) => w.visible).map((w) => (
+                        <div key={w.id} className={WIDGET_DEFINITIONS_BY_ID[w.id]?.span || 'col-span-1'}>
+                            {renderers[w.id]?.()}
+                        </div>
+                    ))}
+                </div>
 
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-7">
-                <RecentSales className="col-span-1 lg:col-span-4" sales={recentSales} loading={salesLoading} />
-                <LowStockAlerts className="col-span-1 lg:col-span-3" products={lowStock} loading={lowStockLoading} />
+                <DashboardCustomizeDialog
+                    open={customizeOpen}
+                    onOpenChange={setCustomizeOpen}
+                    layout={layout}
+                    onLayoutChange={setLayout}
+                />
             </div>
-
-            <QuickActions />
-        </div>
+        </PullToRefresh>
     );
 }

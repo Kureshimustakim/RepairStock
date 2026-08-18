@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui/button';
 import { ScrollArea } from '../../../components/ui/scroll-area';
 import { Clock, Wrench, CheckCircle2, User, Edit, AlertCircle, XCircle } from 'lucide-react';
 
-const STATUS_COLUMNS = [
+export const STATUS_COLUMNS = [
     { id: 'Pending', label: 'Pending', icon: Clock, color: 'text-yellow-500', bg: 'bg-yellow-500/10', border: 'border-yellow-200' },
     { id: 'In Progress', label: 'In Progress', icon: Wrench, color: 'text-blue-500', bg: 'bg-blue-500/10', border: 'border-blue-200' },
     { id: 'Ready for Pickup', label: 'Ready', icon: CheckCircle2, color: 'text-purple-500', bg: 'bg-purple-500/10', border: 'border-purple-200' },
@@ -70,8 +70,8 @@ function ColumnJobs({ jobs, onEdit, onPrintReceipt }) {
     );
 }
 
-export default function RepairKanban({ jobs, onEdit, onPrintReceipt }) {
-    const [activeStatus, setActiveStatus] = useState(STATUS_COLUMNS[0].id);
+export default function RepairKanban({ jobs, onEdit, onPrintReceipt, initialStatus }) {
+    const [activeStatus, setActiveStatus] = useState(initialStatus || STATUS_COLUMNS[0].id);
 
     const columns = useMemo(() => {
         const cols = STATUS_COLUMNS.reduce((acc, col) => {

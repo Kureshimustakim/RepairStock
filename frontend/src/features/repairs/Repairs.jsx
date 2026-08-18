@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Plus, Search, RefreshCw, LayoutGrid } from 'lucide-react';
@@ -9,10 +10,24 @@ import RepairKanban from './components/RepairKanban';
 import RepairReceipt from './components/RepairReceipt';
 
 export default function Repairs() {
+    const location = useLocation();
+    const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingJob, setEditingJob] = useState(null);
     const [receiptJobId, setReceiptJobId] = useState(null);
+    // Read synchronously (not in an effect) so it's already correct on
+    // RepairKanban's first mount — RepairKanban seeds its active tab from
+    // this via a useState initializer, which only runs once, so setting it
+    // a tick later via an effect would arrive too late to have any effect.
+    const [initialStatus] = useState(() => (location.state?.autoOpen ? location.state.status || null : null));
+
+    // Lets Dashboard's Repair Status card jump straight to a status tab
+    useEffect(() => {
+        if (location.state?.autoOpen) {
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state]);
 
     const { data: jobs = [], isLoading, refetch } = useQuery({
         queryKey: ['repair-jobs'],
@@ -68,7 +83,7 @@ export default function Repairs() {
             </div>
 
             <div className="flex-1 min-h-0">
-                <RepairKanban jobs={filteredJobs} onEdit={handleEdit} onPrintReceipt={(job) => setReceiptJobId(job.job_id)} />
+                <RepairKanban jobs={filteredJobs} onEdit={handleEdit} onPrintReceipt={(job) => setReceiptJobId(job.job_id)} initialStatus={initialStatus} />
             </div>
 
             <RepairDialog
