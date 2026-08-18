@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
@@ -12,11 +13,21 @@ import PurchaseDialog from './components/PurchaseDialog';
 import PurchaseViewDialog from './components/PurchaseViewDialog';
 
 export default function Purchases() {
+    const location = useLocation();
+    const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingPurchase, setEditingPurchase] = useState(null);
     const [selectedPurchase, setSelectedPurchase] = useState(null);
     const queryClient = useQueryClient();
+
+    // Lets Dashboard's Quick Actions jump straight into the Add dialog
+    useEffect(() => {
+        if (location.state?.autoOpen) {
+            setDialogOpen(true);
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state]);
 
     const { data: purchases = [], isLoading } = useQuery({
         queryKey: ['purchases'],

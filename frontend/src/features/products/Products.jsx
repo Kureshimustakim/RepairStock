@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
@@ -15,6 +16,8 @@ import BulkImportDialog from './components/BulkImportDialog';
 import { toast } from 'sonner';
 
 export default function Products() {
+    const location = useLocation();
+    const navigate = useNavigate();
     const [viewMode, setViewMode] = useState('list');
     const [searchQuery, setSearchQuery] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('all');
@@ -69,6 +72,16 @@ export default function Products() {
         window.addEventListener('repairstock:add-product', handler);
         return () => window.removeEventListener('repairstock:add-product', handler);
     }, []);
+
+    // Lets Dashboard's Quick Actions jump straight into the Add dialog when
+    // navigating here from a different page (a same-page window event would
+    // miss the listener above, since it isn't mounted yet during navigation).
+    useEffect(() => {
+        if (location.state?.autoOpen) {
+            handleOpenAdd();
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state]);
 
     const csvEscape = (val) => {
         const str = val === null || val === undefined ? '' : String(val);

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import Customers from '../features/customers/Customers';
 import Suppliers from '../features/suppliers/Suppliers';
@@ -8,6 +8,8 @@ import SupplierDialog from '../features/suppliers/components/SupplierDialog';
 
 export default function Parties({ canViewCustomers = true, canViewSuppliers = true }) {
     const [searchParams] = useSearchParams();
+    const location = useLocation();
+    const navigate = useNavigate();
     const tabParam = searchParams.get('tab');
     const initialTab = tabParam === 'suppliers' && canViewSuppliers
         ? 'suppliers'
@@ -32,6 +34,14 @@ export default function Parties({ canViewCustomers = true, canViewSuppliers = tr
             window.removeEventListener('repairstock:add-supplier', onAddSupplier);
         };
     }, []);
+
+    // Lets Dashboard's Quick Actions jump straight into the Add Customer dialog
+    useEffect(() => {
+        if (location.state?.autoOpen) {
+            setFabCustomerDialog({ open: true, type: 'walk_in' });
+            navigate(location.pathname + location.search, { replace: true, state: {} });
+        }
+    }, [location.state]);
 
     return (
         <div className="space-y-8 animate-in fade-in-50">

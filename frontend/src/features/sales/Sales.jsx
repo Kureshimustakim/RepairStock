@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
-import { Plus, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import SalesList from './components/SalesList';
 import NewSale from './components/NewSale';
@@ -11,6 +12,8 @@ import SaleViewDialog from './components/SaleViewDialog';
 import SaleEditDialog from './components/SaleEditDialog';
 
 export default function Sales() {
+    const location = useLocation();
+    const navigate = useNavigate();
     const [view, setView] = useState('list'); // 'list' or 'pos'
     const [selectedSale, setSelectedSale] = useState(null);
     const [editSale, setEditSale] = useState(null);
@@ -22,6 +25,14 @@ export default function Sales() {
         window.addEventListener('repairstock:new-sale', handler);
         return () => window.removeEventListener('repairstock:new-sale', handler);
     }, []);
+
+    // Lets Dashboard's Quick Actions jump straight into the POS view
+    useEffect(() => {
+        if (location.state?.autoOpen) {
+            setView('pos');
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state]);
 
     const { data: sales = [], isLoading: salesLoading, refetch } = useQuery({
         queryKey: ['sales'],
@@ -59,11 +70,7 @@ export default function Sales() {
                     <p className="text-muted-foreground">Manage transactions and point of sale</p>
                 </div>
 
-                {view === 'list' ? (
-                    <Button onClick={() => setView('pos')} className="gap-2 shadow-lg hover:shadow-xl transition-all shrink-0">
-                        <Plus className="w-4 h-4" /> New Sale
-                    </Button>
-                ) : (
+                {view === 'pos' && (
                     <Button variant="outline" onClick={() => setView('list')} className="gap-2 shrink-0">
                         <ArrowLeft className="w-4 h-4" /> Back to History
                     </Button>
