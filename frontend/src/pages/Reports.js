@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { axiosInstance } from '../App';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import DatePicker from '../components/DatePicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
@@ -121,24 +121,20 @@ export default function Reports() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="start_date" className="text-foreground font-bold">Start Date</Label>
-                  <Input
+                  <DatePicker
                     id="start_date"
                     data-testid="sales-start-date-input"
-                    type="date"
                     value={dateRange.start_date}
-                    onChange={(e) => setDateRange({ ...dateRange, start_date: e.target.value })}
-                    className="input-premium h-11"
+                    onChange={(val) => setDateRange({ ...dateRange, start_date: val })}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="end_date" className="text-foreground font-bold">End Date</Label>
-                  <Input
+                  <DatePicker
                     id="end_date"
                     data-testid="sales-end-date-input"
-                    type="date"
                     value={dateRange.end_date}
-                    onChange={(e) => setDateRange({ ...dateRange, end_date: e.target.value })}
-                    className="input-premium h-11"
+                    onChange={(val) => setDateRange({ ...dateRange, end_date: val })}
                   />
                 </div>
               </div>
@@ -237,24 +233,20 @@ export default function Reports() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="pl_start_date" className="text-foreground font-bold">Start Date</Label>
-                  <Input
+                  <DatePicker
                     id="pl_start_date"
                     data-testid="profit-start-date-input"
-                    type="date"
                     value={dateRange.start_date}
-                    onChange={(e) => setDateRange({ ...dateRange, start_date: e.target.value })}
-                    className="input-premium h-11"
+                    onChange={(val) => setDateRange({ ...dateRange, start_date: val })}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="pl_end_date" className="text-foreground font-bold">End Date</Label>
-                  <Input
+                  <DatePicker
                     id="pl_end_date"
                     data-testid="profit-end-date-input"
-                    type="date"
                     value={dateRange.end_date}
-                    onChange={(e) => setDateRange({ ...dateRange, end_date: e.target.value })}
-                    className="input-premium h-11"
+                    onChange={(val) => setDateRange({ ...dateRange, end_date: val })}
                   />
                 </div>
               </div>

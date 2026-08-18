@@ -49,6 +49,12 @@ const FAB_ROUTES = [
             { name: 'Add Supplier', Icon: Truck, kind: 'event', event: 'repairstock:add-supplier' },
         ],
     },
+    {
+        path: '/staff/sales',
+        actions: [
+            { name: 'New Sale', Icon: ShoppingCart, kind: 'event', event: 'repairstock:new-sale' },
+        ],
+    },
 ];
 
 // e.g. "Real Mobile Care" -> "RM", single-word names -> first 2 letters

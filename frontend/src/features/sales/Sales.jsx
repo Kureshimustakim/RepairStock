@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
@@ -15,6 +15,13 @@ export default function Sales() {
     const [selectedSale, setSelectedSale] = useState(null);
     const [editSale, setEditSale] = useState(null);
     const queryClient = useQueryClient();
+
+    // Lets the layout's context-aware FAB switch to the POS view without navigating
+    useEffect(() => {
+        const handler = () => setView('pos');
+        window.addEventListener('repairstock:new-sale', handler);
+        return () => window.removeEventListener('repairstock:new-sale', handler);
+    }, []);
 
     const { data: sales = [], isLoading: salesLoading, refetch } = useQuery({
         queryKey: ['sales'],
