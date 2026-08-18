@@ -1,12 +1,27 @@
 from typing import List
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
+from pymongo import ReturnDocument
 from app.api import deps
 from app.db.session import db_manager
 from app.models.purchases import Purchase, PurchaseCreate
 from app.models.user import User
 
 router = APIRouter()
+
+
+async def generate_reference_number(supplier_id: str) -> str:
+    """Per-supplier sequential reference (PO-001, PO-002, ...) -- an internal
+    tracking number for purchases where no real supplier invoice was received,
+    distinct from the optional manually-entered invoice_number."""
+    counter = await db_manager.db.counters.find_one_and_update(
+        {"_id": f"purchase_ref:{supplier_id}"},
+        {"$inc": {"seq": 1}},
+        upsert=True,
+        return_document=ReturnDocument.AFTER,
+    )
+    return f"PO-{counter['seq']:03d}"
+
 
 @router.post("/", response_model=Purchase)
 async def create_purchase(
@@ -22,6 +37,7 @@ async def create_purchase(
     if not purchase_dict.get("id"):
         purchase_dict.pop("id", None)
     purchase_dict["created_by"] = current_user.username
+    purchase_dict["reference_number"] = await generate_reference_number(purchase_input.supplier_id)
     purchase_obj = Purchase(**purchase_dict)
     doc = purchase_obj.model_dump()
 
@@ -203,6 +219,8 @@ async def update_purchase(
     update_doc = purchase_input.model_dump()
     update_doc.pop("id", None)
     update_doc["created_by"] = old_purchase.get("created_by", current_user.username)
+    # reference_number is assigned once at creation and never regenerated
+    update_doc["reference_number"] = old_purchase.get("reference_number")
     update_doc["updated_at"] = datetime.now(timezone.utc).isoformat()
 
     await db_manager.db.purchases.update_one(

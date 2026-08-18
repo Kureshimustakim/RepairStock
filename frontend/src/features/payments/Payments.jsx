@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Plus, Search, TrendingUp, TrendingDown } from 'lucide-react';
@@ -10,8 +11,20 @@ import PaymentList from './components/PaymentList';
 import PaymentDialog from './components/PaymentDialog';
 
 export default function Payments() {
+    const location = useLocation();
+    const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [prefill, setPrefill] = useState(null);
+
+    // Lets a Purchase's "Pay Now" shortcut jump straight into a pre-filled payment
+    useEffect(() => {
+        if (location.state?.autoOpen) {
+            setPrefill(location.state.prefill || null);
+            setDialogOpen(true);
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state]);
 
     const { data: payments = [], isLoading } = useQuery({
         queryKey: ['payments'],
@@ -118,7 +131,11 @@ export default function Payments() {
 
             <PaymentList payments={filteredPayments} loading={isLoading} />
 
-            <PaymentDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+            <PaymentDialog
+                open={dialogOpen}
+                onOpenChange={(open) => { setDialogOpen(open); if (!open) setPrefill(null); }}
+                prefill={prefill}
+            />
         </div>
     );
 }

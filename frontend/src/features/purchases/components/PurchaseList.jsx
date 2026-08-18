@@ -4,6 +4,9 @@ import { ShoppingBag, Truck } from 'lucide-react';
 
 const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
+const isOverdue = (purchase) =>
+    purchase.due_amount > 0 && purchase.due_date && new Date(purchase.due_date) < new Date().setHours(0, 0, 0, 0);
+
 export default function PurchaseList({ purchases, loading, onViewPurchase }) {
     if (loading) {
         return <div className="text-center py-10">Loading purchase history...</div>;
@@ -35,16 +38,27 @@ export default function PurchaseList({ purchases, loading, onViewPurchase }) {
                                 <h3 className="font-semibold truncate flex items-center gap-2">
                                     <Truck className="w-4 h-4 text-muted-foreground shrink-0" />
                                     <span className="truncate">{purchase.supplier_name}</span>
+                                    {purchase.reference_number && (
+                                        <span className="text-[10px] font-mono text-muted-foreground bg-secondary px-1 rounded shrink-0">
+                                            {purchase.reference_number}
+                                        </span>
+                                    )}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
                                     {new Date(purchase.created_at).toLocaleDateString()} · {purchase.items?.length || 0} item(s) · Paid {formatCurrency(purchase.paid_amount)}
+                                    {purchase.invoice_number && ` · Inv# ${purchase.invoice_number}`}
                                 </p>
                             </div>
-                            <div className="text-right shrink-0">
+                            <div className="text-right shrink-0 space-y-1">
                                 <p className="font-bold">{formatCurrency(purchase.total)}</p>
-                                <Badge variant={purchase.due_amount > 0 ? "destructive" : "success"} className="mt-1">
+                                <Badge variant={purchase.due_amount > 0 ? "destructive" : "success"} className="block w-fit ml-auto">
                                     {purchase.due_amount > 0 ? `Due: ₹${purchase.due_amount.toLocaleString('en-IN')}` : 'Paid'}
                                 </Badge>
+                                {isOverdue(purchase) && (
+                                    <Badge variant="destructive" className="block w-fit ml-auto bg-red-700 hover:bg-red-700">
+                                        Overdue
+                                    </Badge>
+                                )}
                             </div>
                         </div>
                     </CardContent>

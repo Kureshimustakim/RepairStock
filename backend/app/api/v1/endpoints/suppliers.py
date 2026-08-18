@@ -12,6 +12,12 @@ router = APIRouter()
 async def create_supplier(
     supplier_input: SupplierCreate, current_user: User = Depends(deps.get_current_user)
 ):
+    existing = await db_manager.db.suppliers.find_one({"phone": supplier_input.phone}, {"_id": 0, "name": 1})
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A supplier with this phone number already exists ({existing.get('name')})",
+        )
     supplier_data = supplier_input.model_dump()
     if not supplier_data.get("id"):
         supplier_data.pop("id", None)

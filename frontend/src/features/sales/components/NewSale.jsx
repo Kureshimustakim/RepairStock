@@ -17,7 +17,8 @@ import {
     CreditCard,
     User,
     Save,
-    Loader2
+    Loader2,
+    AlertTriangle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../../../lib/utils';
@@ -101,6 +102,14 @@ export default function NewSale({ onComplete, onCancel }) {
     const total = Math.max(0, subtotal - discount);
     const due = Math.max(0, total - (parseFloat(paidAmount) || 0));
 
+    // Total cost basis (COGS) for the cart, to warn if the sale (after
+    // discount) would go below what the goods actually cost.
+    const totalCost = useMemo(() => cart.reduce((sum, item) => {
+        const product = products.find(p => p.id === item.product_id);
+        return sum + (product?.cost_price || 0) * item.quantity;
+    }, 0), [cart, products]);
+    const isBelowCost = cart.length > 0 && total < totalCost;
+
     // Payment method options
     const paymentMethods = [
         { value: 'cash', label: 'Cash' },
@@ -128,6 +137,13 @@ export default function NewSale({ onComplete, onCancel }) {
     const handleCheckout = () => {
         if (cart.length === 0) {
             return toast.error("Cart is empty");
+        }
+
+        if (isBelowCost) {
+            const confirmed = window.confirm(
+                `This sale totals ₹${total.toFixed(2)}, below the ₹${totalCost.toFixed(2)} cost of the items (₹${(totalCost - total).toFixed(2)} loss). Complete anyway?`
+            );
+            if (!confirmed) return;
         }
 
         const customer = customers.find(c => c.id === selectedCustomer);
@@ -276,8 +292,14 @@ export default function NewSale({ onComplete, onCancel }) {
                         <Separator />
                         <div className="flex justify-between font-bold text-lg">
                             <span>Total</span>
-                            <span>₹{total.toFixed(2)}</span>
+                            <span className={isBelowCost ? 'text-amber-600' : ''}>₹{total.toFixed(2)}</span>
                         </div>
+                        {isBelowCost && (
+                            <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2">
+                                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                                <span>Below cost by ₹{(totalCost - total).toFixed(2)} — items cost ₹{totalCost.toFixed(2)} total.</span>
+                            </div>
+                        )}
                         <div className="flex justify-between items-center">
                             <span>Paid Amount</span>
                             <Input

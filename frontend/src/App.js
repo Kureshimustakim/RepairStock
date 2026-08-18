@@ -388,7 +388,7 @@ function App() {
                   path="/staff/reports"
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
-                      {hasPermission('reports') ? <Reports /> : <Navigate to="/staff/dashboard" replace />}
+                      {hasPermission('reports') ? <Reports user={user} /> : <Navigate to="/staff/dashboard" replace />}
                     </StaffLayout>
                   }
                 />

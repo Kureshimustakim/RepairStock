@@ -21,6 +21,12 @@ logger = logging.getLogger(__name__)
 async def create_product(
     product_input: ProductCreate, current_user: User = Depends(deps.get_staff_or_admin_user)
 ):
+    existing = await db_manager.db.products.find_one({"sku": product_input.sku}, {"_id": 0, "name": 1})
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A product with this SKU already exists ({existing.get('name')})",
+        )
     product_data = product_input.model_dump()
     if not product_data.get("id"):
         product_data.pop("id", None)

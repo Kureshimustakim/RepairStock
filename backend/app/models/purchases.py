@@ -21,6 +21,9 @@ class Purchase(BaseModel):
     paid_amount: float
     due_amount: float
     payment_method: str
+    reference_number: Optional[str] = None
+    invoice_number: Optional[str] = None
+    due_date: Optional[str] = None
     created_by: str
     created_at: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
@@ -39,3 +42,5 @@ class PurchaseCreate(BaseModel):
     paid_amount: float
     due_amount: float
     payment_method: str
+    invoice_number: Optional[str] = None
+    due_date: Optional[str] = None

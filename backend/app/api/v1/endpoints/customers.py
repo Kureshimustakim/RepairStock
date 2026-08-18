@@ -12,6 +12,12 @@ router = APIRouter()
 async def create_customer(
     customer_input: CustomerCreate, current_user: User = Depends(deps.get_current_user)
 ):
+    existing = await db_manager.db.customers.find_one({"phone": customer_input.phone}, {"_id": 0, "name": 1})
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A customer with this phone number already exists ({existing.get('name')})",
+        )
     customer_data = customer_input.model_dump()
     if not customer_data.get("id"):
         customer_data.pop("id", None)

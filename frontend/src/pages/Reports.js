@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { toast } from 'sonner';
 import { FileText, Download, Calendar, TrendingUp, TrendingDown, IndianRupee, Users, Truck, ArrowDownLeft, ArrowUpRight, Wrench } from 'lucide-react';
 
-export default function Reports() {
+export default function Reports({ user }) {
   const [searchParams] = useSearchParams();
   const [dateRange, setDateRange] = useState({
     start_date: '',
@@ -329,16 +329,17 @@ export default function Reports() {
 
         {/* Outstanding Report */}
         <TabsContent value="outstanding" className="space-y-6">
-          <OutstandingReport />
+          <OutstandingReport user={user} />
         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-function OutstandingReport() {
+function OutstandingReport({ user }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [sendingReminders, setSendingReminders] = useState(false);
 
   const fetchOutstanding = async () => {
     setLoading(true);
@@ -355,6 +356,24 @@ function OutstandingReport() {
   useEffect(() => {
     fetchOutstanding();
   }, []);
+
+  const sendReminders = async () => {
+    setSendingReminders(true);
+    try {
+      const res = await axiosInstance.post('/notifications/overdue-reminders', { days_overdue: 7 });
+      const totalSent = (res.data.sent || 0) + (res.data.retailer_sent || 0);
+      const totalFailed = (res.data.failed || 0) + (res.data.retailer_failed || 0);
+      if (totalSent === 0 && totalFailed === 0) {
+        toast.info('No customers are overdue by 7+ days since their last purchase.');
+      } else {
+        toast.success(`Reminders sent: ${totalSent}${totalFailed > 0 ? ` (${totalFailed} failed)` : ''}`);
+      }
+    } catch (error) {
+      toast.error('Failed to send reminders');
+    } finally {
+      setSendingReminders(false);
+    }
+  };
 
   if (loading) return <p className="text-center py-8 text-muted-foreground">Loading...</p>;
   if (!data) return null;
@@ -385,10 +404,23 @@ function OutstandingReport() {
       {/* Parties Lists */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="card-premium p-6 premium-surface">
-          <h3 className="font-bold text-lg mb-4 text-green-700">
-            <Users className="w-5 h-5 inline mr-2" />
-            Customers Who Owe You
-          </h3>
+          <div className="flex items-center justify-between mb-4 gap-2">
+            <h3 className="font-bold text-lg text-green-700">
+              <Users className="w-5 h-5 inline mr-2" />
+              Customers Who Owe You
+            </h3>
+            {user?.role === 'admin' && data.receivable.parties.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={sendReminders}
+                disabled={sendingReminders}
+                title="Sends an SMS/WhatsApp reminder to customers overdue 7+ days since their last purchase"
+              >
+                {sendingReminders ? 'Sending...' : 'Send Reminders'}
+              </Button>
+            )}
+          </div>
           {data.receivable.parties.length === 0 ? (
             <p className="text-muted-foreground text-sm">No outstanding receivables</p>
           ) : (
@@ -464,11 +496,14 @@ function LedgerReport({ customers, suppliers }) {
     }
   };
 
+  // Only auto-loads for the "View Ledger" deep-link from Customers/Suppliers
+  // (arrives with ?id= already set) -- manual dropdown selection on this page
+  // should always require the View Ledger button, not fetch on every change.
   useEffect(() => {
-    if (selectedParty) {
+    if (searchParams.get('id')) {
       fetchLedger();
     }
-  }, [selectedParty]);
+  }, []);
 
   const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 

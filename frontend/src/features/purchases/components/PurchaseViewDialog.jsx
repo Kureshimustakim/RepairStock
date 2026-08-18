@@ -1,17 +1,37 @@
+import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { Separator } from '../../../components/ui/separator';
-import { Truck, Pencil, Trash2 } from 'lucide-react';
+import { Truck, Pencil, Trash2, IndianRupee } from 'lucide-react';
 
 const fmt = (val) =>
     new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
 export default function PurchaseViewDialog({ open, onOpenChange, purchase, onEdit, onDeletePurchase }) {
+    const navigate = useNavigate();
     if (!purchase) return null;
 
     const methodLabel = {
         cash: 'Cash', bank_transfer: 'Bank Transfer', credit: 'Credit',
+    };
+
+    const isOverdue = purchase.due_amount > 0 && purchase.due_date
+        && new Date(purchase.due_date) < new Date().setHours(0, 0, 0, 0);
+
+    const payNow = () => {
+        onOpenChange(false);
+        navigate('/staff/payments', {
+            state: {
+                autoOpen: true,
+                prefill: {
+                    entity_type: 'supplier',
+                    entity_id: purchase.supplier_id,
+                    amount: purchase.due_amount,
+                    notes: `${purchase.reference_number || ''} ${purchase.invoice_number ? `(Inv# ${purchase.invoice_number})` : ''}`.trim(),
+                },
+            },
+        });
     };
 
     return (
@@ -36,11 +56,14 @@ export default function PurchaseViewDialog({ open, onOpenChange, purchase, onEdi
                 </DialogHeader>
 
                 {/* Header */}
-                <div className="flex justify-between text-sm text-muted-foreground mb-1">
+                <div className="flex justify-between items-center text-sm text-muted-foreground mb-1">
                     <span>{new Date(purchase.created_at).toLocaleString()}</span>
-                    <Badge variant={purchase.due_amount > 0 ? 'destructive' : 'success'}>
-                        {purchase.due_amount > 0 ? 'Partial / Due' : 'Fully Paid'}
-                    </Badge>
+                    <div className="flex items-center gap-1.5">
+                        {isOverdue && <Badge variant="destructive" className="bg-red-700 hover:bg-red-700">Overdue</Badge>}
+                        <Badge variant={purchase.due_amount > 0 ? 'destructive' : 'success'}>
+                            {purchase.due_amount > 0 ? 'Partial / Due' : 'Fully Paid'}
+                        </Badge>
+                    </div>
                 </div>
 
                 {/* Supplier */}
@@ -51,6 +74,26 @@ export default function PurchaseViewDialog({ open, onOpenChange, purchase, onEdi
                         </span>
                         <span className="font-semibold">{purchase.supplier_name}</span>
                     </div>
+                    {purchase.reference_number && (
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Reference #</span>
+                            <span className="font-mono">{purchase.reference_number}</span>
+                        </div>
+                    )}
+                    {purchase.invoice_number && (
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Invoice #</span>
+                            <span>{purchase.invoice_number}</span>
+                        </div>
+                    )}
+                    {purchase.due_date && (
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Due Date</span>
+                            <span className={isOverdue ? 'font-semibold text-red-600' : ''}>
+                                {new Date(purchase.due_date).toLocaleDateString()}
+                            </span>
+                        </div>
+                    )}
                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Payment Method</span>
                         <span className="capitalize">{methodLabel[purchase.payment_method] ?? purchase.payment_method}</span>
@@ -89,6 +132,12 @@ export default function PurchaseViewDialog({ open, onOpenChange, purchase, onEdi
                         </div>
                     )}
                 </div>
+
+                {purchase.due_amount > 0 && (
+                    <Button onClick={payNow} className="w-full gap-2">
+                        <IndianRupee className="w-4 h-4" /> Pay {fmt(purchase.due_amount)} Now
+                    </Button>
+                )}
 
                 {purchase.notes && (
                     <p className="text-xs text-muted-foreground border-t pt-2">Notes: {purchase.notes}</p>

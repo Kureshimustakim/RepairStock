@@ -12,6 +12,34 @@ export const STATUS_COLUMNS = [
     { id: 'Cancelled', label: 'Cancelled', icon: XCircle, color: 'text-slate-500', bg: 'bg-slate-500/10', border: 'border-slate-200' },
 ];
 
+// Only meaningful for jobs still in an active (non-terminal) status -- a
+// completed/cancelled job isn't "stuck" waiting on anything anymore.
+const ACTIVE_STATUSES = ['Pending', 'In Progress', 'Ready for Pickup'];
+
+function daysSince(dateStr) {
+    if (!dateStr) return null;
+    const created = new Date(dateStr);
+    if (Number.isNaN(created.getTime())) return null;
+    return Math.floor((Date.now() - created.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function AgeBadge({ job }) {
+    if (!ACTIVE_STATUSES.includes(job.status)) return null;
+    const days = daysSince(job.created_at);
+    if (days === null) return null;
+    const label = days === 0 ? 'Today' : days === 1 ? '1 day ago' : `${days} days ago`;
+    const colorClass = days >= 5
+        ? 'bg-red-100 text-red-600'
+        : days >= 2
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-muted text-muted-foreground';
+    return (
+        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 ${colorClass}`}>
+            {label}
+        </span>
+    );
+}
+
 function ColumnJobs({ jobs, onEdit, onPrintReceipt }) {
     return (
         <div className="flex flex-col gap-3 pr-2 pb-2">
@@ -29,9 +57,12 @@ function ColumnJobs({ jobs, onEdit, onPrintReceipt }) {
                             </span>
                         </div>
 
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <User className="w-3 h-3 shrink-0" />
-                            <span className="truncate min-w-0">{job.customer_name}</span>
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+                                <User className="w-3 h-3 shrink-0" />
+                                <span className="truncate min-w-0">{job.customer_name}</span>
+                            </div>
+                            <AgeBadge job={job} />
                         </div>
 
                         <div className="text-xs bg-muted/50 p-2 rounded text-muted-foreground line-clamp-2">

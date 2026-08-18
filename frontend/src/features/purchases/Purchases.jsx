@@ -19,11 +19,14 @@ export default function Purchases() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingPurchase, setEditingPurchase] = useState(null);
     const [selectedPurchase, setSelectedPurchase] = useState(null);
+    const [prefillProductId, setPrefillProductId] = useState(null);
     const queryClient = useQueryClient();
 
-    // Lets Dashboard's Quick Actions jump straight into the Add dialog
+    // Lets Dashboard's Quick Actions jump straight into the Add dialog, and
+    // Low Stock Alerts' "Reorder" shortcut pre-fill a starting line item
     useEffect(() => {
         if (location.state?.autoOpen) {
+            setPrefillProductId(location.state.prefillProductId || null);
             setDialogOpen(true);
             navigate(location.pathname, { replace: true, state: {} });
         }
@@ -99,8 +102,9 @@ export default function Purchases() {
 
             <PurchaseDialog
                 open={dialogOpen}
-                onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingPurchase(null); }}
+                onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditingPurchase(null); setPrefillProductId(null); } }}
                 purchase={editingPurchase}
+                prefillProductId={prefillProductId}
             />
 
             <PurchaseViewDialog

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,7 +21,7 @@ const paymentSchema = z.object({
     notes: z.string().optional(),
 });
 
-export default function PaymentDialog({ open, onOpenChange }) {
+export default function PaymentDialog({ open, onOpenChange, prefill = null }) {
     const queryClient = useQueryClient();
     const [entities, setEntities] = useState([]);
 
@@ -41,11 +41,35 @@ export default function PaymentDialog({ open, onOpenChange }) {
     });
 
     const entityType = form.watch('entity_type');
+    const skipEntityResetRef = useRef(false);
 
     useEffect(() => {
         setEntities(entityType === 'customer' ? customers : suppliers);
-        form.setValue('entity_id', ''); // Reset selection when type changes
-    }, [entityType, customers, suppliers, form]);
+        if (skipEntityResetRef.current) {
+            // This repopulation was caused by the prefill reset below, not a
+            // manual type switch -- don't clear the entity_id it just set.
+            skipEntityResetRef.current = false;
+            return;
+        }
+        form.setValue('entity_id', '');
+    }, [entityType, customers, suppliers]);
+
+    // A Purchase's "Pay Now" shortcut arrives with a specific entity + amount
+    // pre-filled.
+    useEffect(() => {
+        if (open && prefill) {
+            skipEntityResetRef.current = true;
+            form.reset({
+                entity_type: prefill.entity_type || 'customer',
+                entity_id: prefill.entity_id || '',
+                amount: prefill.amount ?? '',
+                payment_method: 'cash',
+                notes: prefill.notes || '',
+            });
+        } else if (!open) {
+            form.reset({ entity_type: 'customer', entity_id: '', amount: '', payment_method: 'cash', notes: '' });
+        }
+    }, [open, prefill]);
 
     const mutation = useMutation({
         mutationFn: async (values) => {

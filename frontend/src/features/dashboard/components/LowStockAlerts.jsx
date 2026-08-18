@@ -1,15 +1,14 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
-import { Bell, AlertTriangle } from 'lucide-react';
-import { toast } from 'sonner';
+import { AlertTriangle, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function LowStockAlerts({ className, products, loading }) {
     const navigate = useNavigate();
 
-    const handleNotify = (e) => {
+    const reorder = (e, product) => {
         e.stopPropagation();
-        toast.success("Low stock notifications sent to admins.");
+        navigate('/staff/purchases', { state: { autoOpen: true, prefillProductId: product.id } });
     };
 
     return (
@@ -27,7 +26,7 @@ export default function LowStockAlerts({ className, products, loading }) {
                 </CardDescription>
             </CardHeader>
             <CardContent className="p-4 pt-2">
-                <div className="space-y-4">
+                <div className="space-y-2">
                     {loading ? (
                         <p className="text-sm text-muted-foreground">Checking inventory...</p>
                     ) : products?.length === 0 ? (
@@ -39,17 +38,20 @@ export default function LowStockAlerts({ className, products, loading }) {
                                     <p className="text-sm font-semibold text-slate-900 truncate">{product.name}</p>
                                     <p className="text-xs text-slate-500 truncate">SKU: {product.sku}</p>
                                 </div>
-                                <div className="text-right shrink-0">
+                                <div className="flex items-center gap-2 shrink-0">
                                     <p className="text-sm font-bold text-rose-600">{product.current_stock} left</p>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 gap-1 px-2 text-xs"
+                                        onClick={(e) => reorder(e, product)}
+                                        title="Start a purchase to restock this product"
+                                    >
+                                        <ShoppingCart className="w-3 h-3" /> Reorder
+                                    </Button>
                                 </div>
                             </div>
                         ))
-                    )}
-
-                    {products?.length > 0 && (
-                        <Button onClick={handleNotify} variant="outline" className="w-full mt-2">
-                            <Bell className="mr-2 h-4 w-4" /> Send Alert
-                        </Button>
                     )}
                 </div>
             </CardContent>

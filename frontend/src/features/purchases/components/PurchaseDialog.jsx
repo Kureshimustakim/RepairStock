@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { getErrorMessage } from '../../../utils/errors';
@@ -8,16 +8,20 @@ import { Input } from '../../../components/ui/input';
 import { Label } from '../../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
 import { Card } from '../../../components/ui/card';
+import DatePicker from '../../../components/DatePicker';
 import { Plus, X, Package, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 
-export default function PurchaseDialog({ open, onOpenChange, purchase = null }) {
+export default function PurchaseDialog({ open, onOpenChange, purchase = null, prefillProductId = null }) {
     const queryClient = useQueryClient();
     const isEditing = !!purchase;
     const [items, setItems] = useState([]);
     const [selectedSupplier, setSelectedSupplier] = useState('');
     const [paymentMethod, setPaymentMethod] = useState('cash');
     const [paidAmount, setPaidAmount] = useState('');
+    const [invoiceNumber, setInvoiceNumber] = useState('');
+    const [dueDate, setDueDate] = useState('');
+    const prefilledRef = useRef(false);
 
     // Current Item State
     const [currentItemId, setCurrentItemId] = useState('');
@@ -35,6 +39,8 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
             setSelectedSupplier(purchase.supplier_id || '');
             setPaymentMethod(purchase.payment_method || 'cash');
             setPaidAmount(String(purchase.paid_amount || ''));
+            setInvoiceNumber(purchase.invoice_number || '');
+            setDueDate(purchase.due_date || '');
         }
     }, [purchase, open]);
 
@@ -45,14 +51,39 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
             setSelectedSupplier(purchase.supplier_id || '');
             setPaymentMethod(purchase.payment_method || 'cash');
             setPaidAmount(String(purchase.paid_amount || ''));
+            setInvoiceNumber(purchase.invoice_number || '');
+            setDueDate(purchase.due_date || '');
         } else if (!isOpen) {
             setItems([]);
             setSelectedSupplier('');
             setPaidAmount('');
             setPaymentMethod('cash');
+            setInvoiceNumber('');
+            setDueDate('');
+            prefilledRef.current = false;
         }
         onOpenChange(isOpen);
     };
+
+    // Low Stock Alerts' "Reorder" shortcut: pre-fill a starting line item
+    // sized to bring stock back up to the product's min_stock_level.
+    useEffect(() => {
+        if (open && !purchase && prefillProductId && !prefilledRef.current && products.length > 0) {
+            const product = products.find(p => p.id === prefillProductId);
+            if (product) {
+                const suggestedQty = Math.max((product.min_stock_level || 0) - (product.current_stock || 0), 1);
+                const price = product.cost_price || 0;
+                setItems([{
+                    product_id: product.id,
+                    product_name: product.name,
+                    quantity: suggestedQty,
+                    price,
+                    total: suggestedQty * price,
+                }]);
+            }
+            prefilledRef.current = true;
+        }
+    }, [open, purchase, prefillProductId, products]);
 
     // Helpers
     const currentProduct = useMemo(() => products.find(p => p.id === currentItemId), [products, currentItemId]);
@@ -113,7 +144,9 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
             total,
             paid_amount: Number(paidAmount) || 0,
             due_amount: due,
-            payment_method: paymentMethod
+            payment_method: paymentMethod,
+            invoice_number: invoiceNumber || null,
+            due_date: dueDate || null,
         });
     };
 
@@ -149,6 +182,14 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null }) 
                                     <SelectItem value="credit">Credit</SelectItem>
                                 </SelectContent>
                             </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Invoice Number (optional)</Label>
+                            <Input placeholder="e.g. INV-1042" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Due Date (optional)</Label>
+                            <DatePicker value={dueDate} onChange={setDueDate} placeholder="No due date" />
                         </div>
                     </div>
 
