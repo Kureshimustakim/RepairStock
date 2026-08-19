@@ -274,6 +274,37 @@ async def update_repair_job(
 
         update_dict["parts_used"] = [p.model_dump() for p in repair_update.parts_used]
 
+    # Reconcile customer.outstanding_balance for whatever this update changes
+    # about completion/payment state -- handles complete-then-pay-later,
+    # complete-and-pay-together (net zero), and un-marking Paid back to
+    # Unpaid, regardless of order. Computed once here so both the status
+    # block above and the payment_status block below stay in sync with it.
+    was_completed = bool(job.get("completed_at"))
+    was_paid = job.get("payment_status") == "Paid"
+    will_be_completed = was_completed or repair_update.status == "Completed"
+    will_be_paid = (
+        repair_update.payment_status
+        if repair_update.payment_status is not None
+        else job.get("payment_status")
+    ) == "Paid"
+
+    reconcile_customer_id = job.get("customer_id")
+    if reconcile_customer_id and (was_completed or will_be_completed):
+        finalized_cost = (
+            repair_update.actual_cost
+            if repair_update.actual_cost is not None
+            else job.get("actual_cost")
+        ) or job.get("cost_estimate", 0)
+
+        was_debt = was_completed and not was_paid
+        will_be_debt = will_be_completed and not will_be_paid
+        if finalized_cost > 0 and was_debt != will_be_debt:
+            balance_delta = finalized_cost if will_be_debt else -finalized_cost
+            await db_manager.db.customers.update_one(
+                {"id": reconcile_customer_id},
+                {"$inc": {"outstanding_balance": balance_delta}},
+            )
+
     # Handle payment status change — record payment when marked Paid
     if repair_update.payment_status and repair_update.payment_status != job.get("payment_status"):
         update_dict["payment_status"] = repair_update.payment_status
@@ -284,11 +315,7 @@ async def update_repair_job(
                 or job.get("cost_estimate", 0)
             )
             # Always record the payment so it shows in Payment History, even
-            # for walk-ins with no saved customer record. This intentionally
-            # does NOT touch customer.outstanding_balance -- repairs aren't
-            # tracked as sale debt, so there's nothing to offset (the ledger
-            # query separately excludes payment_method="Repair" to avoid
-            # showing a phantom credit there).
+            # for walk-ins with no saved customer record.
             if amount > 0:
                 customer_id = job.get("customer_id")
                 payment_dict = {
