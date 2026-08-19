@@ -9,49 +9,15 @@ from app.models.repair import RepairJob, RepairJobCreate, RepairJobUpdate
 from app.models.payment import Payment
 from app.models.user import User
 from app.services.sms import send_repair_status_sms
+from app.core.security import BoundedRateLimiter
 import logging
 
 # rate limiting for public tracking (prevent brute force)
-# Uses an OrderedDict with a max size cap to prevent unbounded memory growth.
-from collections import OrderedDict
-
 _PUBLIC_TRACKING_WINDOW = 60 * 60  # 1 hour
 _PUBLIC_TRACKING_LIMIT = 20
 _PUBLIC_TRACKING_MAX_IPS = 10000  # Max tracked IPs to prevent memory exhaustion
 
-
-class _BoundedRateLimiter:
-    """Simple bounded rate limiter that evicts oldest IPs when full."""
-
-    def __init__(self, max_ips: int, window: int, limit: int):
-        self._store: OrderedDict = OrderedDict()
-        self._max_ips = max_ips
-        self._window = window
-        self._limit = limit
-
-    def is_rate_limited(self, key: str) -> bool:
-        now_ts = datetime.now(timezone.utc).timestamp()
-        attempts = self._store.get(key, [])
-        # Filter to only recent attempts within the window
-        attempts = [ts for ts in attempts if now_ts - ts < self._window]
-
-        if len(attempts) >= self._limit:
-            self._store[key] = attempts
-            return True
-
-        attempts.append(now_ts)
-        self._store[key] = attempts
-        # Move to end (most recently used)
-        self._store.move_to_end(key)
-
-        # Evict oldest entries if we exceed max tracked IPs
-        while len(self._store) > self._max_ips:
-            self._store.popitem(last=False)
-
-        return False
-
-
-_public_tracking_limiter = _BoundedRateLimiter(
+_public_tracking_limiter = BoundedRateLimiter(
     max_ips=_PUBLIC_TRACKING_MAX_IPS,
     window=_PUBLIC_TRACKING_WINDOW,
     limit=_PUBLIC_TRACKING_LIMIT,
@@ -295,6 +261,11 @@ async def update_repair_job(
         update_dict["is_urgent"] = repair_update.is_urgent
 
     if repair_update.parts_used is not None:
+        if job.get("status") == "Delivered":
+            raise HTTPException(
+                status_code=400,
+                detail="Parts used cannot be changed after a repair has been delivered",
+            )
         # Deduct inventory for new parts (compare with existing parts)
         old_parts = job.get("parts_used", [])
         old_parts_map = {}

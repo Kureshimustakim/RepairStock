@@ -3,21 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '../../../components/ui/card';
 import { Input } from '../../../components/ui/input';
 import { Badge } from '../../../components/ui/badge';
-import StatTile from '../../../components/StatTile';
+import { Tabs, TabsList, TabsTrigger } from '../../../components/ui/tabs';
 import StatusPill from './StatusPill';
-import { Search, Wrench, Sparkles, Smartphone, Phone } from 'lucide-react';
+import { Search, Smartphone, Phone } from 'lucide-react';
 import { buildBackendAssetUrl } from '../../../App';
-import { ACTIVE_STATUSES, isInProgress } from '../utils/repairStatus';
+import { ACTIVE_STATUSES } from '../utils/repairStatus';
 import { getDeviceBrandStyle } from '../utils/deviceBrand';
 
 const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN')}`;
-
-function isToday(dateStr) {
-    if (!dateStr) return false;
-    const d = new Date(dateStr);
-    const now = new Date();
-    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-}
 
 function RepairRow({ job }) {
     const navigate = useNavigate();
@@ -65,9 +58,6 @@ export default function RepairsList({ jobs, initialStatusFilter }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [activeFilter, setActiveFilter] = useState(initialStatusFilter || 'All');
 
-    const activeRepairsCount = jobs.filter((j) => isInProgress(j.status)).length;
-    const newTodayCount = jobs.filter((j) => isToday(j.created_at)).length;
-
     const filteredJobs = useMemo(() => {
         const query = searchQuery.toLowerCase();
         let list = jobs.filter((j) =>
@@ -83,11 +73,6 @@ export default function RepairsList({ jobs, initialStatusFilter }) {
 
     return (
         <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-                <StatTile label="Active repairs" value={activeRepairsCount} icon={Wrench} color="primary" />
-                <StatTile label="New today" value={newTodayCount} icon={Sparkles} color="green" />
-            </div>
-
             <div className="relative">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -98,29 +83,16 @@ export default function RepairsList({ jobs, initialStatusFilter }) {
                 />
             </div>
 
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-                <button
-                    onClick={() => setActiveFilter('All')}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${activeFilter === 'All'
-                        ? 'bg-foreground text-background border-foreground'
-                        : 'text-muted-foreground bg-muted border-transparent'
-                        }`}
-                >
-                    All ({jobs.length})
-                </button>
-                {ACTIVE_STATUSES.map((s) => (
-                    <button
-                        key={s.id}
-                        onClick={() => setActiveFilter(s.id)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${activeFilter === s.id
-                            ? `${s.bg} ${s.color} ${s.border}`
-                            : 'text-muted-foreground bg-muted border-transparent'
-                            }`}
-                    >
-                        {s.label} ({jobs.filter((j) => j.status === s.id).length})
-                    </button>
-                ))}
-            </div>
+            <Tabs value={activeFilter} onValueChange={setActiveFilter}>
+                <TabsList className="w-full flex-wrap justify-start gap-1 bg-card border border-border shadow-premium p-1 rounded-xl h-auto">
+                    <TabsTrigger value="All" className="rounded-lg font-semibold">All ({jobs.length})</TabsTrigger>
+                    {ACTIVE_STATUSES.map((s) => (
+                        <TabsTrigger key={s.id} value={s.id} className="rounded-lg font-semibold whitespace-nowrap">
+                            {s.label} ({jobs.filter((j) => j.status === s.id).length})
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+            </Tabs>
 
             <div className="space-y-2">
                 {filteredJobs.map((job) => (

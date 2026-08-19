@@ -1,11 +1,10 @@
-import { Inbox, Search, Clock3, PackageSearch, Wrench, CheckCircle2, PartyPopper, XCircle, AlertTriangle, Undo2 } from 'lucide-react';
+import { Inbox, Search, PackageSearch, Wrench, CheckCircle2, PartyPopper, XCircle, AlertTriangle, Undo2 } from 'lucide-react';
 
 // Linear happy-path progression -- order matters, it drives the filled/gray
 // split on the detail page's tappable status pills.
 export const ACTIVE_STATUSES = [
     { id: 'Received', label: 'Received', icon: Inbox, color: 'text-slate-600', bg: 'bg-slate-100', border: 'border-slate-200' },
     { id: 'Checking', label: 'Checking', icon: Search, color: 'text-blue-600', bg: 'bg-blue-100', border: 'border-blue-200' },
-    { id: 'Awaiting Approval', label: 'Awaiting Approval', icon: Clock3, color: 'text-amber-600', bg: 'bg-amber-100', border: 'border-amber-200' },
     { id: 'Awaiting Parts', label: 'Awaiting Parts', icon: PackageSearch, color: 'text-amber-600', bg: 'bg-amber-100', border: 'border-amber-200' },
     { id: 'In Repair', label: 'In Repair', icon: Wrench, color: 'text-indigo-600', bg: 'bg-indigo-100', border: 'border-indigo-200' },
     { id: 'Ready for Delivery', label: 'Ready for Delivery', icon: CheckCircle2, color: 'text-green-600', bg: 'bg-green-100', border: 'border-green-200' },

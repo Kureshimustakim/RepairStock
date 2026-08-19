@@ -135,9 +135,14 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
         });
     };
 
+    const partsLocked = jobToEdit?.status === 'Delivered';
+
     const mutation = useMutation({
         mutationFn: async (values) => {
-            const payload = { ...values, parts_used: parts };
+            // Once delivered, parts_used is locked server-side too -- omit it
+            // entirely rather than resending the unchanged list, since the
+            // backend now rejects any parts_used on a Delivered job outright.
+            const payload = partsLocked ? { ...values } : { ...values, parts_used: parts };
             if (jobToEdit) {
                 await axiosInstance.put(`/repair-jobs/${jobToEdit.job_id}`, payload);
             } else {
@@ -326,11 +331,15 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                 <div className="flex items-center gap-2">
                                     <Package className="w-4 h-4 text-muted-foreground" />
                                     <h4 className="font-semibold text-sm">Parts Used</h4>
-                                    <span className="text-xs text-muted-foreground">(deducted from inventory)</span>
+                                    <span className="text-xs text-muted-foreground">
+                                        {partsLocked ? '(locked after delivery)' : '(deducted from inventory)'}
+                                    </span>
                                 </div>
-                                <Button type="button" variant="outline" size="sm" onClick={addPart} className="gap-1">
-                                    <Plus className="w-3 h-3" /> Add Part
-                                </Button>
+                                {!partsLocked && (
+                                    <Button type="button" variant="outline" size="sm" onClick={addPart} className="gap-1">
+                                        <Plus className="w-3 h-3" /> Add Part
+                                    </Button>
+                                )}
                             </div>
                             {parts.length === 0 && (
                                 <p className="text-xs text-muted-foreground text-center py-2">No parts added</p>
@@ -338,7 +347,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                             {parts.map((part, idx) => (
                                 <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
                                     <div className="col-span-2 sm:col-span-5">
-                                        <Select value={part.product_id} onValueChange={(value) => updatePart(idx, 'product_id', value)}>
+                                        <Select value={part.product_id} onValueChange={(value) => updatePart(idx, 'product_id', value)} disabled={partsLocked}>
                                             <SelectTrigger>
                                                 <SelectValue placeholder="Select part…" />
                                             </SelectTrigger>
@@ -357,6 +366,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                             value={part.quantity}
                                             onChange={(e) => updatePart(idx, 'quantity', parseInt(e.target.value) || 1)}
                                             placeholder="Qty"
+                                            disabled={partsLocked}
                                         />
                                     </div>
                                     <div className="col-span-1 sm:col-span-3">
@@ -365,12 +375,15 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                             value={part.unit_price}
                                             onChange={(e) => updatePart(idx, 'unit_price', parseFloat(e.target.value) || 0)}
                                             placeholder="Price ₹"
+                                            disabled={partsLocked}
                                         />
                                     </div>
                                     <div className="col-span-2 sm:col-span-2 flex justify-end">
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => removePart(idx)} className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50">
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                        </Button>
+                                        {!partsLocked && (
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => removePart(idx)} className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50">
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                            </Button>
+                                        )}
                                     </div>
                                 </div>
                             ))}

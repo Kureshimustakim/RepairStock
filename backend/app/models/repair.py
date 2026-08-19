@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 class PartUsed(BaseModel):
     product_id: str
     product_name: str
-    quantity: int
-    unit_price: float
+    quantity: int = Field(gt=0)
+    unit_price: float = Field(ge=0)
 
 class RepairJob(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -23,9 +23,9 @@ class RepairJob(BaseModel):
     image_url: Optional[str] = None
     is_urgent: bool = False
     problem: str
-    cost_estimate: float
-    actual_cost: Optional[float] = None
-    advance: float = 0.0
+    cost_estimate: float = Field(ge=0)
+    actual_cost: Optional[float] = Field(default=None, ge=0)
+    advance: float = Field(ge=0, default=0.0)
     expected_delivery: Optional[str] = None
     payment_method: Optional[str] = None
     status: str
@@ -54,8 +54,8 @@ class RepairJobCreate(BaseModel):
     image_url: Optional[str] = None
     is_urgent: bool = False
     problem: str
-    cost_estimate: float
-    advance: float = 0.0
+    cost_estimate: float = Field(ge=0)
+    advance: float = Field(ge=0, default=0.0)
     expected_delivery: Optional[str] = None
     notes: Optional[str] = None
     parts_used: Optional[List[PartUsed]] = None
@@ -69,9 +69,9 @@ class RepairJobUpdate(BaseModel):
     device_model: Optional[str] = None
     imei: Optional[str] = None
     problem: Optional[str] = None
-    cost_estimate: Optional[float] = None
-    actual_cost: Optional[float] = None
-    advance: Optional[float] = None
+    cost_estimate: Optional[float] = Field(default=None, ge=0)
+    actual_cost: Optional[float] = Field(default=None, ge=0)
+    advance: Optional[float] = Field(default=None, ge=0)
     expected_delivery: Optional[str] = None
     payment_method: Optional[str] = None
     notes: Optional[str] = None

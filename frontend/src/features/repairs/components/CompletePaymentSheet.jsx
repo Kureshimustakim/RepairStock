@@ -16,27 +16,40 @@ const PAYMENT_METHODS = [
 export default function CompletePaymentSheet({ job, open, onOpenChange, onConfirm, isPending }) {
     const [finalAmount, setFinalAmount] = useState('');
     const [paymentMethod, setPaymentMethod] = useState('cash');
+    const [collectNow, setCollectNow] = useState(true);
 
     useEffect(() => {
         if (open && job) {
             setFinalAmount(String(job.actual_cost || job.cost_estimate || 0));
             setPaymentMethod('cash');
+            setCollectNow(true);
         }
     }, [open, job]);
 
     if (!job) return null;
 
+    // Walk-ins (no saved customer_id) have no account to carry a balance on,
+    // so "add to account" only makes sense for a linked customer/retailer.
+    const canAddToAccount = !!job.customer_id;
     const advance = job.advance || 0;
     const finalNum = parseFloat(finalAmount) || 0;
     const balanceDue = Math.max(0, finalNum - advance);
 
     const handleConfirm = () => {
-        onConfirm({
-            status: 'Delivered',
-            actual_cost: finalNum,
-            payment_status: 'Paid',
-            payment_method: paymentMethod,
-        });
+        if (canAddToAccount && !collectNow) {
+            onConfirm({
+                status: 'Delivered',
+                actual_cost: finalNum,
+                payment_status: 'Unpaid',
+            });
+        } else {
+            onConfirm({
+                status: 'Delivered',
+                actual_cost: finalNum,
+                payment_status: 'Paid',
+                payment_method: paymentMethod,
+            });
+        }
     };
 
     return (
@@ -69,30 +82,65 @@ export default function CompletePaymentSheet({ job, open, onOpenChange, onConfir
                         </div>
                     </div>
 
-                    <div className="space-y-2">
-                        <Label>Payment Method</Label>
-                        <div className="grid grid-cols-3 gap-2">
-                            {PAYMENT_METHODS.map((m) => (
+                    {canAddToAccount && (
+                        <div className="space-y-2">
+                            <Label>Payment</Label>
+                            <div className="grid grid-cols-2 gap-2">
                                 <button
-                                    key={m.value}
                                     type="button"
-                                    onClick={() => setPaymentMethod(m.value)}
-                                    className={`py-2 text-sm font-semibold rounded-lg border transition-all ${paymentMethod === m.value
+                                    onClick={() => setCollectNow(true)}
+                                    className={`py-2 text-sm font-semibold rounded-lg border transition-all ${collectNow
                                         ? 'bg-indigo-600 text-white border-indigo-600'
                                         : 'bg-white text-gray-700 border-gray-200 hover:border-indigo-300'
                                         }`}
                                 >
-                                    {m.label}
+                                    Collected Now
                                 </button>
-                            ))}
+                                <button
+                                    type="button"
+                                    onClick={() => setCollectNow(false)}
+                                    className={`py-2 text-sm font-semibold rounded-lg border transition-all ${!collectNow
+                                        ? 'bg-indigo-600 text-white border-indigo-600'
+                                        : 'bg-white text-gray-700 border-gray-200 hover:border-indigo-300'
+                                        }`}
+                                >
+                                    Add to Account
+                                </button>
+                            </div>
+                            {!collectNow && (
+                                <p className="text-xs text-muted-foreground">
+                                    {fmt(balanceDue)} will be added to {job.customer_name}'s outstanding balance, to be settled later.
+                                </p>
+                            )}
                         </div>
-                    </div>
+                    )}
+
+                    {(collectNow || !canAddToAccount) && (
+                        <div className="space-y-2">
+                            <Label>Payment Method</Label>
+                            <div className="grid grid-cols-3 gap-2">
+                                {PAYMENT_METHODS.map((m) => (
+                                    <button
+                                        key={m.value}
+                                        type="button"
+                                        onClick={() => setPaymentMethod(m.value)}
+                                        className={`py-2 text-sm font-semibold rounded-lg border transition-all ${paymentMethod === m.value
+                                            ? 'bg-indigo-600 text-white border-indigo-600'
+                                            : 'bg-white text-gray-700 border-gray-200 hover:border-indigo-300'
+                                            }`}
+                                    >
+                                        {m.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <DrawerFooter className="pt-0">
                     <Button onClick={handleConfirm} disabled={isPending} className="gap-2">
                         {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-                        Mark Delivered
+                        {canAddToAccount && !collectNow ? `Deliver — Add ${fmt(balanceDue)} to Account` : 'Mark Delivered & Paid'}
                     </Button>
                 </DrawerFooter>
             </DrawerContent>
