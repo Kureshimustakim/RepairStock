@@ -11,24 +11,19 @@ import {
     Search,
     Users,
     Phone,
-    Mail,
-    MapPin,
-    Edit,
-    Trash,
-    MessageCircle,
     TrendingUp,
     IndianRupee,
-    BookOpen,
-    Shield
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import CustomerDialog from './components/CustomerDialog';
+import CustomerViewDialog from './components/CustomerViewDialog';
 import { toast } from 'sonner';
 
 export default function Customers({ typeFilter = 'all' }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingCustomer, setEditingCustomer] = useState(null);
+    const [selectedCustomer, setSelectedCustomer] = useState(null);
     const [portalDialogCustomer, setPortalDialogCustomer] = useState(null);
     const [portalUsername, setPortalUsername] = useState('');
     const [portalPassword, setPortalPassword] = useState('');
@@ -121,76 +116,27 @@ export default function Customers({ typeFilter = 'all' }) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredCustomers.map((customer) => (
-                    <Card key={customer.id} className="group hover:shadow-lg transition-all">
-                        <CardContent className="p-6 space-y-4">
-                            <div className="flex justify-between items-start">
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">
-                                        {customer.name.charAt(0)}
+                    <Card
+                        key={customer.id}
+                        className="group hover:shadow-lg transition-all cursor-pointer"
+                        onClick={() => setSelectedCustomer(customer)}
+                    >
+                        <CardContent className="p-4">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">
+                                    {customer.name.charAt(0)}
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                        <h3 className="font-bold text-base leading-tight truncate">{customer.name}</h3>
+                                        {customer.customer_type === 'retailer' && (
+                                            <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-blue-100 text-blue-700 rounded-full shrink-0">Retailer</span>
+                                        )}
                                     </div>
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-2">
-                                            <h3 className="font-bold text-lg leading-tight truncate">{customer.name}</h3>
-                                            {customer.customer_type === 'retailer' && (
-                                                <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-blue-100 text-blue-700 rounded-full shrink-0">Retailer</span>
-                                            )}
-                                        </div>
-                                        <div className="flex items-center text-sm text-muted-foreground gap-1">
-                                            <Phone className="w-3 h-3 shrink-0" /> <span className="truncate">{customer.phone}</span>
-                                        </div>
+                                    <div className="flex items-center text-sm text-muted-foreground gap-1">
+                                        <Phone className="w-3 h-3 shrink-0" /> <span className="truncate">{customer.phone}</span>
                                     </div>
                                 </div>
-                            </div>
-
-                            <div className="grid gap-2 text-sm">
-                                {customer.email && (
-                                    <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                                        <Mail className="w-4 h-4 shrink-0" /> <span className="truncate">{customer.email}</span>
-                                    </div>
-                                )}
-                                {customer.address && (
-                                    <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                                        <MapPin className="w-4 h-4 shrink-0" /> <span className="truncate">{customer.address}</span>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="pt-4 border-t flex items-center justify-between text-sm">
-                                <div>
-                                    <span className="text-muted-foreground">Total Purchases: </span>
-                                    <span className="font-bold text-foreground">
-                                        ₹{(customer.total_purchases || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                    </span>
-                                </div>
-                                <div>
-                                    <span className="text-muted-foreground">Balance: </span>
-                                    <span className={customer.outstanding_balance > 0 ? "font-bold text-red-600" : "font-bold text-green-600"}>
-                                        ₹{(customer.outstanding_balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-2 pt-2">
-                                <Button size="sm" variant="outline" onClick={() => navigate(`/staff/reports?tab=ledger&party=customer&id=${customer.id}`)}>
-                                    <BookOpen className="w-4 h-4 mr-1" /> Ledger
-                                </Button>
-                                <Button size="sm" variant="outline" onClick={() => handleEdit(customer)}>
-                                    <Edit className="w-4 h-4 mr-1" /> Edit
-                                </Button>
-                                <Button size="sm" variant="outline" className="text-green-600 hover:text-green-700 hover:bg-green-50" onClick={() => openWhatsApp(customer.phone, customer.name)}>
-                                    <MessageCircle className="w-4 h-4 mr-1" /> Chat
-                                </Button>
-                                {customer.customer_type === 'retailer' && !customer.portal_user_id && (
-                                    <Button size="sm" variant="outline" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50" onClick={() => setPortalDialogCustomer(customer)}>
-                                        <Shield className="w-4 h-4 mr-1" /> Give Access
-                                    </Button>
-                                )}
-                                {customer.portal_user_id && (
-                                    <span className="text-[10px] font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full">Portal Active ✓</span>
-                                )}
-                                <Button size="icon" variant="destructive" className="h-8 w-8 ml-auto" onClick={() => handleDelete(customer.id)}>
-                                    <Trash className="w-4 h-4" />
-                                </Button>
                             </div>
                         </CardContent>
                     </Card>
@@ -206,6 +152,17 @@ export default function Customers({ typeFilter = 'all' }) {
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
                 customer={editingCustomer}
+            />
+
+            <CustomerViewDialog
+                open={!!selectedCustomer}
+                onOpenChange={(open) => { if (!open) setSelectedCustomer(null); }}
+                customer={selectedCustomer}
+                onEdit={() => { handleEdit(selectedCustomer); setSelectedCustomer(null); }}
+                onDelete={() => { handleDelete(selectedCustomer.id); setSelectedCustomer(null); }}
+                onChat={() => openWhatsApp(selectedCustomer.phone, selectedCustomer.name)}
+                onLedger={() => { navigate(`/staff/reports?tab=ledger&party=customer&id=${selectedCustomer.id}`); setSelectedCustomer(null); }}
+                onGiveAccess={() => { setPortalDialogCustomer(selectedCustomer); setSelectedCustomer(null); }}
             />
 
             {/* Portal Access Dialog */}

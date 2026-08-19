@@ -8,7 +8,7 @@ import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
-import { Search, Grid, List, Download, Upload } from 'lucide-react';
+import { Search, Grid, List, Download, Upload, SlidersHorizontal } from 'lucide-react';
 import ProductList from './components/ProductList';
 import ProductDialog from './components/ProductDialog';
 import StockAdjustDialog from './components/StockAdjustDialog';
@@ -26,6 +26,7 @@ export default function Products() {
     const [editingProduct, setEditingProduct] = useState(null);
     const [adjustProduct, setAdjustProduct] = useState(null);
     const [importOpen, setImportOpen] = useState(false);
+    const [filtersOpen, setFiltersOpen] = useState(false);
 
     const { data: products = [], isLoading } = useQuery({
         queryKey: ['products'],
@@ -137,49 +138,65 @@ export default function Products() {
                 <p className="text-muted-foreground">Manage your inventory and stock levels</p>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-4 items-center bg-card p-4 rounded-lg border">
-                <div className="relative flex-1 w-full">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Search products..."
-                        className="pl-9"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
-                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                    <SelectTrigger className="w-full md:w-[180px]">
-                        <SelectValue placeholder="Category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Categories</SelectItem>
-                        {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-                <Select value={stockFilter} onValueChange={setStockFilter}>
-                    <SelectTrigger className="w-full md:w-[180px]">
-                        <SelectValue placeholder="Stock Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Stock</SelectItem>
-                        <SelectItem value="low">Low Stock</SelectItem>
-                        <SelectItem value="out">Out of Stock</SelectItem>
-                    </SelectContent>
-                </Select>
-                <div className="flex gap-2">
-                    <Button variant="outline" size="icon" onClick={() => setViewMode('grid')} className={viewMode === 'grid' ? "bg-accent" : ""}>
-                        <Grid className="w-4 h-4" />
-                    </Button>
-                    <Button variant="outline" size="icon" onClick={() => setViewMode('list')} className={viewMode === 'list' ? "bg-accent" : ""}>
-                        <List className="w-4 h-4" />
-                    </Button>
-                    <Button variant="outline" size="icon" onClick={handleExport}>
-                        <Download className="w-4 h-4" />
-                    </Button>
-                    <Button variant="outline" size="icon" onClick={() => setImportOpen(true)}>
-                        <Upload className="w-4 h-4" />
+            <div className="bg-card p-4 rounded-lg border space-y-3">
+                <div className="flex gap-2 items-center">
+                    <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search products..."
+                            className="pl-9"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setFiltersOpen(v => !v)}
+                        className={filtersOpen ? "bg-accent" : ""}
+                        aria-label="Toggle filters and view options"
+                    >
+                        <SlidersHorizontal className="w-4 h-4" />
                     </Button>
                 </div>
+
+                {filtersOpen && (
+                    <div className="flex flex-col md:flex-row gap-4 items-center pt-1 border-t">
+                        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                            <SelectTrigger className="w-full md:w-[180px] mt-3 md:mt-0">
+                                <SelectValue placeholder="Category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Categories</SelectItem>
+                                {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select value={stockFilter} onValueChange={setStockFilter}>
+                            <SelectTrigger className="w-full md:w-[180px]">
+                                <SelectValue placeholder="Stock Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Stock</SelectItem>
+                                <SelectItem value="low">Low Stock</SelectItem>
+                                <SelectItem value="out">Out of Stock</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <div className="flex gap-2">
+                            <Button variant="outline" size="icon" onClick={() => setViewMode('grid')} className={viewMode === 'grid' ? "bg-accent" : ""}>
+                                <Grid className="w-4 h-4" />
+                            </Button>
+                            <Button variant="outline" size="icon" onClick={() => setViewMode('list')} className={viewMode === 'list' ? "bg-accent" : ""}>
+                                <List className="w-4 h-4" />
+                            </Button>
+                            <Button variant="outline" size="icon" onClick={handleExport}>
+                                <Download className="w-4 h-4" />
+                            </Button>
+                            <Button variant="outline" size="icon" onClick={() => setImportOpen(true)}>
+                                <Upload className="w-4 h-4" />
+                            </Button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             <ProductList

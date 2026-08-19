@@ -1,30 +1,28 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { Card, CardContent } from '../../components/ui/card';
 import StatTile from '../../components/StatTile';
-import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import {
     Search,
     Truck,
     Phone,
-    Mail,
-    MapPin,
-    Edit,
-    Trash,
-    MessageCircle,
     TrendingUp,
-    IndianRupee
+    IndianRupee,
 } from 'lucide-react';
 import SupplierDialog from './components/SupplierDialog';
+import SupplierViewDialog from './components/SupplierViewDialog';
 import { toast } from 'sonner';
 
 export default function Suppliers() {
     const [searchQuery, setSearchQuery] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingSupplier, setEditingSupplier] = useState(null);
+    const [selectedSupplier, setSelectedSupplier] = useState(null);
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
 
     const { data: suppliers = [], isLoading } = useQuery({
         queryKey: ['suppliers'],
@@ -90,54 +88,22 @@ export default function Suppliers() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredSuppliers.map((supplier) => (
-                    <Card key={supplier.id} className="group hover:shadow-lg transition-all border-amber-500/10 hover:border-amber-500/30">
-                        <CardContent className="p-6 space-y-4">
-                            <div className="flex justify-between items-start">
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 font-bold text-lg shrink-0">
-                                        {supplier.name.charAt(0)}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <h3 className="font-bold text-lg leading-tight truncate">{supplier.name}</h3>
-                                        <div className="flex items-center text-sm text-muted-foreground gap-1">
-                                            <Phone className="w-3 h-3 shrink-0" /> <span className="truncate">{supplier.phone}</span>
-                                        </div>
+                    <Card
+                        key={supplier.id}
+                        className="group hover:shadow-lg transition-all border-amber-500/10 hover:border-amber-500/30 cursor-pointer"
+                        onClick={() => setSelectedSupplier(supplier)}
+                    >
+                        <CardContent className="p-4">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 font-bold text-lg shrink-0">
+                                    {supplier.name.charAt(0)}
+                                </div>
+                                <div className="min-w-0">
+                                    <h3 className="font-bold text-base leading-tight truncate">{supplier.name}</h3>
+                                    <div className="flex items-center text-sm text-muted-foreground gap-1">
+                                        <Phone className="w-3 h-3 shrink-0" /> <span className="truncate">{supplier.phone}</span>
                                     </div>
                                 </div>
-                            </div>
-
-                            <div className="grid gap-2 text-sm">
-                                {supplier.email && (
-                                    <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                                        <Mail className="w-4 h-4 shrink-0" /> <span className="truncate">{supplier.email}</span>
-                                    </div>
-                                )}
-                                {supplier.address && (
-                                    <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                                        <MapPin className="w-4 h-4 shrink-0" /> <span className="truncate">{supplier.address}</span>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="pt-4 border-t flex items-center justify-between text-sm">
-                                <div>
-                                    <span className="text-muted-foreground">Due: </span>
-                                    <span className={supplier.outstanding_balance > 0 ? "font-bold text-red-600" : "font-bold text-green-600"}>
-                                        ₹{(supplier.outstanding_balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 pt-2">
-                                <Button size="sm" variant="outline" className="flex-1" onClick={() => handleEdit(supplier)}>
-                                    <Edit className="w-4 h-4 mr-2" /> Edit
-                                </Button>
-                                <Button size="sm" variant="outline" className="flex-1 text-green-600 hover:text-green-700 hover:bg-green-50" onClick={() => openWhatsApp(supplier.phone, supplier.name)}>
-                                    <MessageCircle className="w-4 h-4 mr-2" /> Chat
-                                </Button>
-                                <Button size="icon" variant="destructive" className="h-9 w-9" onClick={() => handleDelete(supplier.id)}>
-                                    <Trash className="w-4 h-4" />
-                                </Button>
                             </div>
                         </CardContent>
                     </Card>
@@ -153,6 +119,16 @@ export default function Suppliers() {
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
                 supplier={editingSupplier}
+            />
+
+            <SupplierViewDialog
+                open={!!selectedSupplier}
+                onOpenChange={(open) => { if (!open) setSelectedSupplier(null); }}
+                supplier={selectedSupplier}
+                onEdit={() => { handleEdit(selectedSupplier); setSelectedSupplier(null); }}
+                onDelete={() => { handleDelete(selectedSupplier.id); setSelectedSupplier(null); }}
+                onChat={() => openWhatsApp(selectedSupplier.phone, selectedSupplier.name)}
+                onLedger={() => { navigate(`/staff/reports?tab=ledger&party=supplier&id=${selectedSupplier.id}`); setSelectedSupplier(null); }}
             />
         </div>
     );
