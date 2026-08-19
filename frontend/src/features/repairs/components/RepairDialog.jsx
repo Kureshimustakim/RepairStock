@@ -35,14 +35,18 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
     const [customerSearch, setCustomerSearch] = useState('');
     const [showCustomerSuggestions, setShowCustomerSuggestions] = useState(false);
 
+    // Shares the same query key ('customers'/'products') the rest of the app
+    // uses, so this dialog's cache gets invalidated (and shows newly added
+    // customers/products) whenever any other screen adds or edits one --
+    // a separate key here would go stale and silently hide new entries.
     const { data: customers = [] } = useQuery({
-        queryKey: ['customers-list'],
+        queryKey: ['customers'],
         queryFn: async () => (await axiosInstance.get('/customers')).data,
         enabled: open,
     });
 
     const { data: products = [] } = useQuery({
-        queryKey: ['products-list'],
+        queryKey: ['products'],
         queryFn: async () => (await axiosInstance.get('/products')).data,
         enabled: open,
     });
@@ -292,7 +296,9 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                             </SelectTrigger>
                                             <SelectContent>
                                                 {products.map(p => (
-                                                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                                    <SelectItem key={p.id} value={p.id}>
+                                                        {p.name}{p.quality ? ` (${p.quality})` : ''} — ₹{p.retail_price} · {p.current_stock} in stock
+                                                    </SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>

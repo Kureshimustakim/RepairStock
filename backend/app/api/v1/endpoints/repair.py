@@ -202,6 +202,22 @@ async def update_repair_job(
         
         if repair_update.status == "Completed" and not job.get("completed_at"):
             update_dict["completed_at"] = datetime.now(timezone.utc).isoformat()
+            # Count the finalized repair cost toward the customer's purchase
+            # history, same as a Sale's total counts immediately (even on
+            # credit). Guarded by "not completed_at yet" so this only fires
+            # once per job, not again on later edits.
+            customer_id = job.get("customer_id")
+            if customer_id:
+                finalized_cost = (
+                    repair_update.actual_cost
+                    or job.get("actual_cost")
+                    or job.get("cost_estimate", 0)
+                )
+                if finalized_cost > 0:
+                    await db_manager.db.customers.update_one(
+                        {"id": customer_id},
+                        {"$inc": {"total_purchases": finalized_cost}},
+                    )
     
     if repair_update.actual_cost is not None:
         update_dict["actual_cost"] = repair_update.actual_cost

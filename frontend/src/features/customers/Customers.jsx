@@ -157,6 +157,12 @@ export default function Customers({ typeFilter = 'all' }) {
 
                             <div className="pt-4 border-t flex items-center justify-between text-sm">
                                 <div>
+                                    <span className="text-muted-foreground">Total Purchases: </span>
+                                    <span className="font-bold text-foreground">
+                                        ₹{(customer.total_purchases || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </span>
+                                </div>
+                                <div>
                                     <span className="text-muted-foreground">Balance: </span>
                                     <span className={customer.outstanding_balance > 0 ? "font-bold text-red-600" : "font-bold text-green-600"}>
                                         ₹{(customer.outstanding_balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
