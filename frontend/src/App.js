@@ -25,6 +25,7 @@ import ShopProfile from './pages/ShopProfile';
 import Preferences from './pages/Preferences';
 import RetailerComingSoon from './pages/RetailerComingSoon';
 import Repairs from './features/repairs/Repairs';
+import RepairDetail from './features/repairs/RepairDetail';
 
 // UI Components
 import { Toaster } from './components/ui/sonner';
@@ -336,6 +337,14 @@ function App() {
                   element={
                     <StaffLayout user={user} onLogout={handleLogout}>
                       <Repairs />
+                    </StaffLayout>
+                  }
+                />
+                <Route
+                  path="/staff/repairs/:jobId"
+                  element={
+                    <StaffLayout user={user} onLogout={handleLogout}>
+                      <RepairDetail />
                     </StaffLayout>
                   }
                 />

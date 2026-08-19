@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../components/ui/card';
 import { Wrench } from 'lucide-react';
 import { axiosInstance } from '../../../App';
-import { STATUS_COLUMNS } from '../../repairs/components/RepairKanban';
+import { ACTIVE_STATUSES } from '../../repairs/utils/repairStatus';
 
 export default function RepairStatusCard({ className }) {
     const navigate = useNavigate();
@@ -13,7 +13,7 @@ export default function RepairStatusCard({ className }) {
         queryFn: async () => (await axiosInstance.get('/repair-jobs')).data
     });
 
-    const counts = STATUS_COLUMNS.reduce((acc, col) => {
+    const counts = ACTIVE_STATUSES.reduce((acc, col) => {
         acc[col.id] = jobs.filter((job) => job.status === col.id).length;
         return acc;
     }, {});
@@ -35,8 +35,8 @@ export default function RepairStatusCard({ className }) {
                 {isLoading ? (
                     <p className="text-sm text-muted-foreground">Loading repair jobs...</p>
                 ) : (
-                    <div className="grid grid-cols-5 gap-2">
-                        {STATUS_COLUMNS.map((col) => (
+                    <div className="grid grid-cols-4 gap-2">
+                        {ACTIVE_STATUSES.map((col) => (
                             <button
                                 key={col.id}
                                 onClick={() => goToStatus(col.id)}

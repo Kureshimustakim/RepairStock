@@ -50,7 +50,7 @@ async def get_dashboard_stats(
         # sales figures above -- counted at completion, since that's when
         # a repair's payment_status="Paid" actually means money was received.
         paid_repairs = await db_manager.db.repair_jobs.find(
-            {"status": "Completed", "payment_status": "Paid"},
+            {"status": "Delivered", "payment_status": "Paid"},
             {"_id": 0, "actual_cost": 1, "cost_estimate": 1, "completed_at": 1, "created_at": 1}
         ).to_list(10000)
 
@@ -155,7 +155,7 @@ async def day_end_summary(
         {"_id": 0, "status": 1, "actual_cost": 1, "cost_estimate": 1}
     ).to_list(1000)
     repairs_count = len(repairs_today)
-    repairs_completed = len([r for r in repairs_today if r.get("status") == "Completed"])
+    repairs_completed = len([r for r in repairs_today if r.get("status") == "Delivered"])
 
     # Cash in hand estimate (collected from sales + payments in - payments out)
     cash_in_hand = total_collected_sales + total_payments_in - total_payments_out

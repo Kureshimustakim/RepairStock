@@ -37,7 +37,7 @@ async def sales_report(
 
     # Repair revenue, kept as its own line rather than merged into total_sales
     # -- product sales and repair service revenue are different things.
-    repair_query = {"status": "Completed", "payment_status": "Paid"}
+    repair_query = {"status": "Delivered", "payment_status": "Paid"}
     if start_date and end_date:
         repair_query["completed_at"] = {"$gte": start_date, "$lte": end_date}
     paid_repairs = await db_manager.db.repair_jobs.find(
@@ -458,10 +458,10 @@ async def customer_ledger(
         })
 
     for repair in repairs:
-        # Only a finalized (Completed) repair's cost counts as a real debit --
+        # Only a finalized (Delivered) repair's cost counts as a real debit --
         # an in-progress job's cost_estimate can still change, so it shouldn't
         # show as firm money owed yet.
-        is_finalized = repair.get("status") == "Completed"
+        is_finalized = repair.get("status") == "Delivered"
         cost = (repair.get("actual_cost") or repair.get("cost_estimate", 0)) if is_finalized else 0
         entries.append({
             "date": repair.get("created_at"),

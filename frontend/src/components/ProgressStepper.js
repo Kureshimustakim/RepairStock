@@ -1,25 +1,8 @@
-import { CheckCircle2, Circle, Clock } from 'lucide-react';
-
-const steps = [
-  { id: 'Pending', label: 'Received', icon: Circle },
-  { id: 'In Progress', label: 'Diagnosing', icon: Clock },
-  { id: 'Repairing', label: 'Repairing', icon: Clock },
-  { id: 'Quality Check', label: 'Quality Check', icon: Clock },
-  { id: 'Ready for Pickup', label: 'Ready', icon: CheckCircle2 },
-  { id: 'Completed', label: 'Completed', icon: CheckCircle2 },
-];
-
-const statusOrder = {
-  'Pending': 0,
-  'In Progress': 1,
-  'Repairing': 2,
-  'Quality Check': 3,
-  'Ready for Pickup': 4,
-  'Completed': 5,
-};
+import { CheckCircle2, Circle } from 'lucide-react';
+import { ACTIVE_STATUSES, getActiveStatusIndex } from '../features/repairs/utils/repairStatus';
 
 export default function ProgressStepper({ currentStatus }) {
-  const currentIndex = statusOrder[currentStatus] || 0;
+  const currentIndex = Math.max(0, getActiveStatusIndex(currentStatus));
 
   return (
     <div className="w-full py-8">
@@ -28,16 +11,16 @@ export default function ProgressStepper({ currentStatus }) {
         <div className="absolute top-6 left-0 right-0 h-1 bg-slate-700/30 rounded-full">
           <div
             className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-500 ease-out"
-            style={{ width: `${(currentIndex / (steps.length - 1)) * 100}%` }}
+            style={{ width: `${(currentIndex / (ACTIVE_STATUSES.length - 1)) * 100}%` }}
           />
         </div>
 
         {/* Steps */}
         <div className="relative flex justify-between">
-          {steps.map((step, index) => {
+          {ACTIVE_STATUSES.map((step, index) => {
             const isActive = index <= currentIndex;
             const isCurrent = index === currentIndex;
-            const Icon = step.icon;
+            const Icon = isActive ? CheckCircle2 : Circle;
 
             return (
               <div key={step.id} className="flex flex-col items-center flex-1">

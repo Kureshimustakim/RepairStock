@@ -61,6 +61,8 @@ _public_tracking_limiter = _BoundedRateLimiter(
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
+TERMINAL_STATUSES = ["Cancelled", "Unrepairable", "Returned Without Repair"]
+
 async def generate_job_id() -> str:
     """Generate human-readable job ID (e.g., REP-2025-001)"""
     year = datetime.now(timezone.utc).year
@@ -93,7 +95,7 @@ async def create_repair_job(
     if not repair_dict.get("id"):
         repair_dict.pop("id", None)
     repair_dict["job_id"] = job_id
-    repair_dict["status"] = "Pending"
+    repair_dict["status"] = "Received"
     repair_dict["created_by"] = current_user.username
 
     deducted_parts = []
@@ -129,6 +131,22 @@ async def create_repair_job(
                 {"$inc": {"current_stock": part.quantity}},
             )
         raise HTTPException(status_code=500, detail="Failed to create repair job") from e
+
+    # Advance collected at intake is recorded for audit trail only -- repairs
+    # stay cash-basis-at-delivery, so this does NOT touch outstanding_balance
+    # or total_purchases (those are reconciled once, at delivery).
+    if repair_input.advance and repair_input.advance > 0:
+        payment_dict = {
+            "entity_type": "customer",
+            "entity_id": repair_input.customer_id or job_id,
+            "entity_name": repair_input.customer_name,
+            "amount": repair_input.advance,
+            "payment_method": "Advance",
+            "notes": f"Advance for repair job {job_id}",
+            "created_by": current_user.username,
+        }
+        payment_obj = Payment(**payment_dict)
+        await db_manager.db.payments.insert_one(payment_obj.model_dump())
 
     logger.info(f"Repair job created: {job_id} by {current_user.username}")
     return repair_obj
@@ -188,8 +206,8 @@ async def update_repair_job(
     
     if repair_update.status:
         update_dict["status"] = repair_update.status
-        # Send SMS if status changed to Ready for Pickup or Completed
-        if repair_update.status in ["Ready for Pickup", "Completed"] and old_status != repair_update.status:
+        # Send SMS if status changed to Ready for Delivery or Delivered
+        if repair_update.status in ["Ready for Delivery", "Delivered"] and old_status != repair_update.status:
             try:
                 send_repair_status_sms(
                     phone_number=job.get("customer_phone", ""),
@@ -199,8 +217,8 @@ async def update_repair_job(
                 )
             except Exception as e:
                 logger.error(f"Failed to send SMS for job {job_id}: {e}")
-        
-        if repair_update.status == "Completed" and not job.get("completed_at"):
+
+        if repair_update.status == "Delivered" and not job.get("completed_at"):
             update_dict["completed_at"] = datetime.now(timezone.utc).isoformat()
             # Count the finalized repair cost toward the customer's purchase
             # history, same as a Sale's total counts immediately (even on
@@ -218,9 +236,54 @@ async def update_repair_job(
                         {"id": customer_id},
                         {"$inc": {"total_purchases": finalized_cost}},
                     )
+
+        if repair_update.status in TERMINAL_STATUSES and not job.get("terminal_at"):
+            update_dict["terminal_at"] = datetime.now(timezone.utc).isoformat()
+            # The job won't be repaired -- restore any parts already deducted.
+            for part in job.get("parts_used") or []:
+                pid = part.get("product_id") if isinstance(part, dict) else part.product_id
+                qty = part.get("quantity", 0) if isinstance(part, dict) else part.quantity
+                if qty > 0:
+                    await db_manager.db.products.update_one(
+                        {"id": pid},
+                        {"$inc": {"current_stock": qty}},
+                    )
     
+    if repair_update.customer_name is not None:
+        update_dict["customer_name"] = repair_update.customer_name
+
+    if repair_update.customer_phone is not None:
+        update_dict["customer_phone"] = repair_update.customer_phone
+
+    if repair_update.customer_email is not None:
+        update_dict["customer_email"] = repair_update.customer_email
+
+    if repair_update.device_brand is not None:
+        update_dict["device_brand"] = repair_update.device_brand
+
+    if repair_update.device_model is not None:
+        update_dict["device_model"] = repair_update.device_model
+
+    if repair_update.imei is not None:
+        update_dict["imei"] = repair_update.imei
+
+    if repair_update.problem is not None:
+        update_dict["problem"] = repair_update.problem
+
+    if repair_update.cost_estimate is not None:
+        update_dict["cost_estimate"] = repair_update.cost_estimate
+
     if repair_update.actual_cost is not None:
         update_dict["actual_cost"] = repair_update.actual_cost
+
+    if repair_update.advance is not None:
+        update_dict["advance"] = repair_update.advance
+
+    if repair_update.expected_delivery is not None:
+        update_dict["expected_delivery"] = repair_update.expected_delivery
+
+    if repair_update.payment_method is not None:
+        update_dict["payment_method"] = repair_update.payment_method
 
     if repair_update.notes is not None:
         update_dict["notes"] = repair_update.notes
@@ -287,7 +350,7 @@ async def update_repair_job(
     # block above and the payment_status block below stay in sync with it.
     was_completed = bool(job.get("completed_at"))
     was_paid = job.get("payment_status") == "Paid"
-    will_be_completed = was_completed or repair_update.status == "Completed"
+    will_be_completed = was_completed or repair_update.status == "Delivered"
     will_be_paid = (
         repair_update.payment_status
         if repair_update.payment_status is not None
@@ -301,11 +364,17 @@ async def update_repair_job(
             if repair_update.actual_cost is not None
             else job.get("actual_cost")
         ) or job.get("cost_estimate", 0)
+        advance = (
+            repair_update.advance
+            if repair_update.advance is not None
+            else job.get("advance", 0)
+        )
+        due_amount = max(0, finalized_cost - advance)
 
         was_debt = was_completed and not was_paid
         will_be_debt = will_be_completed and not will_be_paid
-        if finalized_cost > 0 and was_debt != will_be_debt:
-            balance_delta = finalized_cost if will_be_debt else -finalized_cost
+        if due_amount > 0 and was_debt != will_be_debt:
+            balance_delta = due_amount if will_be_debt else -due_amount
             await db_manager.db.customers.update_one(
                 {"id": reconcile_customer_id},
                 {"$inc": {"outstanding_balance": balance_delta}},
@@ -315,21 +384,31 @@ async def update_repair_job(
     if repair_update.payment_status and repair_update.payment_status != job.get("payment_status"):
         update_dict["payment_status"] = repair_update.payment_status
         if repair_update.payment_status == "Paid":
-            amount = (
+            finalized_cost = (
                 repair_update.actual_cost
-                or job.get("actual_cost")
-                or job.get("cost_estimate", 0)
+                if repair_update.actual_cost is not None
+                else job.get("actual_cost")
+            ) or job.get("cost_estimate", 0)
+            advance = (
+                repair_update.advance
+                if repair_update.advance is not None
+                else job.get("advance", 0)
             )
+            # Only the remaining due amount is recorded here -- the advance
+            # (if any) was already recorded as its own Payment at intake, so
+            # using the full cost again here would double-count it.
+            amount = max(0, finalized_cost - advance)
             # Always record the payment so it shows in Payment History, even
             # for walk-ins with no saved customer record.
             if amount > 0:
                 customer_id = job.get("customer_id")
+                payment_method = repair_update.payment_method or job.get("payment_method") or "Repair"
                 payment_dict = {
                     "entity_type": "customer",
                     "entity_id": customer_id or job_id,
                     "entity_name": job.get("customer_name", ""),
                     "amount": amount,
-                    "payment_method": "Repair",
+                    "payment_method": payment_method,
                     "notes": f"Payment for repair job {job_id}",
                     "created_by": current_user.username,
                 }
@@ -404,8 +483,8 @@ async def cancel_repair_job(
     if not job:
         raise HTTPException(status_code=404, detail="Repair job not found")
 
-    if job.get("status") == "Completed":
-        raise HTTPException(status_code=400, detail="Cannot cancel a completed repair job")
+    if job.get("status") == "Delivered":
+        raise HTTPException(status_code=400, detail="Cannot cancel a delivered repair job")
 
     # Restore parts to inventory
     if job.get("parts_used"):
@@ -460,6 +539,7 @@ async def get_repair_receipt(
         "completed_at": job.get("completed_at"),
         "customer_name": job.get("customer_name"),
         "customer_phone": job.get("customer_phone"),
+        "device_brand": job.get("device_brand"),
         "device_model": job.get("device_model"),
         "imei": job.get("imei"),
         "problem": job.get("problem"),
@@ -468,6 +548,9 @@ async def get_repair_receipt(
         "parts_total": parts_total,
         "cost_estimate": job.get("cost_estimate", 0),
         "actual_cost": job.get("actual_cost"),
+        "advance": job.get("advance", 0),
+        "expected_delivery": job.get("expected_delivery"),
+        "payment_method": job.get("payment_method"),
         "payment_status": job.get("payment_status", "Unpaid"),
         "notes": job.get("notes"),
     }

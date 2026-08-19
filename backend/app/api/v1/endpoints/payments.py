@@ -35,20 +35,25 @@ async def create_payment(
                 raise HTTPException(status_code=404, detail="Customer not found")
 
             # Use the higher of stored balance vs actual unpaid sales + unpaid
-            # completed repairs (handles data inconsistency from before this
-            # or the earlier FIFO fix was deployed -- repairs don't carry a
-            # due_amount, so their finalized cost counts in full until paid).
+            # delivered repairs (handles data inconsistency from before this
+            # or the earlier FIFO fix was deployed). A repair's due amount is
+            # its finalized cost minus any advance already collected at intake.
             stored_balance = entity.get("outstanding_balance", 0)
             unpaid_sales = await db_manager.db.sales.find(
                 {"customer_id": payment_input.entity_id, "due_amount": {"$gt": 0}},
                 {"_id": 0, "id": 1, "total": 1, "paid_amount": 1, "due_amount": 1, "created_at": 1}
             ).sort("created_at", 1).to_list(1000)
             unpaid_repairs = await db_manager.db.repair_jobs.find(
-                {"customer_id": payment_input.entity_id, "status": "Completed", "payment_status": "Unpaid"},
-                {"_id": 0, "job_id": 1, "actual_cost": 1, "cost_estimate": 1, "created_at": 1}
+                {"customer_id": payment_input.entity_id, "status": "Delivered", "payment_status": "Unpaid"},
+                {"_id": 0, "job_id": 1, "actual_cost": 1, "cost_estimate": 1, "advance": 1, "created_at": 1}
             ).sort("created_at", 1).to_list(1000)
+
+            def _repair_due(r):
+                cost = r.get("actual_cost") or r.get("cost_estimate", 0)
+                return max(0, cost - r.get("advance", 0))
+
             actual_due = sum(s.get("due_amount", 0) for s in unpaid_sales) + sum(
-                (r.get("actual_cost") or r.get("cost_estimate", 0)) for r in unpaid_repairs
+                _repair_due(r) for r in unpaid_repairs
             )
             effective_balance = max(stored_balance, actual_due)
 
@@ -86,20 +91,21 @@ async def create_payment(
                 remaining -= take
 
             # Then mark off unpaid repairs (oldest first) that this payment
-            # fully covers -- repairs are all-or-nothing (no partial due
-            # tracking), so one only flips to Paid once "remaining" covers
-            # its full cost; a partially-covered repair is left Unpaid even
-            # though its balance contribution has already been reduced above.
+            # fully covers -- repairs flip Paid/Unpaid as a whole (no partial
+            # due tracking beyond the advance), so one only flips to Paid
+            # once "remaining" covers its full due amount; a partially-covered
+            # repair is left Unpaid even though its balance contribution has
+            # already been reduced above.
             for repair in unpaid_repairs:
                 if remaining <= 0:
                     break
-                cost = repair.get("actual_cost") or repair.get("cost_estimate", 0)
-                if cost > 0 and remaining >= cost:
+                due = _repair_due(repair)
+                if due > 0 and remaining >= due:
                     await db_manager.db.repair_jobs.update_one(
                         {"job_id": repair["job_id"]},
                         {"$set": {"payment_status": "Paid"}}
                     )
-                    remaining -= cost
+                    remaining -= due
 
         elif payment_input.entity_type == "supplier":
             entity = await db_manager.db.suppliers.find_one(

@@ -118,12 +118,12 @@ def send_repair_status_sms(phone_number: str, job_id: str, status: str, device_m
     Send SMS notification for repair job status update
     """
     # Create message based on status
-    if status.lower() == "ready for pickup":
+    if status.lower() == "ready for delivery":
         message = f"Your repair job {job_id} is ready for pickup!"
         if device_model:
             message += f" Device: {device_model}"
         message += " Please visit our store to collect your device. Thank you!"
-    elif status.lower() == "completed":
+    elif status.lower() == "delivered":
         message = f"Your repair job {job_id} has been completed successfully!"
         if device_model:
             message += f" Device: {device_model}"

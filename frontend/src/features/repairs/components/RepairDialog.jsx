@@ -13,6 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
 import { Switch } from '../../../components/ui/switch';
 import ImageUpload from '../../../components/ImageUpload';
+import DatePicker from '../../../components/DatePicker';
 import { toast } from 'sonner';
 import { Loader2, Plus, Trash2, Package } from 'lucide-react';
 
@@ -21,6 +22,7 @@ const repairSchema = z.object({
     customer_phone: z.string().min(10, 'Valid phone number is required'),
     customer_email: z.string().email().optional().or(z.literal('')),
     customer_id: z.string().optional(),
+    device_brand: z.string().min(1, 'Device brand is required'),
     device_model: z.string().min(1, 'Device model is required'),
     imei: z.string().optional(),
     image_url: z.string().optional(),
@@ -28,10 +30,16 @@ const repairSchema = z.object({
     problem: z.string().min(1, 'Problem description is required'),
     cost_estimate: z.coerce.number().min(0, 'Estimate must be positive'),
     actual_cost: z.coerce.number().min(0).optional(),
+    advance: z.coerce.number().min(0).optional().default(0),
+    expected_delivery: z.string().optional(),
     notes: z.string().optional(),
-    status: z.enum(['Pending', 'In Progress', 'Ready for Pickup', 'Completed', 'Cancelled']).default('Pending'),
-    payment_status: z.enum(['Unpaid', 'Paid']).default('Unpaid'),
 });
+
+const emptyValues = {
+    customer_name: '', customer_phone: '', customer_email: '',
+    customer_id: '', device_brand: '', device_model: '', imei: '', image_url: '', is_urgent: false, problem: '',
+    cost_estimate: '', actual_cost: '', advance: 0, expected_delivery: '', notes: '',
+};
 
 export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
     const queryClient = useQueryClient();
@@ -64,12 +72,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
 
     const form = useForm({
         resolver: zodResolver(repairSchema),
-        defaultValues: {
-            customer_name: '', customer_phone: '', customer_email: '',
-            customer_id: '', device_model: '', imei: '', image_url: '', is_urgent: false, problem: '',
-            cost_estimate: '', actual_cost: '', notes: '',
-            status: 'Pending', payment_status: 'Unpaid',
-        }
+        defaultValues: emptyValues,
     });
 
     useEffect(() => {
@@ -79,6 +82,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                 customer_phone: jobToEdit.customer_phone,
                 customer_email: jobToEdit.customer_email || '',
                 customer_id: jobToEdit.customer_id || '',
+                device_brand: jobToEdit.device_brand || '',
                 device_model: jobToEdit.device_model,
                 imei: jobToEdit.imei || '',
                 image_url: jobToEdit.image_url || '',
@@ -86,19 +90,14 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                 problem: jobToEdit.problem,
                 cost_estimate: jobToEdit.cost_estimate || 0,
                 actual_cost: jobToEdit.actual_cost || '',
+                advance: jobToEdit.advance || 0,
+                expected_delivery: jobToEdit.expected_delivery || '',
                 notes: jobToEdit.notes || '',
-                status: jobToEdit.status,
-                payment_status: jobToEdit.payment_status || 'Unpaid',
             });
             setParts(jobToEdit.parts_used || []);
             setCustomerSearch(jobToEdit.customer_name || '');
         } else {
-            form.reset({
-                customer_name: '', customer_phone: '', customer_email: '',
-                customer_id: '', device_model: '', imei: '', image_url: '', is_urgent: false, problem: '',
-                cost_estimate: '', actual_cost: '', notes: '',
-                status: 'Pending', payment_status: 'Unpaid',
-            });
+            form.reset(emptyValues);
             setParts([]);
             setCustomerSearch('');
         }
@@ -147,13 +146,15 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['repair-jobs'] });
+            if (jobToEdit) {
+                queryClient.invalidateQueries({ queryKey: ['repair-job', jobToEdit.job_id] });
+            }
+            queryClient.invalidateQueries({ queryKey: ['customers'] });
             toast.success(jobToEdit ? 'Repair job updated' : 'Repair job created');
             onOpenChange(false);
         },
         onError: (err) => toast.error(getErrorMessage(err, 'Operation failed'))
     });
-
-    const statusOptions = ['Pending', 'In Progress', 'Ready for Pickup', 'Completed', 'Cancelled'];
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -229,13 +230,22 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                             {/* Device */}
                             <div className="space-y-4 border p-4 rounded-lg bg-muted/20">
                                 <h4 className="font-semibold text-sm">Device & Costing</h4>
-                                <FormField control={form.control} name="device_model" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Model *</FormLabel>
-                                        <FormControl><Input {...field} /></FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )} />
+                                <div className="grid grid-cols-2 gap-2">
+                                    <FormField control={form.control} name="device_brand" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Brand *</FormLabel>
+                                            <FormControl><Input placeholder="Apple, Samsung…" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="device_model" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Model *</FormLabel>
+                                            <FormControl><Input placeholder="iPhone 13" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                </div>
                                 <FormField control={form.control} name="imei" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>IMEI / Serial</FormLabel>
@@ -243,18 +253,39 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                         <FormMessage />
                                     </FormItem>
                                 )} />
-                                <FormField control={form.control} name="cost_estimate" render={({ field }) => (
+                                <div className="grid grid-cols-2 gap-2">
+                                    <FormField control={form.control} name="cost_estimate" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Est. Cost (₹) *</FormLabel>
+                                            <FormControl><Input type="number" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="advance" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Advance (₹)</FormLabel>
+                                            <FormControl><Input type="number" {...field} disabled={jobToEdit?.status === 'Delivered'} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                </div>
+                                <FormField control={form.control} name="expected_delivery" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Est. Cost (₹) *</FormLabel>
-                                        <FormControl><Input type="number" {...field} /></FormControl>
+                                        <FormLabel>Expected Delivery</FormLabel>
+                                        <FormControl>
+                                            <DatePicker value={field.value} onChange={field.onChange} placeholder="No delivery date" />
+                                        </FormControl>
                                         <FormMessage />
                                     </FormItem>
                                 )} />
                                 {jobToEdit && (
                                     <FormField control={form.control} name="actual_cost" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Actual Cost (₹)</FormLabel>
-                                            <FormControl><Input type="number" {...field} /></FormControl>
+                                            <FormLabel>Final Amount (₹)</FormLabel>
+                                            <FormControl><Input type="number" {...field} disabled={jobToEdit?.status === 'Delivered'} /></FormControl>
+                                            {jobToEdit?.status === 'Delivered' && (
+                                                <p className="text-xs text-muted-foreground">Locked after delivery — use "Mark Paid" on the balance instead.</p>
+                                            )}
                                             <FormMessage />
                                         </FormItem>
                                     )} />
@@ -357,43 +388,6 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                 <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                             </FormItem>
                         )} />
-
-                        {/* Status + Payment */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <FormField control={form.control} name="status" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Status</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value}>
-                                        <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select status" />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {statusOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
-                            <FormField control={form.control} name="payment_status" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Payment</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value}>
-                                        <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select payment status" />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            <SelectItem value="Unpaid">Unpaid</SelectItem>
-                                            <SelectItem value="Paid">Paid</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
-                        </div>
 
                         <Button type="submit" className="w-full btn-premium" disabled={mutation.isPending}>
                             {mutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}

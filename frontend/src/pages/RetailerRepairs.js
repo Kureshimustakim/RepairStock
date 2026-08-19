@@ -8,6 +8,7 @@ import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
 import { Search, Wrench, Phone, Calendar, IndianRupee, CheckCircle, Info } from 'lucide-react';
 import ProgressStepper from '../components/ProgressStepper';
+import { getStatusPillProps, isTerminalStatus, isDelivered } from '../features/repairs/utils/repairStatus';
 
 export default function RetailerRepairs() {
   const [jobId, setJobId] = useState('');
@@ -33,13 +34,6 @@ export default function RetailerRepairs() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const mapStatusToStepper = (status) => {
-    if (status === 'Ready for Pickup') return 'Ready for Pickup';
-    if (status === 'Completed') return 'Completed';
-    if (status === 'In Progress') return 'Repairing';
-    return status;
   };
 
   return (
@@ -108,16 +102,19 @@ export default function RetailerRepairs() {
                 <h2 className="text-xl font-bold text-neutral-900">{jobData.job_id}</h2>
                 <p className="text-neutral-500 text-sm mt-0.5">{jobData.device_model}</p>
               </div>
-              <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${jobData.status === 'Completed' ? 'bg-green-100 text-green-700 border-green-200' :
-                  jobData.status === 'Ready for Pickup' ? 'bg-blue-100 text-blue-700 border-blue-200' :
-                    jobData.status === 'In Progress' ? 'bg-yellow-100 text-yellow-700 border-yellow-200' :
-                      'bg-neutral-100 text-neutral-600 border-neutral-200'
-                }`}>
+              <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${getStatusPillProps(jobData).color} ${getStatusPillProps(jobData).bg} ${getStatusPillProps(jobData).border}`}>
                 {jobData.status}
               </span>
             </div>
 
-            <ProgressStepper currentStatus={mapStatusToStepper(jobData.status)} />
+            {isTerminalStatus(jobData.status) ? (
+              <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700">
+                <Info className="w-5 h-5 flex-shrink-0" />
+                <p className="text-sm font-semibold">This repair job is closed: {jobData.status}.</p>
+              </div>
+            ) : (
+              <ProgressStepper currentStatus={jobData.status} />
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex items-start gap-3 p-4 rounded-xl bg-neutral-50 border border-neutral-200">
@@ -146,11 +143,11 @@ export default function RetailerRepairs() {
               </div>
             </div>
 
-            {(jobData.status === 'Ready for Pickup' || jobData.status === 'Completed') && (
+            {(jobData.status === 'Ready for Delivery' || isDelivered(jobData.status)) && (
               <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-xl text-green-700">
                 <CheckCircle className="w-5 h-5 flex-shrink-0" />
                 <p className="text-sm font-semibold">
-                  {jobData.status === 'Ready for Pickup'
+                  {jobData.status === 'Ready for Delivery'
                     ? 'Device is ready for pickup!'
                     : 'Repair completed successfully!'}
                 </p>
