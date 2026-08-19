@@ -12,7 +12,7 @@ import DatePicker from '../../../components/DatePicker';
 import { Plus, X, Package, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 
-export default function PurchaseDialog({ open, onOpenChange, purchase = null, prefillProductId = null }) {
+export default function PurchaseDialog({ open, onOpenChange, purchase = null, prefillProductId = null, prefillSupplierId = null }) {
     const queryClient = useQueryClient();
     const isEditing = !!purchase;
     const [items, setItems] = useState([]);
@@ -66,7 +66,8 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null, pr
     };
 
     // Low Stock Alerts' "Reorder" shortcut: pre-fill a starting line item
-    // sized to bring stock back up to the product's min_stock_level.
+    // sized to bring stock back up to the product's min_stock_level, and
+    // pre-select the product's preferred supplier when it has one set.
     useEffect(() => {
         if (open && !purchase && prefillProductId && !prefilledRef.current && products.length > 0) {
             const product = products.find(p => p.id === prefillProductId);
@@ -81,9 +82,12 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null, pr
                     total: suggestedQty * price,
                 }]);
             }
+            if (prefillSupplierId) {
+                setSelectedSupplier(prefillSupplierId);
+            }
             prefilledRef.current = true;
         }
-    }, [open, purchase, prefillProductId, products]);
+    }, [open, purchase, prefillProductId, prefillSupplierId, products]);
 
     // Helpers
     const currentProduct = useMemo(() => products.find(p => p.id === currentItemId), [products, currentItemId]);

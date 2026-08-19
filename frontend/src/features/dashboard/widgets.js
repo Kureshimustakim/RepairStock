@@ -11,6 +11,9 @@ export const WIDGET_DEFINITIONS = [
     { id: 'repair-status', label: 'Repair Status', span: 'col-span-1 sm:col-span-2' },
     { id: 'recent-sales', label: 'Recent Sales', span: 'col-span-1 sm:col-span-2' },
     { id: 'low-stock', label: 'Low Stock Alerts', span: 'col-span-1 sm:col-span-2' },
+    { id: 'retailer-dues', label: 'Retailer Dues', span: 'col-span-1 sm:col-span-2' },
+    { id: 'supplier-payable', label: 'Supplier Payable', span: 'col-span-1 sm:col-span-2' },
+    { id: 'wholesale-sales-week', label: 'Wholesale Sales (This Week)', span: 'col-span-1' },
     { id: 'quick-actions', label: 'Quick Actions', span: 'col-span-1 sm:col-span-2 md:col-span-4' },
 ];
 

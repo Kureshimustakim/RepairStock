@@ -19,6 +19,7 @@ export default function Purchases() {
     const [editingPurchase, setEditingPurchase] = useState(null);
     const [selectedPurchase, setSelectedPurchase] = useState(null);
     const [prefillProductId, setPrefillProductId] = useState(null);
+    const [prefillSupplierId, setPrefillSupplierId] = useState(null);
     const queryClient = useQueryClient();
 
     // Lets the layout's context-aware FAB open the Add dialog without navigating
@@ -33,6 +34,7 @@ export default function Purchases() {
     useEffect(() => {
         if (location.state?.autoOpen) {
             setPrefillProductId(location.state.prefillProductId || null);
+            setPrefillSupplierId(location.state.prefillSupplierId || null);
             setDialogOpen(true);
             navigate(location.pathname, { replace: true, state: {} });
         }
@@ -103,9 +105,10 @@ export default function Purchases() {
 
             <PurchaseDialog
                 open={dialogOpen}
-                onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditingPurchase(null); setPrefillProductId(null); } }}
+                onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditingPurchase(null); setPrefillProductId(null); setPrefillSupplierId(null); } }}
                 purchase={editingPurchase}
                 prefillProductId={prefillProductId}
+                prefillSupplierId={prefillSupplierId}
             />
 
             <PurchaseViewDialog

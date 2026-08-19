@@ -8,7 +8,13 @@ export default function LowStockAlerts({ className, products, loading }) {
 
     const reorder = (e, product) => {
         e.stopPropagation();
-        navigate('/staff/purchases', { state: { autoOpen: true, prefillProductId: product.id } });
+        navigate('/staff/purchases', {
+            state: {
+                autoOpen: true,
+                prefillProductId: product.id,
+                prefillSupplierId: product.supplier_id || null,
+            },
+        });
     };
 
     return (
@@ -39,7 +45,9 @@ export default function LowStockAlerts({ className, products, loading }) {
                                     <p className="text-xs text-slate-500 truncate">SKU: {product.sku}</p>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
-                                    <p className="text-sm font-bold text-rose-600">{product.current_stock} left</p>
+                                    <p className="text-sm font-bold text-rose-600">
+                                        {product.current_stock} left <span className="font-normal text-slate-400">· min {product.min_stock_level}</span>
+                                    </p>
                                     <Button
                                         size="sm"
                                         variant="outline"

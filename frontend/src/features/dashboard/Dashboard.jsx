@@ -15,6 +15,9 @@ import LowStockAlerts from './components/LowStockAlerts';
 import QuickActions from './components/QuickActions';
 import StatCard from './components/StatCard';
 import RepairStatusCard from './components/RepairStatusCard';
+import RetailerDuesCard from './components/RetailerDuesCard';
+import SupplierPayableCard from './components/SupplierPayableCard';
+import WholesaleSalesCard from './components/WholesaleSalesCard';
 import DashboardCustomizeDialog from './components/DashboardCustomizeDialog';
 import { WIDGET_DEFINITIONS, WIDGET_DEFINITIONS_BY_ID } from './widgets';
 import { getDashboardLayout } from '../../utils/dashboardLayout';
@@ -110,6 +113,9 @@ export default function Dashboard() {
         'repair-status': () => <RepairStatusCard />,
         'recent-sales': () => <RecentSales sales={recentSales} loading={salesLoading} />,
         'low-stock': () => <LowStockAlerts products={lowStock} loading={lowStockLoading} />,
+        'retailer-dues': () => <RetailerDuesCard />,
+        'supplier-payable': () => <SupplierPayableCard />,
+        'wholesale-sales-week': () => <WholesaleSalesCard />,
         'quick-actions': () => <QuickActions />,
     };
 
