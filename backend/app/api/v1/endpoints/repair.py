@@ -225,6 +225,12 @@ async def update_repair_job(
     if repair_update.notes is not None:
         update_dict["notes"] = repair_update.notes
 
+    if repair_update.image_url is not None:
+        update_dict["image_url"] = repair_update.image_url
+
+    if repair_update.is_urgent is not None:
+        update_dict["is_urgent"] = repair_update.is_urgent
+
     if repair_update.parts_used is not None:
         # Deduct inventory for new parts (compare with existing parts)
         old_parts = job.get("parts_used", [])

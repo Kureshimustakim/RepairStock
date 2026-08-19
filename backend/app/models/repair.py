@@ -19,6 +19,8 @@ class RepairJob(BaseModel):
     customer_id: Optional[str] = None
     device_model: str
     imei: Optional[str] = None
+    image_url: Optional[str] = None
+    is_urgent: bool = False
     problem: str
     cost_estimate: float
     actual_cost: Optional[float] = None
@@ -43,6 +45,8 @@ class RepairJobCreate(BaseModel):
     customer_id: Optional[str] = None
     device_model: str
     imei: Optional[str] = None
+    image_url: Optional[str] = None
+    is_urgent: bool = False
     problem: str
     cost_estimate: float
     notes: Optional[str] = None
@@ -54,3 +58,5 @@ class RepairJobUpdate(BaseModel):
     notes: Optional[str] = None
     parts_used: Optional[List[PartUsed]] = None
     payment_status: Optional[str] = None
+    image_url: Optional[str] = None
+    is_urgent: Optional[bool] = None
