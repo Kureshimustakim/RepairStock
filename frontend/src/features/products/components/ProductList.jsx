@@ -98,6 +98,9 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                 <div className="min-w-0">
                                     <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">{product.category}</p>
                                     <h3 className="font-bold truncate" title={product.name}>{product.name}</h3>
+                                    {product.quality && (
+                                        <p className="text-xs text-muted-foreground truncate">{product.quality}</p>
+                                    )}
                                 </div>
                                 {viewMode === 'list' && (
                                     <div className="shrink-0 text-right">

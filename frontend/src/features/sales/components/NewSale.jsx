@@ -72,6 +72,7 @@ export default function NewSale({ onComplete, onCancel }) {
             return [...prev, {
                 product_id: product.id,
                 name: product.name,
+                quality: product.quality,
                 price: product.retail_price,
                 quantity: 1,
                 max_stock: product.current_stock
@@ -237,6 +238,9 @@ export default function NewSale({ onComplete, onCancel }) {
                                 <div key={item.product_id} className="flex gap-3 items-start animate-in slide-in-from-left-2">
                                     <div className="flex-1 min-w-0">
                                         <p className="font-medium text-sm line-clamp-1">{item.name}</p>
+                                        {item.quality && (
+                                            <p className="text-xs text-muted-foreground line-clamp-1">{item.quality}</p>
+                                        )}
                                         <p className="text-xs text-muted-foreground">₹{item.price} x {item.quantity}</p>
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
