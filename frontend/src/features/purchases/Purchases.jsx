@@ -3,8 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
-import { Button } from '../../components/ui/button';
-import { Plus, Search, ShoppingBag, Truck } from 'lucide-react';
+import { Search, ShoppingBag, Truck } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { toast } from 'sonner';
 import StatTile from '../../components/StatTile';
@@ -21,6 +20,13 @@ export default function Purchases() {
     const [selectedPurchase, setSelectedPurchase] = useState(null);
     const [prefillProductId, setPrefillProductId] = useState(null);
     const queryClient = useQueryClient();
+
+    // Lets the layout's context-aware FAB open the Add dialog without navigating
+    useEffect(() => {
+        const handler = () => setDialogOpen(true);
+        window.addEventListener('repairstock:new-purchase', handler);
+        return () => window.removeEventListener('repairstock:new-purchase', handler);
+    }, []);
 
     // Lets Dashboard's Quick Actions jump straight into the Add dialog, and
     // Low Stock Alerts' "Reorder" shortcut pre-fill a starting line item
@@ -67,14 +73,9 @@ export default function Purchases() {
 
     return (
         <div className="space-y-6 animate-in fade-in-50">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Purchases</h1>
-                    <p className="text-muted-foreground">Manage inventory procurement</p>
-                </div>
-                <Button onClick={() => setDialogOpen(true)} className="gap-2 shadow-lg">
-                    <Plus className="w-4 h-4" /> New Purchase
-                </Button>
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight text-foreground">Purchases</h1>
+                <p className="text-muted-foreground">Manage inventory procurement</p>
             </div>
 
             {/* Stats Cards */}

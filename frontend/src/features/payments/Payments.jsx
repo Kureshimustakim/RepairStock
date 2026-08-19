@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
-import { Button } from '../../components/ui/button';
-import { Plus, Search, TrendingUp, TrendingDown } from 'lucide-react';
+import { Search, TrendingUp, TrendingDown } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { Card, CardContent } from '../../components/ui/card';
 import StatTile from '../../components/StatTile';
@@ -16,6 +15,13 @@ export default function Payments() {
     const [searchQuery, setSearchQuery] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [prefill, setPrefill] = useState(null);
+
+    // Lets the layout's context-aware FAB open the Record Payment dialog without navigating
+    useEffect(() => {
+        const handler = () => setDialogOpen(true);
+        window.addEventListener('repairstock:record-payment', handler);
+        return () => window.removeEventListener('repairstock:record-payment', handler);
+    }, []);
 
     // Lets a Purchase's "Pay Now" shortcut jump straight into a pre-filled payment
     useEffect(() => {
@@ -63,14 +69,9 @@ export default function Payments() {
 
     return (
         <div className="space-y-6 animate-in fade-in-50">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Payments</h1>
-                    <p className="text-muted-foreground">Track financial transactions</p>
-                </div>
-                <Button onClick={() => setDialogOpen(true)} className="gap-2 shadow-lg">
-                    <Plus className="w-4 h-4" /> Record Payment
-                </Button>
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight text-foreground">Payments</h1>
+                <p className="text-muted-foreground">Track financial transactions</p>
             </div>
 
             {/* Stats Cards */}

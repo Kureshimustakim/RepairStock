@@ -84,6 +84,12 @@ export default function PaymentDialog({ open, onOpenChange, prefill = null }) {
             queryClient.invalidateQueries({ queryKey: ['payments'] });
             queryClient.invalidateQueries({ queryKey: ['customers'] });
             queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+            // A customer payment can auto-mark a fully-covered repair Paid
+            // server-side (see payments.py) -- without this, the Repairs
+            // board and Dashboard would keep showing stale data for up to
+            // the query staleTime (60s) or until an unrelated refetch.
+            queryClient.invalidateQueries({ queryKey: ['repair-jobs'] });
+            queryClient.invalidateQueries({ queryKey: ['dashboardStats'] });
             toast.success('Payment recorded');
             onOpenChange(false);
             form.reset();
