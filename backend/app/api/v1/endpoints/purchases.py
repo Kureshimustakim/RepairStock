@@ -157,14 +157,57 @@ async def update_purchase(
     if not old_purchase:
         raise HTTPException(status_code=404, detail="Purchase not found")
 
-    # --- Reverse old stock changes ---
-    for item in old_purchase.get("items", []):
-        await db_manager.db.products.update_one(
-            {"id": item["product_id"]},
-            {"$inc": {"current_stock": -item["quantity"]}},
-        )
+    # Confirm the (possibly new) supplier exists before touching any stock,
+    # so a bad supplier_id can't leave a half-applied stock reconciliation.
+    new_supplier = await db_manager.db.suppliers.find_one({"id": purchase_input.supplier_id}, {"_id": 0, "id": 1})
+    if not new_supplier:
+        raise HTTPException(status_code=404, detail="Supplier not found")
 
-    # --- Reverse old supplier balance ---
+    # --- Reconcile stock via net per-product delta (old items vs new items),
+    # not reverse-then-reapply -- that could transiently or permanently drive
+    # current_stock negative if some of the old purchase's stock has already
+    # been sold elsewhere. Only a net *decrease* needs a floor check.
+    old_qty_map = {}
+    for item in old_purchase.get("items", []):
+        old_qty_map[item["product_id"]] = old_qty_map.get(item["product_id"], 0) + item["quantity"]
+
+    new_qty_map = {}
+    for item in purchase_input.items:
+        new_qty_map[item.product_id] = new_qty_map.get(item.product_id, 0) + item.quantity
+
+    all_product_ids = set(old_qty_map.keys()) | set(new_qty_map.keys())
+    applied_deltas = []
+    try:
+        for pid in all_product_ids:
+            delta = new_qty_map.get(pid, 0) - old_qty_map.get(pid, 0)
+            if delta > 0:
+                result = await db_manager.db.products.update_one(
+                    {"id": pid},
+                    {"$inc": {"current_stock": delta}},
+                )
+                if result.matched_count == 0:
+                    raise HTTPException(status_code=404, detail=f"Product not found: {pid}")
+                applied_deltas.append((pid, delta))
+            elif delta < 0:
+                result = await db_manager.db.products.update_one(
+                    {"id": pid, "current_stock": {"$gte": -delta}},
+                    {"$inc": {"current_stock": delta}},
+                )
+                if result.matched_count == 0:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"Insufficient stock to reduce quantity for product {pid}",
+                    )
+                applied_deltas.append((pid, delta))
+    except HTTPException:
+        for pid, delta in applied_deltas:
+            await db_manager.db.products.update_one(
+                {"id": pid},
+                {"$inc": {"current_stock": -delta}},
+            )
+        raise
+
+    # --- Reverse old supplier balance, apply new (supplier already confirmed to exist) ---
     old_supplier_id = old_purchase.get("supplier_id")
     if old_supplier_id:
         await db_manager.db.suppliers.update_one(
@@ -177,33 +220,7 @@ async def update_purchase(
             },
         )
 
-    # --- Apply new stock changes ---
-    for item in purchase_input.items:
-        result = await db_manager.db.products.update_one(
-            {"id": item.product_id},
-            {"$inc": {"current_stock": item.quantity}},
-        )
-        if result.matched_count == 0:
-            # Rollback: re-apply old stock
-            for old_item in old_purchase.get("items", []):
-                await db_manager.db.products.update_one(
-                    {"id": old_item["product_id"]},
-                    {"$inc": {"current_stock": old_item["quantity"]}},
-                )
-            if old_supplier_id:
-                await db_manager.db.suppliers.update_one(
-                    {"id": old_supplier_id},
-                    {
-                        "$inc": {
-                            "total_supplied": old_purchase.get("total", 0),
-                            "outstanding_balance": old_purchase.get("due_amount", 0),
-                        }
-                    },
-                )
-            raise HTTPException(status_code=404, detail=f"Product not found: {item.product_id}")
-
-    # --- Apply new supplier balance ---
-    supplier_result = await db_manager.db.suppliers.update_one(
+    await db_manager.db.suppliers.update_one(
         {"id": purchase_input.supplier_id},
         {
             "$inc": {
@@ -212,8 +229,6 @@ async def update_purchase(
             }
         },
     )
-    if supplier_result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Supplier not found")
 
     # --- Update the purchase document ---
     update_doc = purchase_input.model_dump()

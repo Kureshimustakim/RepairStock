@@ -113,10 +113,18 @@ def create_application() -> FastAPI:
     )
 
     # Middleware
+    # allow_credentials=False is deliberate: the frontend authenticates via a
+    # Bearer token in the Authorization header (axiosInstance has
+    # withCredentials: false), never cookies -- so "credentials" in the CORS
+    # sense are never actually used. With credentials off, a wildcard
+    # CORS_ORIGINS="*" is the standard, safe way to serve a public API;
+    # with allow_credentials=True it would instead make Starlette reflect
+    # any request's Origin header back verbatim, permitting credentialed
+    # cross-origin requests from any site.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[str(origin).strip() for origin in settings.CORS_ORIGINS.split(",")],
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )

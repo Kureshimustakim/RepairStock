@@ -9,7 +9,7 @@ class Payment(BaseModel):
     entity_type: str  # customer or supplier
     entity_id: str
     entity_name: str
-    amount: float
+    amount: float = Field(gt=0)
     payment_method: str
     notes: Optional[str] = None
     created_by: str
@@ -25,6 +25,6 @@ class PaymentCreate(BaseModel):
     entity_type: str
     entity_id: str
     entity_name: str
-    amount: float
+    amount: float = Field(gt=0)
     payment_method: str
     notes: Optional[str] = None

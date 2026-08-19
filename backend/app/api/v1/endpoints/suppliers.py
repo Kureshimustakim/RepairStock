@@ -50,6 +50,15 @@ async def update_supplier(
     if not existing:
         raise HTTPException(status_code=404, detail="Supplier not found")
 
+    duplicate = await db_manager.db.suppliers.find_one(
+        {"phone": supplier_input.phone, "id": {"$ne": supplier_id}}, {"_id": 0, "name": 1}
+    )
+    if duplicate:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A supplier with this phone number already exists ({duplicate.get('name')})",
+        )
+
     doc = supplier_input.model_dump()
     doc.pop("id", None)
     doc["total_supplied"] = existing["total_supplied"]

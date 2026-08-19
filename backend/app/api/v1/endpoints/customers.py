@@ -50,6 +50,15 @@ async def update_customer(
     if not existing:
         raise HTTPException(status_code=404, detail="Customer not found")
 
+    duplicate = await db_manager.db.customers.find_one(
+        {"phone": customer_input.phone, "id": {"$ne": customer_id}}, {"_id": 0, "name": 1}
+    )
+    if duplicate:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A customer with this phone number already exists ({duplicate.get('name')})",
+        )
+
     doc = customer_input.model_dump()
     doc.pop("id", None)
     doc["total_purchases"] = existing["total_purchases"]

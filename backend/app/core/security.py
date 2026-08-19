@@ -3,6 +3,7 @@ Security utilities for RealRepair application
 """
 import re
 import secrets
+from collections import OrderedDict
 from typing import Optional, Tuple
 from datetime import datetime, timezone, timedelta
 import logging
@@ -11,6 +12,43 @@ from jose import jwt
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+class BoundedRateLimiter:
+    """Simple bounded rate limiter that evicts oldest IPs when full.
+
+    Shared by any endpoint that needs IP-based throttling on top of (or
+    instead of) per-account lockout -- e.g. public repair tracking, and
+    login/register/forgot-password where a distributed attempt across many
+    different accounts isn't caught by per-account lockout alone.
+    """
+
+    def __init__(self, max_ips: int, window: int, limit: int):
+        self._store: OrderedDict = OrderedDict()
+        self._max_ips = max_ips
+        self._window = window
+        self._limit = limit
+
+    def is_rate_limited(self, key: str) -> bool:
+        now_ts = datetime.now(timezone.utc).timestamp()
+        attempts = self._store.get(key, [])
+        # Filter to only recent attempts within the window
+        attempts = [ts for ts in attempts if now_ts - ts < self._window]
+
+        if len(attempts) >= self._limit:
+            self._store[key] = attempts
+            return True
+
+        attempts.append(now_ts)
+        self._store[key] = attempts
+        # Move to end (most recently used)
+        self._store.move_to_end(key)
+
+        # Evict oldest entries if we exceed max tracked IPs
+        while len(self._store) > self._max_ips:
+            self._store.popitem(last=False)
+
+        return False
 
 def get_password_hash(password: str) -> str:
     """Hash a password using bcrypt."""

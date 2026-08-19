@@ -6,9 +6,9 @@ from datetime import datetime, timezone
 class PurchaseItem(BaseModel):
     product_id: str
     product_name: str
-    quantity: int
-    price: float
-    total: float
+    quantity: int = Field(gt=0)
+    price: float = Field(ge=0)
+    total: float = Field(ge=0)
 
 class Purchase(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -16,10 +16,10 @@ class Purchase(BaseModel):
     supplier_id: str
     supplier_name: str
     items: List[PurchaseItem]
-    subtotal: float
-    total: float
-    paid_amount: float
-    due_amount: float
+    subtotal: float = Field(ge=0)
+    total: float = Field(ge=0)
+    paid_amount: float = Field(ge=0)
+    due_amount: float = Field(ge=0)
     payment_method: str
     reference_number: Optional[str] = None
     invoice_number: Optional[str] = None
@@ -37,10 +37,10 @@ class PurchaseCreate(BaseModel):
     supplier_id: str
     supplier_name: str
     items: List[PurchaseItem]
-    subtotal: float
-    total: float
-    paid_amount: float
-    due_amount: float
+    subtotal: float = Field(ge=0)
+    total: float = Field(ge=0)
+    paid_amount: float = Field(ge=0)
+    due_amount: float = Field(ge=0)
     payment_method: str
     invoice_number: Optional[str] = None
     due_date: Optional[str] = None

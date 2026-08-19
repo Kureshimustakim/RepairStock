@@ -7,9 +7,9 @@ from datetime import datetime, timezone
 class SaleItem(BaseModel):
     product_id: str
     product_name: str
-    quantity: int
-    price: float
-    total: float
+    quantity: int = Field(gt=0)
+    price: float = Field(ge=0)
+    total: float = Field(ge=0)
 
 
 class Sale(BaseModel):
@@ -19,11 +19,11 @@ class Sale(BaseModel):
     customer_name: str
     customer_type: Literal["B2B", "B2C"] = "B2C"  # B2B for retailers, B2C for walk-in
     items: List[SaleItem]
-    subtotal: float
-    discount: float = 0.0
-    total: float
-    paid_amount: float
-    due_amount: float
+    subtotal: float = Field(ge=0)
+    discount: float = Field(ge=0, default=0.0)
+    total: float = Field(ge=0)
+    paid_amount: float = Field(ge=0)
+    due_amount: float = Field(ge=0)
     payment_method: str  # cash, card, upi
     created_by: str
     created_at: str = Field(
@@ -40,9 +40,9 @@ class SaleCreate(BaseModel):
     customer_name: str
     customer_type: Literal["B2B", "B2C"] = "B2C"  # B2B for retailers, B2C for walk-in
     items: List[SaleItem]
-    subtotal: float
-    discount: float = 0.0
-    total: float
-    paid_amount: float
-    due_amount: float
+    subtotal: float = Field(ge=0)
+    discount: float = Field(ge=0, default=0.0)
+    total: float = Field(ge=0)
+    paid_amount: float = Field(ge=0)
+    due_amount: float = Field(ge=0)
     payment_method: str

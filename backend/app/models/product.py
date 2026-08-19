@@ -10,13 +10,13 @@ class Product(BaseModel):
     category: str
     sku: str
     description: Optional[str] = None
-    cost_price: float  # Purchase cost from supplier
-    retail_price: float  # Price for walk-in/B2C customers
-    wholesale_price: Optional[float] = None  # Price for retailers (B2B)
+    cost_price: float = Field(ge=0)  # Purchase cost from supplier
+    retail_price: float = Field(ge=0)  # Price for walk-in/B2C customers
+    wholesale_price: Optional[float] = Field(default=None, ge=0)  # Price for retailers (B2B)
     quality: Optional[str] = None  # Original, OEM, AAA, Aftermarket, etc.
     image_url: Optional[str] = None  # URL or path to product image
-    current_stock: int
-    min_stock_level: int
+    current_stock: int = Field(ge=0)
+    min_stock_level: int = Field(ge=0)
     supplier_id: Optional[str] = None
     created_at: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
@@ -31,11 +31,11 @@ class ProductCreate(BaseModel):
     category: str
     sku: str
     description: Optional[str] = None
-    cost_price: float
-    retail_price: float
-    wholesale_price: Optional[float] = None
+    cost_price: float = Field(ge=0)
+    retail_price: float = Field(ge=0)
+    wholesale_price: Optional[float] = Field(default=None, ge=0)
     quality: Optional[str] = None
     image_url: Optional[str] = None
-    current_stock: int
-    min_stock_level: int
+    current_stock: int = Field(ge=0)
+    min_stock_level: int = Field(ge=0)
     supplier_id: Optional[str] = None

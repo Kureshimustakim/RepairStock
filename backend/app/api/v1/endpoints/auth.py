@@ -12,9 +12,17 @@ from app.core.config import settings
 from app.db.session import db_manager
 from app.models.user import User, UserCreate, Token, UserPermissions
 from starlette.responses import Response as StarletteResponse
+from app.core.security import BoundedRateLimiter
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+# IP-based rate limiting, on top of the existing per-account lockout in
+# login (which alone doesn't stop a distributed attempt spread across many
+# different usernames from the same IP).
+_login_limiter = BoundedRateLimiter(max_ips=10000, window=15 * 60, limit=10)
+_register_limiter = BoundedRateLimiter(max_ips=10000, window=60 * 60, limit=5)
+_forgot_password_limiter = BoundedRateLimiter(max_ips=10000, window=60 * 60, limit=5)
 
 
 @router.post("/register", response_model=User)
@@ -23,6 +31,16 @@ async def register(
     user_input: UserCreate,
     current_user: User | None = Depends(deps.get_current_user_optional),
 ):
+    # Only rate-limit public/unauthenticated self-signup -- an authenticated
+    # admin legitimately creating several staff accounts in a row shouldn't
+    # get throttled.
+    if current_user is None:
+        client_ip = request.client.host if request.client else "unknown"
+        if _register_limiter.is_rate_limited(client_ip):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many registration attempts. Please try again later.",
+            )
     try:
         # Sanitize and validate username
         sanitized_username = security.sanitize_input(user_input.username, max_length=20)
@@ -158,6 +176,13 @@ async def login(
             detail="Database connection not available. Please check MongoDB connection.",
         )
 
+    client_ip = request.client.host if request.client else "unknown"
+    if _login_limiter.is_rate_limited(client_ip):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many login attempts. Please try again later.",
+        )
+
     sanitized_username = security.sanitize_input(form_data.username, max_length=20)
     user = await db_manager.db.users.find_one(
         {"username": sanitized_username}, {"_id": 0}
@@ -184,7 +209,6 @@ async def login(
                 {"$set": {"failed_login_attempts": 0, "lockout_until": None}},
             )
 
-            client_ip = request.client.host if request.client else "unknown"
             logger.info(f"Successful login: {sanitized_username} from {client_ip}")
 
             access_token_expires = (
@@ -248,9 +272,16 @@ class ResetPasswordRequest(BaseModel):
 
 
 @router.post("/forgot-password")
-async def forgot_password(request_data: ForgotPasswordRequest):
+async def forgot_password(request: Request, request_data: ForgotPasswordRequest):
     """Receive email and create password reset token."""
     from app.services.email import send_password_reset_email
+
+    client_ip = request.client.host if request.client else "unknown"
+    if _forgot_password_limiter.is_rate_limited(client_ip):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many password reset requests. Please try again later.",
+        )
 
     user = await db_manager.db.users.find_one(
         {"email": request_data.email.lower().strip()}, {"_id": 0}
