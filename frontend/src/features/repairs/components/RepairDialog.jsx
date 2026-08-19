@@ -11,6 +11,8 @@ import { Input } from '../../../components/ui/input';
 import { Textarea } from '../../../components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../../../components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
+import { Switch } from '../../../components/ui/switch';
+import ImageUpload from '../../../components/ImageUpload';
 import { toast } from 'sonner';
 import { Loader2, Plus, Trash2, Package } from 'lucide-react';
 
@@ -21,6 +23,8 @@ const repairSchema = z.object({
     customer_id: z.string().optional(),
     device_model: z.string().min(1, 'Device model is required'),
     imei: z.string().optional(),
+    image_url: z.string().optional(),
+    is_urgent: z.boolean().optional().default(false),
     problem: z.string().min(1, 'Problem description is required'),
     cost_estimate: z.coerce.number().min(0, 'Estimate must be positive'),
     actual_cost: z.coerce.number().min(0).optional(),
@@ -62,7 +66,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
         resolver: zodResolver(repairSchema),
         defaultValues: {
             customer_name: '', customer_phone: '', customer_email: '',
-            customer_id: '', device_model: '', imei: '', problem: '',
+            customer_id: '', device_model: '', imei: '', image_url: '', is_urgent: false, problem: '',
             cost_estimate: '', actual_cost: '', notes: '',
             status: 'Pending', payment_status: 'Unpaid',
         }
@@ -77,6 +81,8 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                 customer_id: jobToEdit.customer_id || '',
                 device_model: jobToEdit.device_model,
                 imei: jobToEdit.imei || '',
+                image_url: jobToEdit.image_url || '',
+                is_urgent: jobToEdit.is_urgent || false,
                 problem: jobToEdit.problem,
                 cost_estimate: jobToEdit.cost_estimate || 0,
                 actual_cost: jobToEdit.actual_cost || '',
@@ -89,7 +95,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
         } else {
             form.reset({
                 customer_name: '', customer_phone: '', customer_email: '',
-                customer_id: '', device_model: '', imei: '', problem: '',
+                customer_id: '', device_model: '', imei: '', image_url: '', is_urgent: false, problem: '',
                 cost_estimate: '', actual_cost: '', notes: '',
                 status: 'Pending', payment_status: 'Unpaid',
             });
@@ -256,6 +262,17 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                             </div>
                         </div>
 
+                        {/* Device Photo */}
+                        <FormField control={form.control} name="image_url" render={({ field }) => (
+                            <FormItem className="border p-4 rounded-lg bg-muted/20">
+                                <FormLabel>Device Photo</FormLabel>
+                                <FormControl>
+                                    <ImageUpload value={field.value} onChange={field.onChange} onRemove={() => field.onChange('')} label="Device Photo" alt="Device" />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+
                         {/* Problem + Notes */}
                         <FormField control={form.control} name="problem" render={({ field }) => (
                             <FormItem>
@@ -332,6 +349,14 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                                 </p>
                             )}
                         </div>
+
+                        {/* Urgent */}
+                        <FormField control={form.control} name="is_urgent" render={({ field }) => (
+                            <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-3 bg-red-50/50 border-red-200">
+                                <FormLabel>Mark as Urgent / Priority</FormLabel>
+                                <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                            </FormItem>
+                        )} />
 
                         {/* Status + Payment */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

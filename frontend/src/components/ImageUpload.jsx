@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
-import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
-import { Button } from '../../../components/ui/button';
-import { axiosInstance, buildBackendAssetUrl } from '../../../App';
+import { Upload, X, Loader2 } from 'lucide-react';
+import { Button } from './ui/button';
+import { axiosInstance, buildBackendAssetUrl } from '../App';
 import { toast } from 'sonner';
 
-export default function ImageUpload({ value, onChange, onRemove }) {
+export default function ImageUpload({ value, onChange, onRemove, label = 'Product Image', alt = 'Product' }) {
     const [uploading, setUploading] = useState(false);
     const fileInputRef = useRef(null);
 
@@ -49,7 +49,7 @@ export default function ImageUpload({ value, onChange, onRemove }) {
                     <div className="relative w-40 h-40 rounded-xl overflow-hidden border border-white/10 group">
                         <img
                             src={buildBackendAssetUrl(value)}
-                            alt="Product"
+                            alt={alt}
                             className="w-full h-full object-cover transition-transform group-hover:scale-110"
                         />
                         <button
@@ -79,7 +79,7 @@ export default function ImageUpload({ value, onChange, onRemove }) {
                 )}
 
                 <div className="flex-1">
-                    <h4 className="text-sm font-semibold text-slate-200">Product Image</h4>
+                    <h4 className="text-sm font-semibold text-slate-200">{label}</h4>
                     <p className="text-xs text-slate-500 mt-1">
                         Supports JPG, PNG or WebP. Max size 5MB.
                     </p>

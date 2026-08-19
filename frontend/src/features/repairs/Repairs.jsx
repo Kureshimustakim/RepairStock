@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/input';
 import RepairDialog from './components/RepairDialog';
 import RepairKanban from './components/RepairKanban';
 import RepairReceipt from './components/RepairReceipt';
+import RepairDetailDrawer from './components/RepairDetailDrawer';
 
 export default function Repairs() {
     const location = useLocation();
@@ -16,6 +17,7 @@ export default function Repairs() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingJob, setEditingJob] = useState(null);
     const [receiptJobId, setReceiptJobId] = useState(null);
+    const [selectedJobForDetail, setSelectedJobForDetail] = useState(null);
     // Read synchronously (not in an effect) so it's already correct on
     // RepairKanban's first mount — RepairKanban seeds its active tab from
     // this via a useState initializer, which only runs once, so setting it
@@ -83,7 +85,7 @@ export default function Repairs() {
             </div>
 
             <div className="flex-1 min-h-0">
-                <RepairKanban jobs={filteredJobs} onEdit={handleEdit} onPrintReceipt={(job) => setReceiptJobId(job.job_id)} initialStatus={initialStatus} />
+                <RepairKanban jobs={filteredJobs} onViewDetail={(job) => setSelectedJobForDetail(job)} onEdit={handleEdit} initialStatus={initialStatus} />
             </div>
 
             <RepairDialog
@@ -96,6 +98,14 @@ export default function Repairs() {
                 open={!!receiptJobId}
                 onOpenChange={(open) => { if (!open) setReceiptJobId(null); }}
                 jobId={receiptJobId}
+            />
+
+            <RepairDetailDrawer
+                job={selectedJobForDetail}
+                open={!!selectedJobForDetail}
+                onOpenChange={(open) => { if (!open) setSelectedJobForDetail(null); }}
+                onEdit={(job) => { setSelectedJobForDetail(null); handleEdit(job); }}
+                onPrintReceipt={(job) => { setSelectedJobForDetail(null); setReceiptJobId(job.job_id); }}
             />
         </div>
     );

@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '../../../utils/errors';
 import { axiosInstance } from '../../../App';
-import ImageUpload from './ImageUpload';
+import ImageUpload from '../../../components/ImageUpload';
 import { generateSku } from '../utils/generateSku';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';

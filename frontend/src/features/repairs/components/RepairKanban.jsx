@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Card, CardContent } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
+import { Badge } from '../../../components/ui/badge';
 import { ScrollArea } from '../../../components/ui/scroll-area';
-import { Clock, Wrench, CheckCircle2, User, Edit, AlertCircle, XCircle } from 'lucide-react';
+import { Clock, Wrench, CheckCircle2, User, Edit, AlertCircle, XCircle, Phone, Smartphone } from 'lucide-react';
+import { buildBackendAssetUrl } from '../../../App';
+import { getDeviceBrandStyle } from '../utils/deviceBrand';
 
 export const STATUS_COLUMNS = [
     { id: 'Pending', label: 'Pending', icon: Clock, color: 'text-yellow-500', bg: 'bg-yellow-500/10', border: 'border-yellow-200' },
@@ -23,7 +26,7 @@ function daysSince(dateStr) {
     return Math.floor((Date.now() - created.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-function AgeBadge({ job }) {
+export function AgeBadge({ job }) {
     if (!ACTIVE_STATUSES.includes(job.status)) return null;
     const days = daysSince(job.created_at);
     if (days === null) return null;
@@ -40,27 +43,62 @@ function AgeBadge({ job }) {
     );
 }
 
-function ColumnJobs({ jobs, onEdit, onPrintReceipt }) {
+function DeviceThumb({ job }) {
+    if (job.image_url) {
+        return (
+            <img
+                src={buildBackendAssetUrl(job.image_url)}
+                alt={job.device_model}
+                className="w-10 h-10 rounded-lg object-cover shrink-0"
+            />
+        );
+    }
+    return (
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${getDeviceBrandStyle(job.device_model).className}`}>
+            <Smartphone className="w-5 h-5" />
+        </div>
+    );
+}
+
+function ColumnJobs({ jobs, onViewDetail, onEdit }) {
     return (
         <div className="flex flex-col gap-3 pr-2 pb-2">
             {jobs?.map((job) => (
                 <Card
                     key={job.job_id}
-                    className="cursor-pointer hover:shadow-lg transition-all border-l-4 border-l-transparent hover:border-l-primary group"
-                    onClick={() => onEdit(job)}
+                    className={`cursor-pointer hover:shadow-lg transition-all border-l-4 group ${job.is_urgent ? 'border-l-red-500' : 'border-l-transparent hover:border-l-primary'}`}
+                    onClick={() => onViewDetail(job)}
                 >
                     <CardContent className="p-4 space-y-3">
-                        <div className="flex justify-between items-start gap-2">
-                            <h4 className="font-bold text-sm line-clamp-1 min-w-0">{job.device_model}</h4>
-                            <span className="text-xs font-mono text-muted-foreground bg-secondary px-1 rounded shrink-0">
-                                #{job.job_id}
-                            </span>
+                        <div className="flex items-start gap-3">
+                            <DeviceThumb job={job} />
+                            <div className="flex-1 min-w-0">
+                                <div className="flex justify-between items-start gap-2">
+                                    <h4 className="font-bold text-sm line-clamp-1 min-w-0">{job.device_model}</h4>
+                                    <span className="text-xs font-mono text-muted-foreground bg-secondary px-1 rounded shrink-0">
+                                        #{job.job_id}
+                                    </span>
+                                </div>
+                                {job.is_urgent && (
+                                    <Badge variant="destructive" className="mt-1 text-[10px] px-1.5 py-0">Urgent</Badge>
+                                )}
+                            </div>
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
                                 <User className="w-3 h-3 shrink-0" />
                                 <span className="truncate min-w-0">{job.customer_name}</span>
+                                {job.customer_phone && (
+                                    <a
+                                        href={`tel:${job.customer_phone}`}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="shrink-0 text-primary hover:text-primary/80"
+                                        title="Call customer"
+                                    >
+                                        <Phone className="w-3 h-3" />
+                                    </a>
+                                )}
                             </div>
                             <AgeBadge job={job} />
                         </div>
@@ -82,11 +120,6 @@ function ColumnJobs({ jobs, onEdit, onPrintReceipt }) {
                                 <Button size="icon" variant="ghost" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); onEdit(job); }}>
                                     <Edit className="w-3 h-3" />
                                 </Button>
-                                {(job.status === 'Completed' || job.status === 'Ready for Pickup') && onPrintReceipt && (
-                                    <Button size="icon" variant="ghost" className="h-6 w-6" title="Print Receipt" onClick={(e) => { e.stopPropagation(); onPrintReceipt(job); }}>
-                                        <span className="text-[10px]">🖨</span>
-                                    </Button>
-                                )}
                             </div>
                         </div>
                     </CardContent>
@@ -101,7 +134,7 @@ function ColumnJobs({ jobs, onEdit, onPrintReceipt }) {
     );
 }
 
-export default function RepairKanban({ jobs, onEdit, onPrintReceipt, initialStatus }) {
+export default function RepairKanban({ jobs, onViewDetail, onEdit, initialStatus }) {
     const [activeStatus, setActiveStatus] = useState(initialStatus || STATUS_COLUMNS[0].id);
 
     const columns = useMemo(() => {
@@ -114,6 +147,10 @@ export default function RepairKanban({ jobs, onEdit, onPrintReceipt, initialStat
             if (cols[job.status]) {
                 cols[job.status].push(job);
             }
+        });
+        // Urgent jobs float to the top of their column; stable otherwise.
+        Object.keys(cols).forEach((id) => {
+            cols[id].sort((a, b) => (b.is_urgent ? 1 : 0) - (a.is_urgent ? 1 : 0));
         });
         return cols;
     }, [jobs]);
@@ -138,7 +175,7 @@ export default function RepairKanban({ jobs, onEdit, onPrintReceipt, initialStat
                         </button>
                     ))}
                 </div>
-                <ColumnJobs jobs={columns[activeStatus]} onEdit={onEdit} onPrintReceipt={onPrintReceipt} />
+                <ColumnJobs jobs={columns[activeStatus]} onViewDetail={onViewDetail} onEdit={onEdit} />
             </div>
 
             {/* Desktop: side-by-side columns */}
@@ -154,7 +191,7 @@ export default function RepairKanban({ jobs, onEdit, onPrintReceipt, initialStat
                         </div>
 
                         <ScrollArea className="flex-1">
-                            <ColumnJobs jobs={columns[col.id]} onEdit={onEdit} onPrintReceipt={onPrintReceipt} />
+                            <ColumnJobs jobs={columns[col.id]} onViewDetail={onViewDetail} onEdit={onEdit} />
                         </ScrollArea>
                     </div>
                 ))}
