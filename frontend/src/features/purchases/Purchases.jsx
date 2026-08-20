@@ -5,6 +5,16 @@ import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Search, ShoppingBag, Truck } from 'lucide-react';
 import { Input } from '../../components/ui/input';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '../../components/ui/alert-dialog';
 import { toast } from 'sonner';
 import StatTile from '../../components/StatTile';
 import PurchaseList from './components/PurchaseList';
@@ -20,6 +30,7 @@ export default function Purchases() {
     const [selectedPurchase, setSelectedPurchase] = useState(null);
     const [prefillProductId, setPrefillProductId] = useState(null);
     const [prefillSupplierId, setPrefillSupplierId] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
     const queryClient = useQueryClient();
 
     // Lets the layout's context-aware FAB open the Add dialog without navigating
@@ -53,15 +64,10 @@ export default function Purchases() {
             queryClient.invalidateQueries({ queryKey: ['suppliers'] });
             toast.success('Purchase deleted — stock and balance reversed');
             setSelectedPurchase(null);
+            setDeleteTarget(null);
         },
         onError: (err) => toast.error(getErrorMessage(err, 'Failed to delete purchase')),
     });
-
-    const handleDeletePurchase = (purchase) => {
-        if (window.confirm(`Delete purchase from "${purchase.supplier_name}" for ₹${purchase.total}? This will reverse stock and supplier balance.`)) {
-            deleteMutation.mutate(purchase.id);
-        }
-    };
 
     const filteredPurchases = purchases.filter(p =>
         (p.supplier_name || '').toLowerCase().includes(searchQuery.toLowerCase())
@@ -116,8 +122,30 @@ export default function Purchases() {
                 onOpenChange={(open) => { if (!open) setSelectedPurchase(null); }}
                 purchase={selectedPurchase}
                 onEdit={() => { setEditingPurchase(selectedPurchase); setDialogOpen(true); setSelectedPurchase(null); }}
-                onDeletePurchase={() => handleDeletePurchase(selectedPurchase)}
+                onDeletePurchase={() => { setDeleteTarget(selectedPurchase); setSelectedPurchase(null); }}
             />
+
+            <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Purchase</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Delete purchase from <strong>{deleteTarget?.supplier_name}</strong> for <strong>₹{deleteTarget?.total}</strong>?
+                            This will reverse stock and supplier balance.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-red-500 hover:bg-red-600"
+                            onClick={() => deleteMutation.mutate(deleteTarget.id)}
+                            disabled={deleteMutation.isPending}
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

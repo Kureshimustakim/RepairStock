@@ -4,6 +4,16 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '../../components/ui/alert-dialog';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import SalesList from './components/SalesList';
@@ -17,6 +27,7 @@ export default function Sales() {
     const [view, setView] = useState('list'); // 'list' or 'pos'
     const [selectedSale, setSelectedSale] = useState(null);
     const [editSale, setEditSale] = useState(null);
+    const [cancelTarget, setCancelTarget] = useState(null);
     const queryClient = useQueryClient();
 
     // Lets the layout's context-aware FAB switch to the POS view without navigating
@@ -47,15 +58,10 @@ export default function Sales() {
             queryClient.invalidateQueries({ queryKey: ['customers'] });
             toast.success('Sale cancelled — stock restored');
             setSelectedSale(null);
+            setCancelTarget(null);
         },
         onError: (err) => toast.error(getErrorMessage(err, 'Failed to cancel sale')),
     });
-
-    const handleCancelSale = (sale) => {
-        if (window.confirm(`Cancel sale to "${sale.customer_name}" for ₹${sale.total}? This will restore stock and reverse the balance.`)) {
-            cancelMutation.mutate(sale.id);
-        }
-    };
 
     const handleSaleComplete = () => {
         refetch();
@@ -97,7 +103,7 @@ export default function Sales() {
                 onOpenChange={(open) => { if (!open) setSelectedSale(null); }}
                 sale={selectedSale}
                 onEdit={() => { setEditSale(selectedSale); setSelectedSale(null); }}
-                onCancelSale={() => handleCancelSale(selectedSale)}
+                onCancelSale={() => { setCancelTarget(selectedSale); setSelectedSale(null); }}
             />
 
             <SaleEditDialog
@@ -105,6 +111,28 @@ export default function Sales() {
                 onOpenChange={(open) => { if (!open) setEditSale(null); }}
                 sale={editSale}
             />
+
+            <AlertDialog open={!!cancelTarget} onOpenChange={(open) => { if (!open) setCancelTarget(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Cancel Sale</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Cancel sale to <strong>{cancelTarget?.customer_name}</strong> for <strong>₹{cancelTarget?.total}</strong>?
+                            This will restore stock and reverse the balance.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Keep Sale</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-red-500 hover:bg-red-600"
+                            onClick={() => cancelMutation.mutate(cancelTarget.id)}
+                            disabled={cancelMutation.isPending}
+                        >
+                            Cancel Sale
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

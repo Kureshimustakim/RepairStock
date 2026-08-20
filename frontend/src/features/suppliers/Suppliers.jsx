@@ -12,6 +12,16 @@ import {
     TrendingUp,
     IndianRupee,
 } from 'lucide-react';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '../../components/ui/alert-dialog';
 import SupplierDialog from './components/SupplierDialog';
 import SupplierViewDialog from './components/SupplierViewDialog';
 import { toast } from 'sonner';
@@ -21,6 +31,7 @@ export default function Suppliers() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingSupplier, setEditingSupplier] = useState(null);
     const [selectedSupplier, setSelectedSupplier] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
     const queryClient = useQueryClient();
     const navigate = useNavigate();
 
@@ -38,10 +49,9 @@ export default function Suppliers() {
         onError: () => toast.error('Failed to delete supplier')
     });
 
-    const handleDelete = (id) => {
-        if (window.confirm('Are you sure? This cannot be undone.')) {
-            deleteMutation.mutate(id);
-        }
+    const confirmDelete = () => {
+        if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        setDeleteTarget(null);
     };
 
     const handleEdit = (supplier) => {
@@ -126,10 +136,31 @@ export default function Suppliers() {
                 onOpenChange={(open) => { if (!open) setSelectedSupplier(null); }}
                 supplier={selectedSupplier}
                 onEdit={() => { handleEdit(selectedSupplier); setSelectedSupplier(null); }}
-                onDelete={() => { handleDelete(selectedSupplier.id); setSelectedSupplier(null); }}
+                onDelete={() => { setDeleteTarget(selectedSupplier); setSelectedSupplier(null); }}
                 onChat={() => openWhatsApp(selectedSupplier.phone, selectedSupplier.name)}
                 onLedger={() => { navigate(`/staff/reports?tab=ledger&party=supplier&id=${selectedSupplier.id}`); setSelectedSupplier(null); }}
             />
+
+            <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Supplier</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This will permanently delete <strong>{deleteTarget?.name}</strong>. This cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-red-500 hover:bg-red-600"
+                            onClick={confirmDelete}
+                            disabled={deleteMutation.isPending}
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

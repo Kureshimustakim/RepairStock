@@ -15,6 +15,16 @@ import {
     IndianRupee,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '../../components/ui/alert-dialog';
 import CustomerDialog from './components/CustomerDialog';
 import CustomerViewDialog from './components/CustomerViewDialog';
 import { toast } from 'sonner';
@@ -24,6 +34,7 @@ export default function Customers({ typeFilter = 'all' }) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingCustomer, setEditingCustomer] = useState(null);
     const [selectedCustomer, setSelectedCustomer] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
     const [portalDialogCustomer, setPortalDialogCustomer] = useState(null);
     const [portalUsername, setPortalUsername] = useState('');
     const [portalPassword, setPortalPassword] = useState('');
@@ -44,10 +55,9 @@ export default function Customers({ typeFilter = 'all' }) {
         onError: () => toast.error('Failed to delete customer')
     });
 
-    const handleDelete = (id) => {
-        if (window.confirm('Are you sure? This cannot be undone.')) {
-            deleteMutation.mutate(id);
-        }
+    const confirmDelete = () => {
+        if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        setDeleteTarget(null);
     };
 
     const portalMutation = useMutation({
@@ -159,7 +169,7 @@ export default function Customers({ typeFilter = 'all' }) {
                 onOpenChange={(open) => { if (!open) setSelectedCustomer(null); }}
                 customer={selectedCustomer}
                 onEdit={() => { handleEdit(selectedCustomer); setSelectedCustomer(null); }}
-                onDelete={() => { handleDelete(selectedCustomer.id); setSelectedCustomer(null); }}
+                onDelete={() => { setDeleteTarget(selectedCustomer); setSelectedCustomer(null); }}
                 onChat={() => openWhatsApp(selectedCustomer.phone, selectedCustomer.name)}
                 onLedger={() => { navigate(`/staff/reports?tab=ledger&party=customer&id=${selectedCustomer.id}`); setSelectedCustomer(null); }}
                 onGiveAccess={() => { setPortalDialogCustomer(selectedCustomer); setSelectedCustomer(null); }}
@@ -206,6 +216,27 @@ export default function Customers({ typeFilter = 'all' }) {
                     </div>
                 </DialogContent>
             </Dialog>
+
+            <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Customer</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This will permanently delete <strong>{deleteTarget?.name}</strong>. This cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-red-500 hover:bg-red-600"
+                            onClick={confirmDelete}
+                            disabled={deleteMutation.isPending}
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

@@ -1,5 +1,16 @@
+import { useState } from 'react';
 import { Card } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '../../../components/ui/alert-dialog';
 import {
     Edit,
     Trash,
@@ -15,6 +26,7 @@ import { toast } from 'sonner';
 
 export default function ProductList({ products, viewMode, onEdit, onAdjustStock, loading }) {
     const queryClient = useQueryClient();
+    const [deleteTarget, setDeleteTarget] = useState(null);
 
     const deleteMutation = useMutation({
         mutationFn: async (id) => {
@@ -23,17 +35,12 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['products'] });
             toast.success('Product deleted');
+            setDeleteTarget(null);
         },
         onError: () => {
             toast.error('Failed to delete product - it may be linked to sales/orders');
         }
     });
-
-    const handleDelete = (id) => {
-        if (window.confirm('Are you sure you want to delete this product?')) {
-            deleteMutation.mutate(id);
-        }
-    };
 
     const getStockStatus = (product) => {
         if (product.current_stock === 0) return { color: 'text-red-500', icon: XCircle, label: 'Out of Stock' };
@@ -85,7 +92,7 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                     <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => onEdit(product)}>
                                         <Edit className="w-4 h-4" />
                                     </Button>
-                                    <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => handleDelete(product.id)}>
+                                    <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => setDeleteTarget(product)}>
                                         <Trash className="w-4 h-4" />
                                     </Button>
                                 </div>
@@ -130,7 +137,7 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                     <Button size="sm" variant="outline" onClick={() => onEdit(product)}>
                                         <Edit className="w-4 h-4 mr-2" /> Edit
                                     </Button>
-                                    <Button size="sm" variant="destructive" onClick={() => handleDelete(product.id)}>
+                                    <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(product)}>
                                         <Trash className="w-4 h-4 mr-2" /> Delete
                                     </Button>
                                 </div>
@@ -139,6 +146,27 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                     </Card>
                 );
             })}
+
+            <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Product</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This will permanently delete <strong>{deleteTarget?.name}</strong>. This cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-red-500 hover:bg-red-600"
+                            onClick={() => deleteMutation.mutate(deleteTarget.id)}
+                            disabled={deleteMutation.isPending}
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
