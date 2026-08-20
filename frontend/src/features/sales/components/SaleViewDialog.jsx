@@ -2,12 +2,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../compo
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { Separator } from '../../../components/ui/separator';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, Printer } from 'lucide-react';
 
 const fmt = (val) =>
     new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
-export default function SaleViewDialog({ open, onOpenChange, sale, onEdit, onCancelSale }) {
+export default function SaleViewDialog({ open, onOpenChange, sale, onEdit, onCancelSale, onPrintReceipt }) {
     if (!sale) return null;
 
     const paymentMethodLabel = {
@@ -21,6 +21,11 @@ export default function SaleViewDialog({ open, onOpenChange, sale, onEdit, onCan
                     <div className="flex items-center justify-between pr-8">
                         <DialogTitle>Sale Details</DialogTitle>
                         <div className="flex items-center gap-1">
+                            {onPrintReceipt && (
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onPrintReceipt} aria-label="Print receipt">
+                                    <Printer className="w-4 h-4" />
+                                </Button>
+                            )}
                             {onEdit && (
                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit} aria-label="Edit sale">
                                     <Pencil className="w-4 h-4" />

@@ -7,6 +7,7 @@ from app.db.session import db_manager
 from app.models.sales import Sale, SaleCreate, SaleItem
 from app.models.payment import Payment
 from app.models.user import User
+from app.models.shop import ShopProfile
 from app.services.sms import send_sale_thank_you_message
 
 router = APIRouter()
@@ -178,6 +179,43 @@ async def update_sale(
 
     updated = await db_manager.db.sales.find_one({"id": sale_id}, {"_id": 0})
     return Sale(**updated)
+
+
+@router.get("/{sale_id}/receipt")
+async def get_sale_receipt(
+    sale_id: str,
+    current_user: User = Depends(deps.get_staff_or_admin_user),
+):
+    """Generate receipt data for a sale, mirroring /repair-jobs/{id}/receipt."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    sale = await db_manager.db.sales.find_one({"id": sale_id}, {"_id": 0})
+    if not sale:
+        raise HTTPException(status_code=404, detail="Sale not found")
+
+    shop_doc = await db_manager.db.shop_profile.find_one({"_id": "singleton"}, {"_id": 0})
+    shop = ShopProfile(**shop_doc) if shop_doc else ShopProfile()
+
+    return {
+        "shop_name": shop.shop_name,
+        "shop_phone": shop.phone,
+        "shop_address": shop.address,
+        "sale_id": sale.get("id"),
+        "date": sale.get("created_at"),
+        "customer_name": sale.get("customer_name"),
+        "customer_type": sale.get("customer_type"),
+        "items": sale.get("items", []),
+        "subtotal": sale.get("subtotal", 0),
+        "discount": sale.get("discount", 0),
+        "total": sale.get("total", 0),
+        "paid_amount": sale.get("paid_amount", 0),
+        "due_amount": sale.get("due_amount", 0),
+        "payment_method": sale.get("payment_method"),
+    }
 
 
 @router.delete("/{sale_id}")

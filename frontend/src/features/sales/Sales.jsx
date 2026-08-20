@@ -20,6 +20,7 @@ import SalesList from './components/SalesList';
 import NewSale from './components/NewSale';
 import SaleViewDialog from './components/SaleViewDialog';
 import SaleEditDialog from './components/SaleEditDialog';
+import SalesReceipt from './components/SalesReceipt';
 
 export default function Sales() {
     const location = useLocation();
@@ -28,6 +29,7 @@ export default function Sales() {
     const [selectedSale, setSelectedSale] = useState(null);
     const [editSale, setEditSale] = useState(null);
     const [cancelTarget, setCancelTarget] = useState(null);
+    const [receiptSaleId, setReceiptSaleId] = useState(null);
     const queryClient = useQueryClient();
 
     // Lets the layout's context-aware FAB switch to the POS view without navigating
@@ -104,12 +106,19 @@ export default function Sales() {
                 sale={selectedSale}
                 onEdit={() => { setEditSale(selectedSale); setSelectedSale(null); }}
                 onCancelSale={() => { setCancelTarget(selectedSale); setSelectedSale(null); }}
+                onPrintReceipt={() => setReceiptSaleId(selectedSale.id)}
             />
 
             <SaleEditDialog
                 open={!!editSale}
                 onOpenChange={(open) => { if (!open) setEditSale(null); }}
                 sale={editSale}
+            />
+
+            <SalesReceipt
+                open={!!receiptSaleId}
+                onOpenChange={(open) => { if (!open) setReceiptSaleId(null); }}
+                saleId={receiptSaleId}
             />
 
             <AlertDialog open={!!cancelTarget} onOpenChange={(open) => { if (!open) setCancelTarget(null); }}>
