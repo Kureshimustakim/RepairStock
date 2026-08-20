@@ -79,8 +79,13 @@ async def customer_statement(
         .sort("created_at", -1)
         .to_list(1000)
     )
+    repairs = (
+        await db_manager.db.repair_jobs.find({"customer_id": customer_id}, {"_id": 0})
+        .sort("created_at", -1)
+        .to_list(1000)
+    )
 
-    return {"customer": customer, "sales": sales, "payments": payments}
+    return {"customer": customer, "sales": sales, "payments": payments, "repairs": repairs}
 
 @router.get("/supplier/{supplier_id}")
 async def supplier_statement(
@@ -194,7 +199,7 @@ async def profit_loss_report(
         order.get("total", 0) for order in retailer_orders
         if order.get("status") in ["Approved", "Shipped", "Delivered"]
     )
-    
+
     for order in retailer_orders:
         if order.get("status") in ["Approved", "Shipped", "Delivered"]:
             for item in order.get("items", []):
@@ -203,13 +208,32 @@ async def profit_loss_report(
                     cost_per_unit = product_cost_map[product_id]
                     quantity = item.get("quantity", 0)
                     total_cogs += cost_per_unit * quantity
-    
-    total_revenue_with_orders = total_revenue + retailer_revenue
+
+    # Repair revenue -- a Delivered job's finalized cost counts as realized
+    # revenue regardless of payment_status, same convention customer_ledger
+    # uses (Delivered = firm, not just an estimate). COGS is the parts used.
+    repair_query = {"status": "Delivered"}
+    if start_date and end_date:
+        repair_query["completed_at"] = {"$gte": start_date, "$lte": end_date}
+    delivered_repairs = await db_manager.db.repair_jobs.find(
+        repair_query, {"_id": 0, "actual_cost": 1, "cost_estimate": 1, "parts_used": 1}
+    ).to_list(10000)
+
+    repair_revenue = sum((r.get("actual_cost") or r.get("cost_estimate", 0)) for r in delivered_repairs)
+    repair_cogs = 0.0
+    for r in delivered_repairs:
+        for part in r.get("parts_used") or []:
+            repair_cogs += part.get("quantity", 0) * part.get("unit_price", 0)
+    total_cogs += repair_cogs
+
+    total_revenue_with_orders = total_revenue + retailer_revenue + repair_revenue
     profit = total_revenue_with_orders - total_cogs
 
     return {
         "total_revenue": total_revenue_with_orders,
         "retailer_revenue": retailer_revenue,
+        "repair_revenue": repair_revenue,
+        "repair_cogs": repair_cogs,
         "total_cogs": total_cogs,
         "total_cost": total_cogs,  # For backward compatibility
         "profit": profit,
@@ -217,6 +241,7 @@ async def profit_loss_report(
         "sales_count": len(sales),
         "retailer_orders_count": len([o for o in retailer_orders if o.get("status") in ["Approved", "Shipped", "Delivered"]]),
         "purchases_count": len(purchases),
+        "repairs_count": len(delivered_repairs),
     }
 
 @router.get("/profit-loss/pdf")

@@ -263,7 +263,7 @@ export default function Reports({ user }) {
             <Card className="card-premium p-6 premium-surface">
               <div className="space-y-6">
                 <h3 className="text-2xl font-bold text-foreground">Profit & Loss Summary</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   <Card className="card-premium p-6 premium-surface hover-lift">
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
@@ -277,6 +277,22 @@ export default function Reports({ user }) {
                       </div>
                       <div className="w-14 h-14 rounded-xl gradient-success shadow-glow flex items-center justify-center shrink-0">
                         <TrendingUp className="w-7 h-7 text-white" />
+                      </div>
+                    </div>
+                  </Card>
+                  <Card className="card-premium p-6 premium-surface hover-lift">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-muted-foreground uppercase tracking-wide mb-2">Repair Revenue</p>
+                        <p className="text-3xl font-bold text-cyan-600 truncate">
+                          ₹{(profitLossReport.repair_revenue || 0).toFixed(2)}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {profitLossReport.repairs_count || 0} repairs
+                        </p>
+                      </div>
+                      <div className="w-14 h-14 rounded-xl gradient-cool shadow-glow flex items-center justify-center shrink-0">
+                        <Wrench className="w-7 h-7 text-white" />
                       </div>
                     </div>
                   </Card>
