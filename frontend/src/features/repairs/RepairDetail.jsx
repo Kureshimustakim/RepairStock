@@ -61,6 +61,15 @@ export default function RepairDetail() {
             setPaymentSheetOpen(true);
             return;
         }
+        if (statusId === 'Ready for Delivery' && !job.parts_used?.length) {
+            const usedParts = window.confirm(
+                'Were any parts used for this repair?\n\nTap OK to add them now, or Cancel to mark Ready for Delivery without parts.'
+            );
+            if (usedParts) {
+                setEditOpen(true);
+                return;
+            }
+        }
         updateMutation.mutate({ status: statusId });
     };
 
