@@ -13,6 +13,7 @@ import {
     Home, Truck, Plus, X, UserPlus, Store,
 } from 'lucide-react';
 import { axiosInstance } from '../../App';
+import { isInProgress, isOverdue } from '../../features/repairs/utils/repairStatus';
 
 /* ── Navigation ─────────────────────────────────────────────── */
 const DOCK_NAV = [
@@ -94,19 +95,54 @@ const StaffLayout = ({ user, children, onLogout }) => {
     }, []);
 
     useEffect(() => {
-        axiosInstance.get('/dashboard/stats').then(r => {
+        const loadNotifications = async () => {
             const notifs = [];
-            if (r.data?.low_stock_count > 0) {
-                notifs.push({ id: 'low-stock', message: `${r.data.low_stock_count} product(s) are low on stock`, type: 'warning' });
-            }
-            if (r.data?.pending_credits > 0) {
-                notifs.push({ id: 'pending-credits', message: `₹${r.data.pending_credits.toLocaleString()} owed to suppliers`, type: 'info' });
-            }
-            if (r.data?.pending_dues > 0) {
-                notifs.push({ id: 'pending-dues', message: `₹${r.data.pending_dues.toLocaleString()} in pending customer dues`, type: 'alert' });
-            }
+            try {
+                const { data: stats } = await axiosInstance.get('/dashboard/stats');
+                if (stats?.low_stock_count > 0) {
+                    notifs.push({ id: 'low-stock', message: `${stats.low_stock_count} product(s) are low on stock`, type: 'warning' });
+                }
+                if (stats?.pending_credits > 0) {
+                    notifs.push({ id: 'pending-credits', message: `₹${stats.pending_credits.toLocaleString()} owed to suppliers`, type: 'info' });
+                }
+                if (stats?.pending_dues > 0) {
+                    notifs.push({ id: 'pending-dues', message: `₹${stats.pending_dues.toLocaleString()} in pending customer dues`, type: 'alert' });
+                }
+            } catch { /* best-effort */ }
+
+            try {
+                const { data: jobs = [] } = await axiosInstance.get('/repair-jobs');
+                const urgentCount = jobs.filter(j => j.is_urgent && isInProgress(j.status)).length;
+                const overdueCount = jobs.filter(j => isOverdue(j)).length;
+                if (urgentCount > 0) {
+                    notifs.push({ id: 'urgent-repairs', message: `${urgentCount} urgent repair(s) still in progress`, type: 'alert' });
+                }
+                if (overdueCount > 0) {
+                    notifs.push({ id: 'overdue-repairs', message: `${overdueCount} repair(s) overdue for delivery`, type: 'alert' });
+                }
+            } catch { /* best-effort */ }
+
+            try {
+                const { data: purchases = [] } = await axiosInstance.get('/purchases');
+                const overdueInvoices = purchases.filter(p =>
+                    p.due_amount > 0 && p.due_date && new Date(p.due_date) < new Date().setHours(0, 0, 0, 0)
+                );
+                if (overdueInvoices.length > 0) {
+                    notifs.push({ id: 'overdue-invoices', message: `${overdueInvoices.length} supplier invoice(s) overdue`, type: 'warning' });
+                }
+            } catch { /* best-effort */ }
+
+            try {
+                const { data: orders = [] } = await axiosInstance.get('/orders/all');
+                const pendingOrders = orders.filter(o => o.status === 'Pending');
+                if (pendingOrders.length > 0) {
+                    notifs.push({ id: 'pending-orders', message: `${pendingOrders.length} retailer order(s) awaiting approval`, type: 'info' });
+                }
+            } catch { /* best-effort */ }
+
             setNotifications(notifs);
-        }).catch(() => { });
+        };
+        loadNotifications();
     }, []);
 
     // Close the FAB popout on route change
