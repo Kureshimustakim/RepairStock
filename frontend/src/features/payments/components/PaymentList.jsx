@@ -76,6 +76,8 @@ export default function PaymentList({ payments, loading }) {
                                         <Badge variant="outline" className={`mt-1 ${payment.entity_type === 'customer' ? 'text-green-600 border-green-200 bg-green-50' : 'text-red-600 border-red-200 bg-red-50'}`}>
                                             {payment.entity_type === 'customer' ? (
                                                 <><TrendingUp className="w-3 h-3 mr-1" /> Received</>
+                                            ) : payment.entity_type === 'expense' ? (
+                                                <><TrendingDown className="w-3 h-3 mr-1" /> Expense</>
                                             ) : (
                                                 <><TrendingDown className="w-3 h-3 mr-1" /> Paid</>
                                             )}

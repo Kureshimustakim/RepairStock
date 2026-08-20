@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
-import { Search, TrendingUp, TrendingDown } from 'lucide-react';
+import { Search, TrendingUp, TrendingDown, Receipt } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { Card, CardContent } from '../../components/ui/card';
 import StatTile from '../../components/StatTile';
@@ -44,6 +44,7 @@ export default function Payments() {
     const stats = {
         received: payments.filter(p => p.entity_type === 'customer').reduce((sum, p) => sum + p.amount, 0),
         paid: payments.filter(p => p.entity_type === 'supplier').reduce((sum, p) => sum + p.amount, 0),
+        expenses: payments.filter(p => p.entity_type === 'expense').reduce((sum, p) => sum + p.amount, 0),
     };
 
     // Group payments by entity for breakdown
@@ -67,6 +68,11 @@ export default function Payments() {
         .sort((a, b) => b.total - a.total)
         .slice(0, 5);
 
+    const topExpenses = Object.values(entityBreakdown)
+        .filter(e => e.entity_type === 'expense')
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 5);
+
     return (
         <div className="space-y-6 animate-in fade-in-50">
             <div>
@@ -75,14 +81,15 @@ export default function Payments() {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <StatTile label="Total Received" value={`₹${stats.received.toLocaleString('en-IN')}`} icon={TrendingUp} color="green" />
                 <StatTile label="Total Paid" value={`₹${stats.paid.toLocaleString('en-IN')}`} icon={TrendingDown} color="red" />
+                <StatTile label="Total Expenses" value={`₹${stats.expenses.toLocaleString('en-IN')}`} icon={Receipt} color="amber" />
             </div>
 
             {/* Per-entity breakdown */}
             {payments.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {topCustomerPayments.length > 0 && (
                         <Card>
                             <CardContent className="p-4">
@@ -109,6 +116,23 @@ export default function Payments() {
                                         <div key={i} className="flex items-center justify-between text-sm">
                                             <span className="font-medium truncate mr-2">{e.entity_name}</span>
                                             <span className="text-red-500 font-semibold whitespace-nowrap">
+                                                ₹{e.total.toLocaleString('en-IN')} ({e.count})
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                    {topExpenses.length > 0 && (
+                        <Card>
+                            <CardContent className="p-4">
+                                <h4 className="text-sm font-semibold text-muted-foreground mb-3">Top Expenses</h4>
+                                <div className="space-y-2">
+                                    {topExpenses.map((e, i) => (
+                                        <div key={i} className="flex items-center justify-between text-sm">
+                                            <span className="font-medium truncate mr-2">{e.entity_name}</span>
+                                            <span className="text-amber-600 font-semibold whitespace-nowrap">
                                                 ₹{e.total.toLocaleString('en-IN')} ({e.count})
                                             </span>
                                         </div>

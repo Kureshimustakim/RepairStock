@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import StatusPill from './components/StatusPill';
 import CompletePaymentSheet from './components/CompletePaymentSheet';
 import RepairDialog from './components/RepairDialog';
+import PartsEditorDialog from './components/PartsEditorDialog';
 import RepairReceipt from './components/RepairReceipt';
 import { ACTIVE_STATUSES, TERMINAL_STATUSES, getActiveStatusIndex, isTerminalStatus, isDelivered } from './utils/repairStatus';
 import { getDeviceBrandStyle } from './utils/deviceBrand';
@@ -24,6 +25,8 @@ export default function RepairDetail() {
     const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
     const [receiptOpen, setReceiptOpen] = useState(false);
+    const [partsDialogOpen, setPartsDialogOpen] = useState(false);
+    const [partsAdvanceStatus, setPartsAdvanceStatus] = useState(null);
 
     const { data: job, isLoading } = useQuery({
         queryKey: ['repair-job', jobId],
@@ -66,7 +69,8 @@ export default function RepairDetail() {
                 'Were any parts used for this repair?\n\nTap OK to add them now, or Cancel to mark Ready for Delivery without parts.'
             );
             if (usedParts) {
-                setEditOpen(true);
+                setPartsAdvanceStatus('Ready for Delivery');
+                setPartsDialogOpen(true);
                 return;
             }
         }
@@ -240,19 +244,31 @@ export default function RepairDetail() {
             </div>
 
             {/* Parts used */}
-            {job.parts_used?.length > 0 && (
-                <div className="rounded-xl border bg-card p-4 space-y-2">
+            <div className="rounded-xl border bg-card p-4 space-y-2">
+                <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-sm flex items-center gap-1.5">
                         <Package className="w-3.5 h-3.5" /> Parts Used
                     </h3>
-                    {job.parts_used.map((p, i) => (
+                    {!isDelivered(job.status) && (
+                        <Button
+                            variant="ghost" size="sm" className="h-7 text-xs gap-1"
+                            onClick={() => { setPartsAdvanceStatus(null); setPartsDialogOpen(true); }}
+                        >
+                            <Pencil className="w-3 h-3" /> {job.parts_used?.length ? 'Edit' : 'Add'}
+                        </Button>
+                    )}
+                </div>
+                {job.parts_used?.length > 0 ? (
+                    job.parts_used.map((p, i) => (
                         <div key={i} className="flex justify-between text-sm py-1 border-b last:border-0">
                             <span>{p.product_name} × {p.quantity}</span>
                             <span className="font-medium">{fmt(p.quantity * p.unit_price)}</span>
                         </div>
-                    ))}
-                </div>
-            )}
+                    ))
+                ) : (
+                    <p className="text-xs text-muted-foreground">No parts logged yet.</p>
+                )}
+            </div>
 
             <div className="flex gap-2 pb-4">
                 <Button variant="outline" className="flex-1 gap-2" onClick={() => setEditOpen(true)}>
@@ -274,6 +290,13 @@ export default function RepairDetail() {
             />
 
             <RepairDialog open={editOpen} onOpenChange={setEditOpen} jobToEdit={job} />
+
+            <PartsEditorDialog
+                job={job}
+                open={partsDialogOpen}
+                onOpenChange={setPartsDialogOpen}
+                advanceStatus={partsAdvanceStatus}
+            />
 
             <RepairReceipt
                 open={receiptOpen}

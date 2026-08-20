@@ -14,12 +14,22 @@ import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
 const paymentSchema = z.object({
-    entity_type: z.enum(['customer', 'supplier']),
+    entity_type: z.enum(['customer', 'supplier', 'expense']),
     entity_id: z.string().min(1, 'Please select an entity'),
     amount: z.coerce.number().min(1, 'Amount must be greater than 0'),
     payment_method: z.string(),
     notes: z.string().optional(),
 });
+
+const EXPENSE_CATEGORIES = [
+    { id: 'rent', name: 'Rent' },
+    { id: 'electricity', name: 'Electricity' },
+    { id: 'salary', name: 'Salary / Wages' },
+    { id: 'maintenance', name: 'Maintenance & Repairs' },
+    { id: 'supplies', name: 'Supplies' },
+    { id: 'transport', name: 'Transport' },
+    { id: 'other', name: 'Other' },
+];
 
 export default function PaymentDialog({ open, onOpenChange, prefill = null }) {
     const queryClient = useQueryClient();
@@ -44,7 +54,11 @@ export default function PaymentDialog({ open, onOpenChange, prefill = null }) {
     const skipEntityResetRef = useRef(false);
 
     useEffect(() => {
-        setEntities(entityType === 'customer' ? customers : suppliers);
+        if (entityType === 'expense') {
+            setEntities(EXPENSE_CATEGORIES);
+        } else {
+            setEntities(entityType === 'customer' ? customers : suppliers);
+        }
         if (skipEntityResetRef.current) {
             // This repopulation was caused by the prefill reset below, not a
             // manual type switch -- don't clear the entity_id it just set.
@@ -120,6 +134,7 @@ export default function PaymentDialog({ open, onOpenChange, prefill = null }) {
                                         <SelectContent>
                                             <SelectItem value="customer">Payment Received (In)</SelectItem>
                                             <SelectItem value="supplier">Payment Paid (Out)</SelectItem>
+                                            <SelectItem value="expense">Business Expense (Out)</SelectItem>
                                         </SelectContent>
                                     </Select>
                                     <FormMessage />
@@ -132,17 +147,17 @@ export default function PaymentDialog({ open, onOpenChange, prefill = null }) {
                             name="entity_id"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>{entityType === 'customer' ? 'Customer' : 'Supplier'}</FormLabel>
+                                    <FormLabel>{entityType === 'customer' ? 'Customer' : entityType === 'supplier' ? 'Supplier' : 'Category'}</FormLabel>
                                     <Select onValueChange={field.onChange} value={field.value}>
                                         <FormControl>
                                             <SelectTrigger>
-                                                <SelectValue placeholder={`Select ${entityType}`} />
+                                                <SelectValue placeholder={`Select ${entityType === 'expense' ? 'category' : entityType}`} />
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
                                             {entities.map(e => (
                                                 <SelectItem key={e.id} value={e.id}>
-                                                    {e.name} (Bal: {e.outstanding_balance})
+                                                    {e.name}{entityType !== 'expense' && ` (Bal: ${e.outstanding_balance})`}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -199,7 +214,7 @@ export default function PaymentDialog({ open, onOpenChange, prefill = null }) {
                                 <FormItem>
                                     <FormLabel>Notes</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Optional reference..." {...field} />
+                                        <Input placeholder={entityType === 'expense' ? 'e.g. August rent' : 'Optional reference...'} {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>

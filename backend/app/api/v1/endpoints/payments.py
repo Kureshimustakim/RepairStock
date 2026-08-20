@@ -157,6 +157,14 @@ async def create_payment(
                 )
                 remaining -= take
 
+        elif payment_input.entity_type == "expense":
+            # A general business expense (rent, electricity, ...) has no
+            # customer/supplier balance to touch -- entity_id/entity_name
+            # carry a category slug/label instead (e.g. "rent"/"Rent"), same
+            # shape as a customer/supplier payment so it still shows in
+            # Payment History.
+            pass
+
         else:
             raise HTTPException(status_code=400, detail="Invalid entity type")
 
