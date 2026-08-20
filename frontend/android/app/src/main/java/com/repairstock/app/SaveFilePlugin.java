@@ -3,10 +3,13 @@ package com.repairstock.app;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.util.Base64;
+import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -52,6 +55,50 @@ public class SaveFilePlugin extends Plugin {
             }
         } catch (Exception ex) {
             call.reject("Failed to save file: " + ex.getMessage(), ex);
+        }
+    }
+
+    // Opens a binary file (e.g. a generated PDF receipt) with whatever app the
+    // device has for that file type -- WPS Office, Adobe Reader, Google Drive,
+    // a built-in PDF viewer, etc. -- via Android's standard ACTION_VIEW, the
+    // same mechanism used when tapping a PDF attachment in Gmail or WhatsApp.
+    // Unlike SaveFile/Share, this never touches the WebView's window.open, so
+    // it can't get hijacked into a separate browser app with no way back.
+    @PluginMethod
+    public void openFile(PluginCall call) {
+        String fileName = call.getString("fileName");
+        String data = call.getString("data");
+        String mimeType = call.getString("mimeType", "application/pdf");
+
+        if (fileName == null || data == null) {
+            call.reject("fileName and data are required");
+            return;
+        }
+
+        try {
+            Context context = getContext();
+            File cacheDir = new File(context.getCacheDir(), "receipts");
+            if (!cacheDir.exists()) {
+                cacheDir.mkdirs();
+            }
+            File file = new File(cacheDir, fileName);
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(bytes);
+            }
+
+            Uri contentUri = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", file);
+
+            Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+            viewIntent.setDataAndType(contentUri, mimeType);
+            viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+            Intent chooser = Intent.createChooser(viewIntent, "Open Receipt");
+            getActivity().startActivity(chooser);
+
+            call.resolve();
+        } catch (Exception ex) {
+            call.reject("Failed to open file: " + ex.getMessage(), ex);
         }
     }
 

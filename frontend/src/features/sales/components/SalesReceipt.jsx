@@ -1,13 +1,18 @@
 import { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { axiosInstance } from '../../../App';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
-import { Printer } from 'lucide-react';
+import { FileText, Share2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { openFile } from '../../../utils/saveFile';
+import { shareBinaryFile } from '../../../utils/shareFile';
 
 export default function SalesReceipt({ open, onOpenChange, saleId }) {
     const [receipt, setReceipt] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [viewing, setViewing] = useState(false);
+    const [sharing, setSharing] = useState(false);
 
     const fetchReceipt = async () => {
         if (!saleId) return;
@@ -33,68 +38,46 @@ export default function SalesReceipt({ open, onOpenChange, saleId }) {
         onOpenChange(isOpen);
     };
 
-    const handlePrint = () => {
-        const printWindow = window.open('', '_blank');
-        printWindow.document.write(generateHTML());
-        printWindow.document.close();
-        printWindow.print();
+    const fetchPdf = async () => {
+        const res = await axiosInstance.get(`/sales/${saleId}/receipt/pdf`, { responseType: 'arraybuffer' });
+        return res.data;
     };
 
-    const generateHTML = () => {
-        if (!receipt) return '';
-        const items = receipt.items || [];
-        return `<!DOCTYPE html>
-<html><head><title>Receipt - ${receipt.sale_id}</title>
-<style>
-    body { font-family: 'Segoe UI', sans-serif; max-width: 380px; margin: 0 auto; padding: 20px; color: #1a1a1a; }
-    .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px; }
-    .shop-name { font-size: 20px; font-weight: 800; margin: 0; }
-    .tagline { font-size: 11px; color: #666; margin: 4px 0 0; }
-    .sale-id { font-size: 13px; font-weight: 700; background: #f3f4f6; padding: 6px 12px; border-radius: 6px; display: inline-block; margin: 12px 0; font-family: monospace; }
-    .section { margin-bottom: 14px; }
-    .row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
-    .row .label { color: #666; }
-    .row .value { font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0; }
-    th { text-align: left; padding: 6px 4px; border-bottom: 1px solid #ddd; font-size: 11px; color: #666; text-transform: uppercase; }
-    td { padding: 5px 4px; border-bottom: 1px solid #f0f0f0; }
-    .total-row { border-top: 2px solid #000; padding-top: 10px; margin-top: 10px; }
-    .total-row .row { font-size: 16px; font-weight: 800; }
-    .footer { text-align: center; margin-top: 20px; padding-top: 12px; border-top: 1px dashed #ccc; font-size: 11px; color: #888; }
-    .status { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
-    .status-paid { background: #dcfce7; color: #166534; }
-    .status-unpaid { background: #fef2f2; color: #991b1b; }
-    @media print { body { margin: 0; } }
-</style></head><body>
-<div class="header">
-    <p class="shop-name">${receipt.shop_name}</p>
-    ${receipt.shop_address ? `<p class="tagline">${receipt.shop_address}</p>` : ''}
-    ${receipt.shop_phone ? `<p class="tagline">${receipt.shop_phone}</p>` : ''}
-    <div class="sale-id">${receipt.sale_id?.slice(0, 8)}</div>
-</div>
-<div class="section">
-    <div class="row"><span class="label">Customer</span><span class="value">${receipt.customer_name}</span></div>
-    <div class="row"><span class="label">Payment</span><span class="value">${receipt.payment_method || '—'}</span></div>
-</div>
-<div class="section">
-    <table>
-        <tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>
-        ${items.map((it) => `<tr><td>${it.product_name}</td><td>${it.quantity}</td><td>₹${it.price}</td><td>₹${it.total}</td></tr>`).join('')}
-    </table>
-</div>
-<div class="section">
-    <div class="row"><span class="label">Subtotal</span><span class="value">₹${(receipt.subtotal || 0).toFixed(2)}</span></div>
-    ${receipt.discount > 0 ? `<div class="row"><span class="label">Discount</span><span class="value">- ₹${receipt.discount.toFixed(2)}</span></div>` : ''}
-</div>
-<div class="total-row">
-    <div class="row"><span>Total</span><span>₹${(receipt.total || 0).toFixed(2)}</span></div>
-    <div class="row" style="font-size:12px;margin-top:4px"><span class="label">Payment Status</span><span class="status ${receipt.due_amount > 0 ? 'status-unpaid' : 'status-paid'}">${receipt.due_amount > 0 ? `Due ₹${receipt.due_amount.toFixed(2)}` : 'Paid'}</span></div>
-</div>
-<div class="footer">
-    <p>Date: ${new Date(receipt.date).toLocaleDateString('en-IN')}</p>
-    <p>Thank you for your business!</p>
-</div>
-</body></html>`;
+    const handleView = async () => {
+        if (!receipt) return;
+        setViewing(true);
+        try {
+            const data = await fetchPdf();
+            const fileName = `receipt_${receipt.sale_id.slice(0, 8)}.pdf`;
+            if (Capacitor.isNativePlatform()) {
+                await openFile(data, fileName);
+            } else {
+                const blob = new Blob([data], { type: 'application/pdf' });
+                window.open(window.URL.createObjectURL(blob), '_blank');
+            }
+        } catch (err) {
+            toast.error('Failed to open receipt');
+        } finally {
+            setViewing(false);
+        }
+    };
+
+    const handleShare = async () => {
+        if (!receipt) return;
+        setSharing(true);
+        try {
+            const data = await fetchPdf();
+            const fileName = `receipt_${receipt.sale_id.slice(0, 8)}.pdf`;
+            await shareBinaryFile(data, fileName, { title: `Receipt — ${receipt.sale_id}`, dialogTitle: 'Share Receipt' });
+        } catch (err) {
+            // User cancelling the native share sheet also lands here -- don't
+            // show an error toast for that, only for a real failure.
+            if (err?.message && !/cancel/i.test(err.message)) {
+                toast.error('Failed to share receipt');
+            }
+        } finally {
+            setSharing(false);
+        }
     };
 
     return (
@@ -134,8 +117,11 @@ export default function SalesReceipt({ open, onOpenChange, saleId }) {
 
                         {/* Actions */}
                         <div className="flex gap-3">
-                            <Button onClick={handlePrint} className="flex-1 gap-2">
-                                <Printer size={16} /> Print Receipt
+                            <Button onClick={handleView} disabled={viewing} variant="outline" className="flex-1 gap-2">
+                                {viewing ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />} View Receipt
+                            </Button>
+                            <Button onClick={handleShare} disabled={sharing} className="flex-1 gap-2">
+                                {sharing ? <Loader2 size={16} className="animate-spin" /> : <Share2 size={16} />} Share Receipt
                             </Button>
                         </div>
                     </div>
