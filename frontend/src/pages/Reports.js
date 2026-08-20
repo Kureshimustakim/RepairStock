@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
 import { axiosInstance } from '../App';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -8,7 +10,7 @@ import DatePicker from '../components/DatePicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
-import { FileText, Download, Calendar, TrendingUp, TrendingDown, IndianRupee, Users, Truck, ArrowDownLeft, ArrowUpRight, Wrench } from 'lucide-react';
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, IndianRupee, Users, Truck, ArrowDownLeft, ArrowUpRight, Wrench, Share2 } from 'lucide-react';
 
 export default function Reports({ user }) {
   const [searchParams] = useSearchParams();
@@ -507,6 +509,52 @@ function LedgerReport({ customers, suppliers }) {
 
   const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 
+  const handleShare = async () => {
+    if (!ledger) return;
+    const name = isCustomerLedger ? ledger.customer?.name : ledger.supplier?.name;
+    const phone = isCustomerLedger ? ledger.customer?.phone : ledger.supplier?.phone;
+    const balanceLine = ledger.closing_balance === 0
+      ? 'Settled — no balance due.'
+      : isCustomerLedger
+        ? `Balance Due: ${fmt(Math.abs(ledger.closing_balance))} (you owe us)`
+        : `Balance Due: ${fmt(Math.abs(ledger.closing_balance))} (we owe you)`;
+
+    const lines = [
+      `*Ledger — ${name}*`,
+      phone || '',
+      '',
+      balanceLine,
+      '',
+      `${isCustomerLedger ? 'Total Sales' : 'Total Purchases'}: ${fmt(ledger.total_debit)}`,
+      `${isCustomerLedger ? 'Total Received' : 'Total Paid'}: ${fmt(ledger.total_credit)}`,
+      '',
+      'Transactions:',
+      ...ledger.entries.map((e) => {
+        const date = new Date(e.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' });
+        const amt = e.debit > 0 ? `-${fmt(e.debit)}` : `+${fmt(e.credit)}`;
+        return `${date}  ${e.description}  ${amt}  (Bal: ${fmt(e.balance)})`;
+      }),
+    ];
+    const text = lines.join('\n');
+
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({ title: `Ledger — ${name}`, text, dialogTitle: 'Share Ledger' });
+      } else if (navigator.share) {
+        await navigator.share({ title: `Ledger — ${name}`, text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        toast.success('Ledger copied to clipboard');
+      }
+    } catch (err) {
+      // User cancelling the native share sheet also lands here -- don't
+      // show an error toast for that, only for a real failure.
+      if (err?.message && !/cancel/i.test(err.message)) {
+        toast.error('Failed to share ledger');
+      }
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Controls */}
@@ -577,6 +625,9 @@ function LedgerReport({ customers, suppliers }) {
                   }
                 </p>
               </div>
+              <Button variant="outline" size="sm" className="gap-1.5 shrink-0" onClick={handleShare}>
+                <Share2 className="w-3.5 h-3.5" /> Share
+              </Button>
             </div>
           </Card>
 
