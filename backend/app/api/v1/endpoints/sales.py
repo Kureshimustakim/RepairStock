@@ -1,6 +1,7 @@
 from typing import List, Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
 from pydantic import BaseModel
 from app.api import deps
 from app.db.session import db_manager
@@ -9,8 +10,11 @@ from app.models.payment import Payment
 from app.models.user import User
 from app.models.shop import ShopProfile
 from app.services.sms import send_sale_thank_you_message
+from app.services.receipt_pdf import build_receipt_pdf
+import logging
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.post("", response_model=Sale)
@@ -216,6 +220,48 @@ async def get_sale_receipt(
         "due_amount": sale.get("due_amount", 0),
         "payment_method": sale.get("payment_method"),
     }
+
+
+@router.get("/{sale_id}/receipt/pdf")
+async def get_sale_receipt_pdf(
+    sale_id: str,
+    current_user: User = Depends(deps.get_staff_or_admin_user),
+):
+    """A proper PDF receipt (rather than a text share), matching the HTML preview's layout."""
+    receipt = await get_sale_receipt(sale_id, current_user)
+    try:
+        items = [
+            [it["product_name"], str(it["quantity"]), f"Rs {it['price']}", f"Rs {it['total']}"]
+            for it in receipt.get("items", [])
+        ]
+        due = receipt.get("due_amount", 0)
+        pdf_bytes = build_receipt_pdf(
+            shop_name=receipt["shop_name"],
+            shop_address=receipt.get("shop_address"),
+            shop_phone=receipt.get("shop_phone"),
+            doc_id=f"Receipt: {receipt['sale_id'][:8]}",
+            date_str=(receipt.get("date") or "")[:10],
+            meta_lines=[
+                ("Customer", receipt.get("customer_name") or "-"),
+                ("Payment", receipt.get("payment_method") or "-"),
+            ],
+            items_header=["Item", "Qty", "Price", "Total"],
+            items=items,
+            total_label="Total",
+            total_value=f"Rs {receipt['total']:.2f}",
+            status_label="Paid" if due <= 0 else f"Due Rs {due:.2f}",
+            status_ok=due <= 0,
+        )
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"inline; filename=receipt_{sale_id[:8]}.pdf"},
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        logger.error(f"Sale receipt PDF generation failed: {e}")
+        raise HTTPException(status_code=500, detail="PDF generation failed")
 
 
 @router.delete("/{sale_id}")

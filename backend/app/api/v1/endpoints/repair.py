@@ -1,6 +1,7 @@
 from typing import List, Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi.responses import Response
 from pymongo import ReturnDocument
 from app.api import deps
 from app.db.session import db_manager
@@ -10,6 +11,7 @@ from app.models.payment import Payment
 from app.models.user import User
 from app.services.sms import send_repair_status_sms
 from app.core.security import BoundedRateLimiter
+from app.services.receipt_pdf import build_receipt_pdf
 import logging
 
 # rate limiting for public tracking (prevent brute force)
@@ -528,9 +530,14 @@ async def get_repair_receipt(
             price = part.get("unit_price", 0)
             parts_total += qty * price
 
+    from app.models.shop import ShopProfile
+    shop_doc = await db_manager.db.shop_profile.find_one({"_id": "singleton"}, {"_id": 0})
+    shop = ShopProfile(**shop_doc) if shop_doc else ShopProfile()
+
     return {
-        "shop_name": "Real Mobile Care",
-        "shop_tagline": "RepairStock — Your Trusted Repair Partner",
+        "shop_name": shop.shop_name,
+        "shop_phone": shop.phone,
+        "shop_address": shop.address,
         "job_id": job.get("job_id"),
         "date": job.get("created_at"),
         "completed_at": job.get("completed_at"),
@@ -551,3 +558,49 @@ async def get_repair_receipt(
         "payment_status": job.get("payment_status", "Unpaid"),
         "notes": job.get("notes"),
     }
+
+
+@router.get("/{job_id}/receipt/pdf")
+async def get_repair_receipt_pdf(
+    job_id: str,
+    current_user: User = Depends(deps.get_staff_or_admin_user)
+):
+    """A proper PDF receipt (rather than a text share), matching the HTML preview's layout."""
+    receipt = await get_repair_receipt(job_id, current_user)
+    try:
+        parts = receipt.get("parts_used") or []
+        items = [
+            [p.get("product_name"), str(p.get("quantity")), f"Rs {p.get('unit_price')}", f"Rs {p.get('quantity', 0) * p.get('unit_price', 0)}"]
+            for p in parts
+        ] or [["No parts used", "-", "-", "-"]]
+        cost = receipt.get("actual_cost") or receipt.get("cost_estimate", 0)
+        paid = receipt.get("payment_status") == "Paid"
+        pdf_bytes = build_receipt_pdf(
+            shop_name=receipt["shop_name"],
+            shop_address=receipt.get("shop_address"),
+            shop_phone=receipt.get("shop_phone"),
+            doc_id=f"Job: {receipt['job_id']}",
+            date_str=(receipt.get("date") or "")[:10],
+            meta_lines=[
+                ("Customer", receipt.get("customer_name") or "-"),
+                ("Phone", receipt.get("customer_phone") or "-"),
+                ("Device", receipt.get("device_model") or "-"),
+                ("Problem", receipt.get("problem") or "-"),
+            ],
+            items_header=["Part", "Qty", "Price", "Total"],
+            items=items,
+            total_label="Total Cost",
+            total_value=f"Rs {cost:.2f}",
+            status_label=receipt.get("payment_status", "Unpaid"),
+            status_ok=paid,
+        )
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"inline; filename=receipt_{job_id}.pdf"},
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        logger.error(f"Repair receipt PDF generation failed: {e}")
+        raise HTTPException(status_code=500, detail="PDF generation failed")
