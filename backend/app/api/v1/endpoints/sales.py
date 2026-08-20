@@ -235,18 +235,25 @@ async def get_sale_receipt_pdf(
             for it in receipt.get("items", [])
         ]
         due = receipt.get("due_amount", 0)
+        discount = receipt.get("discount", 0)
+        subtotal_rows = [("Subtotal", f"Rs {receipt.get('subtotal', 0):.2f}")]
+        if discount > 0:
+            subtotal_rows.append(("Discount", f"- Rs {discount:.2f}"))
         pdf_bytes = build_receipt_pdf(
             shop_name=receipt["shop_name"],
             shop_address=receipt.get("shop_address"),
             shop_phone=receipt.get("shop_phone"),
-            doc_id=f"Receipt: {receipt['sale_id'][:8]}",
+            doc_id=receipt["sale_id"][:8],
             date_str=(receipt.get("date") or "")[:10],
-            meta_lines=[
-                ("Customer", receipt.get("customer_name") or "-"),
-                ("Payment", receipt.get("payment_method") or "-"),
+            sections=[
+                (None, [
+                    ("Customer", receipt.get("customer_name") or "-"),
+                    ("Payment", receipt.get("payment_method") or "-"),
+                ]),
             ],
             items_header=["Item", "Qty", "Price", "Total"],
             items=items,
+            subtotal_rows=subtotal_rows,
             total_label="Total",
             total_value=f"Rs {receipt['total']:.2f}",
             status_label="Paid" if due <= 0 else f"Due Rs {due:.2f}",

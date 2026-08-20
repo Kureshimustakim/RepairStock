@@ -579,16 +579,21 @@ async def get_repair_receipt_pdf(
             shop_name=receipt["shop_name"],
             shop_address=receipt.get("shop_address"),
             shop_phone=receipt.get("shop_phone"),
-            doc_id=f"Job: {receipt['job_id']}",
+            doc_id=receipt["job_id"],
             date_str=(receipt.get("date") or "")[:10],
-            meta_lines=[
-                ("Customer", receipt.get("customer_name") or "-"),
-                ("Phone", receipt.get("customer_phone") or "-"),
-                ("Device", receipt.get("device_model") or "-"),
-                ("Problem", receipt.get("problem") or "-"),
+            sections=[
+                ("Customer", [
+                    ("Name", receipt.get("customer_name") or "-"),
+                    ("Phone", receipt.get("customer_phone") or "-"),
+                ]),
+                ("Device", [
+                    ("Model", receipt.get("device_model") or "-"),
+                    ("Problem", receipt.get("problem") or "-"),
+                ]),
             ],
             items_header=["Part", "Qty", "Price", "Total"],
             items=items,
+            subtotal_rows=[],
             total_label="Total Cost",
             total_value=f"Rs {cost:.2f}",
             status_label=receipt.get("payment_status", "Unpaid"),
