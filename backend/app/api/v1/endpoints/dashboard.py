@@ -142,6 +142,13 @@ async def day_end_summary(
     ).to_list(1000)
     total_payments_out = sum(p.get("amount", 0) for p in payments_out)
 
+    # Today's business expenses (rent, electricity, ...)
+    expenses_today = await db_manager.db.payments.find(
+        {"entity_type": "expense", "created_at": {"$gte": today_iso}},
+        {"_id": 0, "amount": 1}
+    ).to_list(1000)
+    total_expenses = sum(p.get("amount", 0) for p in expenses_today)
+
     # Today's purchases
     purchases_today = await db_manager.db.purchases.find(
         {"created_at": {"$gte": today_iso}},
@@ -157,8 +164,19 @@ async def day_end_summary(
     repairs_count = len(repairs_today)
     repairs_completed = len([r for r in repairs_today if r.get("status") == "Delivered"])
 
-    # Cash in hand estimate (collected from sales + payments in - payments out)
-    cash_in_hand = total_collected_sales + total_payments_in - total_payments_out
+    # Stock in hand -- what today's remaining inventory cost to acquire.
+    products = await db_manager.db.products.find(
+        {}, {"_id": 0, "current_stock": 1, "cost_price": 1}
+    ).to_list(10000)
+    stock_in_hand = sum(p.get("current_stock", 0) * p.get("cost_price", 0) for p in products)
+
+    # Cash in hand -- every cash movement (sale-time collection, purchase-time
+    # payment, repair delivery payment, and manual Payments-page entries) is
+    # recorded exactly once as a Payment doc, so summing that collection is
+    # the single source of truth. Sale.paid_amount is NOT added separately --
+    # every paid sale already has a matching auto-created Payment record
+    # (see sales.py's create_sale), so adding both would double-count it.
+    cash_in_hand = total_payments_in - total_payments_out - total_expenses
 
     return {
         "date": today_iso[:10],
@@ -171,6 +189,7 @@ async def day_end_summary(
         "collections": {
             "from_customers": total_payments_in,
             "to_suppliers": total_payments_out,
+            "expenses": total_expenses,
         },
         "purchases": {
             "count": len(purchases_today),
@@ -181,4 +200,5 @@ async def day_end_summary(
             "completed": repairs_completed,
         },
         "cash_in_hand_estimate": cash_in_hand,
+        "stock_in_hand": stock_in_hand,
     }

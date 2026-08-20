@@ -10,7 +10,7 @@ import DatePicker from '../components/DatePicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
-import { FileText, Download, Calendar, TrendingUp, TrendingDown, IndianRupee, Users, Truck, ArrowDownLeft, ArrowUpRight, Wrench, Share2 } from 'lucide-react';
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, IndianRupee, Users, Truck, ArrowDownLeft, ArrowUpRight, Wrench, Share2, Wallet, Package } from 'lucide-react';
 
 export default function Reports({ user }) {
   const [searchParams] = useSearchParams();
@@ -108,6 +108,7 @@ export default function Reports({ user }) {
           <TabsTrigger value="profit" data-testid="profit-loss-tab" className="rounded-lg font-semibold">Profit/Loss</TabsTrigger>
           <TabsTrigger value="ledger" data-testid="ledger-tab" className="rounded-lg font-semibold">Ledger</TabsTrigger>
           <TabsTrigger value="outstanding" className="rounded-lg font-semibold">Outstanding</TabsTrigger>
+          <TabsTrigger value="business" className="rounded-lg font-semibold">Business</TabsTrigger>
         </TabsList>
 
         {/* Sales Report */}
@@ -349,7 +350,109 @@ export default function Reports({ user }) {
         <TabsContent value="outstanding" className="space-y-6">
           <OutstandingReport user={user} />
         </TabsContent>
+
+        {/* Business Analytics */}
+        <TabsContent value="business" className="space-y-6">
+          <BusinessAnalytics />
+        </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function BusinessAnalytics() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const fetchSummary = async () => {
+    setLoading(true);
+    try {
+      const res = await axiosInstance.get('/dashboard/day-summary');
+      setData(res.data);
+    } catch (error) {
+      toast.error('Failed to load business summary');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSummary();
+  }, []);
+
+  const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN')}`;
+
+  if (loading) return <p className="text-center py-8 text-muted-foreground">Loading...</p>;
+  if (!data) return null;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <Card className="card-premium p-6 premium-surface hover-lift">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-muted-foreground uppercase tracking-wide mb-2">Cash in Hand</p>
+              <p className={`text-3xl font-bold truncate ${data.cash_in_hand_estimate >= 0 ? 'text-gradient-success' : 'text-gradient-danger'}`}>
+                {fmt(data.cash_in_hand_estimate)}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">Today's net cash movement</p>
+            </div>
+            <div className="w-14 h-14 rounded-xl gradient-success shadow-glow flex items-center justify-center shrink-0">
+              <Wallet className="w-7 h-7 text-white" />
+            </div>
+          </div>
+        </Card>
+        <Card className="card-premium p-6 premium-surface hover-lift">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-muted-foreground uppercase tracking-wide mb-2">Stock in Hand</p>
+              <p className="text-3xl font-bold text-gradient-primary truncate">{fmt(data.stock_in_hand)}</p>
+              <p className="text-xs text-muted-foreground mt-1">Inventory value, at cost price</p>
+            </div>
+            <div className="w-14 h-14 rounded-xl gradient-primary shadow-glow flex items-center justify-center shrink-0">
+              <Package className="w-7 h-7 text-white" />
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <Card className="p-5">
+        <h3 className="font-bold text-lg mb-4">Today's Movement — {data.date}</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm">
+          <div className="flex justify-between py-1.5 border-b">
+            <span className="text-muted-foreground">Sales ({data.sales.count})</span>
+            <span className="font-semibold">{fmt(data.sales.total)}</span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b">
+            <span className="text-muted-foreground">Credit given today</span>
+            <span className="font-semibold text-red-600">{fmt(data.sales.credit_given)}</span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b">
+            <span className="text-muted-foreground">Received from customers</span>
+            <span className="font-semibold text-green-600">{fmt(data.collections.from_customers)}</span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b">
+            <span className="text-muted-foreground">Paid to suppliers</span>
+            <span className="font-semibold text-red-600">{fmt(data.collections.to_suppliers)}</span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b">
+            <span className="text-muted-foreground">Business expenses</span>
+            <span className="font-semibold text-red-600">{fmt(data.collections.expenses)}</span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b">
+            <span className="text-muted-foreground">Purchases ({data.purchases.count})</span>
+            <span className="font-semibold">{fmt(data.purchases.total)}</span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b">
+            <span className="text-muted-foreground">New repair jobs</span>
+            <span className="font-semibold">{data.repairs.new}</span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b">
+            <span className="text-muted-foreground">Repairs completed</span>
+            <span className="font-semibold">{data.repairs.completed}</span>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }
