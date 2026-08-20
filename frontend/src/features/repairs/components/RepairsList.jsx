@@ -86,11 +86,15 @@ export default function RepairsList({ jobs, initialStatusFilter }) {
             <Tabs value={activeFilter} onValueChange={setActiveFilter}>
                 <TabsList className="w-full flex-wrap justify-start gap-1 bg-card border border-border shadow-premium p-1 rounded-xl h-auto">
                     <TabsTrigger value="All" className="rounded-lg font-semibold">All ({jobs.length})</TabsTrigger>
-                    {ACTIVE_STATUSES.map((s) => (
-                        <TabsTrigger key={s.id} value={s.id} className="rounded-lg font-semibold whitespace-nowrap">
-                            {s.label} ({jobs.filter((j) => j.status === s.id).length})
-                        </TabsTrigger>
-                    ))}
+                    {ACTIVE_STATUSES.map((s) => {
+                        const count = jobs.filter((j) => j.status === s.id).length;
+                        if (count === 0 && activeFilter !== s.id) return null;
+                        return (
+                            <TabsTrigger key={s.id} value={s.id} className="rounded-lg font-semibold whitespace-nowrap">
+                                {s.label} ({count})
+                            </TabsTrigger>
+                        );
+                    })}
                 </TabsList>
             </Tabs>
 

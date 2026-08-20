@@ -28,7 +28,7 @@ export default function RepairStatusCard({ className }) {
     return (
         <Card className={className}>
             <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                     <CardTitle
                         className="flex items-center gap-2 cursor-pointer"
                         onClick={() => navigate('/staff/repairs')}
@@ -38,6 +38,11 @@ export default function RepairStatusCard({ className }) {
                         </div>
                         Repairs in Shop
                     </CardTitle>
+                    {!isLoading && (
+                        <p className="text-5xl font-bold cursor-pointer shrink-0" onClick={() => navigate('/staff/repairs')}>
+                            {inShopCount}
+                        </p>
+                    )}
                 </div>
                 <CardDescription>Tap a status to jump straight to it.</CardDescription>
             </CardHeader>
@@ -46,9 +51,6 @@ export default function RepairStatusCard({ className }) {
                     <p className="text-sm text-muted-foreground">Loading repair jobs...</p>
                 ) : (
                     <>
-                        <p className="text-4xl font-bold cursor-pointer" onClick={() => navigate('/staff/repairs')}>
-                            {inShopCount}
-                        </p>
                         <div className="flex flex-wrap gap-1.5">
                             {ACTIVE_STATUSES.filter((col) => counts[col.id] > 0).map((col) => (
                                 <button
