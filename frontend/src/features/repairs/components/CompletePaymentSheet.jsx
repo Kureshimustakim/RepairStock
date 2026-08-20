@@ -28,9 +28,10 @@ export default function CompletePaymentSheet({ job, open, onOpenChange, onConfir
 
     if (!job) return null;
 
-    // Walk-ins (no saved customer_id) have no account to carry a balance on,
-    // so "add to account" only makes sense for a linked customer/retailer.
-    const canAddToAccount = !!job.customer_id;
+    // The backend auto-links (or creates) a Customer by phone the first time
+    // a job completes, so credit works even for jobs typed in free-text --
+    // the only case with nowhere to post a balance is a phone-less job.
+    const canAddToAccount = !!job.customer_phone;
     const advance = job.advance || 0;
     const finalNum = parseFloat(finalAmount) || 0;
     const balanceDue = Math.max(0, finalNum - advance);

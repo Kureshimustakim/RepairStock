@@ -169,7 +169,33 @@ async def update_repair_job(
     
     update_dict = {}
     old_status = job.get("status")
-    
+
+    # Repairs recorded with just a typed name (no customer picked from the
+    # dropdown) have no customer_id, so total_purchases/outstanding_balance
+    # reconciliation below -- which is keyed off customer_id -- would
+    # silently no-op, and "add to account" credit would have nowhere to
+    # post. Auto-link (or create) a Customer by phone the first time such a
+    # job completes, same as the sync-retailers pattern in customers.py.
+    will_complete_now = bool(job.get("completed_at")) or repair_update.status == "Delivered"
+    if not job.get("customer_id") and will_complete_now and job.get("customer_phone"):
+        existing_customer = await db_manager.db.customers.find_one(
+            {"phone": job["customer_phone"]}, {"_id": 0, "id": 1}
+        )
+        if existing_customer:
+            resolved_customer_id = existing_customer["id"]
+        else:
+            from app.models.customer import Customer
+            new_customer = Customer(
+                name=job.get("customer_name") or "Walk-in Customer",
+                phone=job["customer_phone"],
+                email=job.get("customer_email"),
+                customer_type="walk_in",
+            )
+            await db_manager.db.customers.insert_one(new_customer.model_dump())
+            resolved_customer_id = new_customer.id
+        update_dict["customer_id"] = resolved_customer_id
+        job["customer_id"] = resolved_customer_id
+
     if repair_update.status:
         update_dict["status"] = repair_update.status
         # Send SMS if status changed to Ready for Delivery or Delivered
