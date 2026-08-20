@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
-import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
+import { saveToDownloads } from '../../utils/saveFile';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -100,24 +99,15 @@ export default function Products() {
         ].map(row => row.map(csvEscape).join(',')).join('\n');
 
         // A plain <a download> click is silently a no-op in Android's WebView
-        // (unlike a desktop browser) -- write the file and hand it to the
-        // native Share sheet instead, so it can be saved or sent anywhere.
+        // (unlike a desktop browser) -- save straight into the device's
+        // Downloads folder via the native SaveFile plugin instead.
         if (Capacitor.isNativePlatform()) {
             try {
                 const fileName = `products_export_${Date.now()}.csv`;
-                const { uri } = await Filesystem.writeFile({
-                    path: fileName,
-                    data: csvContent,
-                    directory: Directory.Cache,
-                    encoding: Encoding.UTF8,
-                });
-                await Share.share({
-                    title: 'Products Export',
-                    url: uri,
-                    dialogTitle: 'Save or share products CSV',
-                });
+                const path = await saveToDownloads(fileName, csvContent, 'text/csv');
+                toast.success(`Saved to ${path}`);
             } catch (err) {
-                toast.error('Failed to export CSV');
+                toast.error('Failed to save CSV');
             }
             return;
         }
