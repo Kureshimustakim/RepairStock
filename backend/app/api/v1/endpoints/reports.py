@@ -5,6 +5,7 @@ from fastapi.responses import Response
 from app.api import deps
 from app.db.session import db_manager
 from app.models.user import User
+from app.services.receipt_pdf import build_receipt_pdf
 from io import BytesIO
 import logging
 
@@ -400,10 +401,7 @@ async def export_sales_pdf(
         raise HTTPException(status_code=500, detail="PDF generation failed")
 
 
-@router.get("/ledger/customer/{customer_id}")
-async def customer_ledger(
-    customer_id: str, current_user: User = Depends(deps.require_permission("reports"))
-):
+async def _compute_customer_ledger(customer_id: str) -> dict:
     """OKCredit-style chronological ledger for a customer — shows each transaction with running balance."""
     customer = await db_manager.db.customers.find_one({"id": customer_id}, {"_id": 0})
     if not customer:
@@ -515,10 +513,33 @@ async def customer_ledger(
     }
 
 
-@router.get("/ledger/supplier/{supplier_id}")
-async def supplier_ledger(
-    supplier_id: str, current_user: User = Depends(deps.require_permission("reports"))
+@router.get("/ledger/customer/{customer_id}")
+async def customer_ledger(
+    customer_id: str, current_user: User = Depends(deps.require_permission("reports"))
 ):
+    return await _compute_customer_ledger(customer_id)
+
+
+@router.get("/ledger/customer/{customer_id}/pdf")
+async def customer_ledger_pdf(
+    customer_id: str, current_user: User = Depends(deps.require_permission("reports"))
+):
+    ledger = await _compute_customer_ledger(customer_id)
+    try:
+        pdf_bytes = _build_ledger_pdf(ledger["customer"], ledger, they_owe_us=True)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"inline; filename=ledger_{customer_id[:8]}.pdf"},
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        logger.error(f"Customer ledger PDF generation failed: {e}")
+        raise HTTPException(status_code=500, detail="PDF generation failed")
+
+
+async def _compute_supplier_ledger(supplier_id: str) -> dict:
     """OKCredit-style chronological ledger for a supplier — shows each transaction with running balance."""
     supplier = await db_manager.db.suppliers.find_one({"id": supplier_id}, {"_id": 0})
     if not supplier:
@@ -572,3 +593,69 @@ async def supplier_ledger(
         "total_credit": sum(e["credit"] for e in entries),
         "closing_balance": running_balance,
     }
+
+
+@router.get("/ledger/supplier/{supplier_id}")
+async def supplier_ledger(
+    supplier_id: str, current_user: User = Depends(deps.require_permission("reports"))
+):
+    return await _compute_supplier_ledger(supplier_id)
+
+
+@router.get("/ledger/supplier/{supplier_id}/pdf")
+async def supplier_ledger_pdf(
+    supplier_id: str, current_user: User = Depends(deps.require_permission("reports"))
+):
+    ledger = await _compute_supplier_ledger(supplier_id)
+    try:
+        pdf_bytes = _build_ledger_pdf(ledger["supplier"], ledger, they_owe_us=False)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"inline; filename=ledger_{supplier_id[:8]}.pdf"},
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        logger.error(f"Supplier ledger PDF generation failed: {e}")
+        raise HTTPException(status_code=500, detail="PDF generation failed")
+
+
+def _build_ledger_pdf(party: dict, ledger: dict, *, they_owe_us: bool) -> bytes:
+    """Shared by both ledger PDF endpoints -- renders via the same
+    build_receipt_pdf used for Sale/Repair receipts, so a shared ledger
+    looks like the same document family instead of a different report style."""
+    fmt = lambda v: f"Rs {(v or 0):.2f}"
+    items = []
+    for e in ledger["entries"]:
+        items.append([
+            (e.get("date") or "")[:10],
+            e.get("description", ""),
+            fmt(e["debit"]) if e.get("debit") else "-",
+            fmt(e["credit"]) if e.get("credit") else "-",
+            fmt(e.get("balance")),
+        ])
+    closing = ledger.get("closing_balance", 0)
+    if closing == 0:
+        status_label, status_ok = "Settled", True
+    elif they_owe_us:
+        status_label, status_ok = f"Due {fmt(abs(closing))} (they owe us)", False
+    else:
+        status_label, status_ok = f"Due {fmt(abs(closing))} (we owe them)", False
+
+    return build_receipt_pdf(
+        shop_name=party.get("name", "Ledger"),
+        shop_address=party.get("address"),
+        shop_phone=party.get("phone"),
+        doc_id="Ledger",
+        date_str=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        sections=[],
+        items_header=["Date", "Description", "You Gave", "You Got", "Balance"],
+        items=items or [["-", "No transactions yet", "-", "-", "-"]],
+        subtotal_rows=[],
+        total_label="Closing Balance",
+        total_value=fmt(closing),
+        status_label=status_label,
+        status_ok=status_ok,
+        footer_text="Thank you for your business!",
+    )
