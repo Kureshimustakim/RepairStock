@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Card, CardContent } from '../../components/ui/card';
@@ -39,7 +38,6 @@ export default function Customers({ typeFilter = 'all' }) {
     const [portalUsername, setPortalUsername] = useState('');
     const [portalPassword, setPortalPassword] = useState('');
     const queryClient = useQueryClient();
-    const navigate = useNavigate();
 
     const { data: customers = [], isLoading } = useQuery({
         queryKey: ['customers'],
@@ -165,13 +163,17 @@ export default function Customers({ typeFilter = 'all' }) {
             />
 
             <CustomerViewDialog
-                open={!!selectedCustomer}
+                // Hidden (not unmounted) while the Edit dialog is on top, so
+                // closing Edit -- via Cancel or a successful Save -- reveals
+                // this again instead of dumping the user back on the plain
+                // list. Looked up fresh from the cache (not the captured
+                // click-time object) so a save's new values show immediately.
+                open={!!selectedCustomer && !dialogOpen}
                 onOpenChange={(open) => { if (!open) setSelectedCustomer(null); }}
-                customer={selectedCustomer}
-                onEdit={() => { handleEdit(selectedCustomer); setSelectedCustomer(null); }}
+                customer={selectedCustomer ? customers.find((c) => c.id === selectedCustomer.id) || selectedCustomer : null}
+                onEdit={() => handleEdit(selectedCustomer)}
                 onDelete={() => { setDeleteTarget(selectedCustomer); setSelectedCustomer(null); }}
                 onChat={() => openWhatsApp(selectedCustomer.phone, selectedCustomer.name)}
-                onLedger={() => { navigate(`/staff/reports?tab=ledger&party=customer&id=${selectedCustomer.id}`); setSelectedCustomer(null); }}
                 onGiveAccess={() => { setPortalDialogCustomer(selectedCustomer); setSelectedCustomer(null); }}
             />
 

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { Card, CardContent } from '../../components/ui/card';
 import StatTile from '../../components/StatTile';
@@ -33,7 +32,6 @@ export default function Suppliers() {
     const [selectedSupplier, setSelectedSupplier] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const queryClient = useQueryClient();
-    const navigate = useNavigate();
 
     const { data: suppliers = [], isLoading } = useQuery({
         queryKey: ['suppliers'],
@@ -132,13 +130,17 @@ export default function Suppliers() {
             />
 
             <SupplierViewDialog
-                open={!!selectedSupplier}
+                // Hidden (not unmounted) while the Edit dialog is on top, so
+                // closing Edit -- via Cancel or a successful Save -- reveals
+                // this again instead of dumping the user back on the plain
+                // list. Looked up fresh from the cache (not the captured
+                // click-time object) so a save's new values show immediately.
+                open={!!selectedSupplier && !dialogOpen}
                 onOpenChange={(open) => { if (!open) setSelectedSupplier(null); }}
-                supplier={selectedSupplier}
-                onEdit={() => { handleEdit(selectedSupplier); setSelectedSupplier(null); }}
+                supplier={selectedSupplier ? suppliers.find((s) => s.id === selectedSupplier.id) || selectedSupplier : null}
+                onEdit={() => handleEdit(selectedSupplier)}
                 onDelete={() => { setDeleteTarget(selectedSupplier); setSelectedSupplier(null); }}
                 onChat={() => openWhatsApp(selectedSupplier.phone, selectedSupplier.name)}
-                onLedger={() => { navigate(`/staff/reports?tab=ledger&party=supplier&id=${selectedSupplier.id}`); setSelectedSupplier(null); }}
             />
 
             <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>

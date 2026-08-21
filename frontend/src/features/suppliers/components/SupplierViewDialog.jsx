@@ -1,14 +1,17 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Capacitor } from '@capacitor/core';
-import { Share } from '@capacitor/share';
 import { axiosInstance } from '../../../App';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
-import { Mail, MapPin, Pencil, Trash2, MessageCircle, BookOpen, Clock, Share2, ArrowRight } from 'lucide-react';
+import { Mail, MapPin, Pencil, Trash2, MessageCircle, BookOpen, Clock, Share2, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { shareBinaryFile } from '../../../utils/shareFile';
 
 const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdit, onDelete, onChat, onLedger }) {
+export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdit, onDelete, onChat }) {
+    const [showAll, setShowAll] = useState(false);
+    const [sharing, setSharing] = useState(false);
+
     const { data: ledger, isError, error, isLoading } = useQuery({
         queryKey: ['party-ledger', 'supplier', supplier?.id],
         queryFn: async () => (await axiosInstance.get(`/reports/ledger/supplier/${supplier.id}`)).data,
@@ -17,44 +20,29 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
     });
 
     const handleShare = async () => {
-        if (!ledger || !supplier) return;
-        const balanceLine = ledger.closing_balance === 0
-            ? 'Settled — no balance due.'
-            : `Balance Due: ${fmt(Math.abs(ledger.closing_balance))} (we owe them)`;
-        const lines = [
-            `*Ledger — ${supplier.name}*`,
-            supplier.phone || '',
-            '',
-            balanceLine,
-            '',
-            'Recent Transactions:',
-            ...[...ledger.entries].slice(-5).reverse().map((e) => {
-                const date = new Date(e.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' });
-                const amt = e.debit > 0 ? `-${fmt(e.debit)}` : `+${fmt(e.credit)}`;
-                return `${date}  ${e.description}  ${amt}  (Bal: ${fmt(e.balance)})`;
-            }),
-        ];
-        const text = lines.join('\n');
+        if (!supplier) return;
+        setSharing(true);
         try {
-            if (Capacitor.isNativePlatform()) {
-                await Share.share({ title: `Ledger — ${supplier.name}`, text, dialogTitle: 'Share Ledger' });
-            } else if (navigator.share) {
-                await navigator.share({ title: `Ledger — ${supplier.name}`, text });
-            } else {
-                await navigator.clipboard.writeText(text);
-            }
+            const res = await axiosInstance.get(`/reports/ledger/supplier/${supplier.id}/pdf`, { responseType: 'arraybuffer' });
+            await shareBinaryFile(res.data, `ledger_${supplier.name.replace(/\s+/g, '_')}.pdf`, {
+                title: `Ledger — ${supplier.name}`,
+                dialogTitle: 'Share Ledger',
+            });
         } catch (err) {
             // User cancelling the native share sheet also lands here -- ignore.
+        } finally {
+            setSharing(false);
         }
     };
 
     if (!supplier) return null;
 
-    const recentEntries = ledger ? [...ledger.entries].slice(-5).reverse() : [];
+    const allEntries = ledger ? [...ledger.entries].reverse() : [];
+    const visibleEntries = showAll ? allEntries : allEntries.slice(0, 5);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[520px]">
+            <DialogContent className="sm:max-w-[480px]">
                 <DialogHeader>
                     <div className="flex items-start justify-between gap-2 pr-8">
                         <div className="flex items-center gap-3 min-w-0">
@@ -67,14 +55,8 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                             </div>
                         </div>
                         <div className="flex items-center gap-0.5 shrink-0">
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onLedger} aria-label="Open full ledger" title="Full ledger">
-                                <BookOpen className="w-4 h-4" />
-                            </Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit} aria-label="Edit" title="Edit">
                                 <Pencil className="w-4 h-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50" onClick={onChat} aria-label="Chat on WhatsApp" title="Chat">
-                                <MessageCircle className="w-4 h-4" />
                             </Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={onDelete} aria-label="Delete" title="Delete">
                                 <Trash2 className="w-4 h-4" />
@@ -83,7 +65,7 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                     </div>
                 </DialogHeader>
 
-                <div className="space-y-4">
+                <div className="space-y-4 min-w-0">
                     {(supplier.email || supplier.address) && (
                         <div className="grid gap-2 text-sm">
                             {supplier.email && (
@@ -112,16 +94,24 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                         </div>
                     </div>
 
-                    <div className="pt-3 border-t space-y-2">
+                    <div className="pt-3 border-t space-y-2 min-w-0">
                         <div className="flex items-center justify-between">
                             <h4 className="flex items-center gap-1.5 text-sm font-semibold">
                                 <Clock className="w-4 h-4 text-primary" /> Transaction History
                             </h4>
-                            {ledger && recentEntries.length > 0 && (
-                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleShare} aria-label="Share ledger" title="Share">
-                                    <Share2 className="w-4 h-4" />
+                            <div className="flex items-center gap-0.5">
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowAll((v) => !v)} aria-label="View all transactions" title="View all">
+                                    <BookOpen className="w-4 h-4" />
                                 </Button>
-                            )}
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-50" onClick={onChat} aria-label="Chat on WhatsApp" title="Chat">
+                                    <MessageCircle className="w-4 h-4" />
+                                </Button>
+                                {allEntries.length > 0 && (
+                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleShare} disabled={sharing} aria-label="Share ledger" title="Share">
+                                        {sharing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4" />}
+                                    </Button>
+                                )}
+                            </div>
                         </div>
 
                         {isLoading ? (
@@ -132,13 +122,13 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                                     ? "You don't have permission to view transaction history."
                                     : 'Failed to load transaction history.'}
                             </p>
-                        ) : recentEntries.length === 0 ? (
+                        ) : allEntries.length === 0 ? (
                             <p className="text-xs text-muted-foreground py-3 text-center">No transactions yet.</p>
                         ) : (
-                            <div className="rounded-lg border overflow-x-auto">
+                            <div className="rounded-lg border overflow-x-auto max-h-[40vh] overflow-y-auto">
                                 <table className="w-full text-xs">
-                                    <thead>
-                                        <tr className="bg-muted/50 text-muted-foreground">
+                                    <thead className="sticky top-0 bg-muted/90 backdrop-blur-sm">
+                                        <tr className="text-muted-foreground">
                                             <th className="text-left font-semibold px-2 py-1.5 whitespace-nowrap">Date</th>
                                             <th className="text-left font-semibold px-2 py-1.5">Description</th>
                                             <th className="text-right font-semibold px-2 py-1.5 whitespace-nowrap">You Gave (₹)</th>
@@ -147,7 +137,7 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {recentEntries.map((e, i) => (
+                                        {visibleEntries.map((e, i) => (
                                             <tr key={i} className="border-t">
                                                 <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">
                                                     {new Date(e.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
@@ -167,13 +157,15 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                             </div>
                         )}
 
-                        <button
-                            type="button"
-                            onClick={onLedger}
-                            className="w-full text-center text-sm font-semibold text-primary py-1 flex items-center justify-center gap-1 hover:underline"
-                        >
-                            View all transactions <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
+                        {allEntries.length > 5 && (
+                            <button
+                                type="button"
+                                onClick={() => setShowAll((v) => !v)}
+                                className="w-full text-center text-sm font-semibold text-primary py-1 flex items-center justify-center gap-1 hover:underline"
+                            >
+                                {showAll ? <>Show less <ChevronUp className="w-3.5 h-3.5" /></> : <>View all transactions <ChevronDown className="w-3.5 h-3.5" /></>}
+                            </button>
+                        )}
                     </div>
                 </div>
             </DialogContent>
