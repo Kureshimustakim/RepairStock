@@ -117,6 +117,7 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['repair-jobs'] });
+            queryClient.invalidateQueries({ queryKey: ['repair-jobs-counts'] });
             if (jobToEdit) {
                 queryClient.invalidateQueries({ queryKey: ['repair-job', jobToEdit.job_id] });
             }

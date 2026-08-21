@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
@@ -7,15 +7,18 @@ import { Plus } from 'lucide-react';
 import RepairDialog from './components/RepairDialog';
 import RepairsList from './components/RepairsList';
 
+const PAGE_SIZE = 50;
+
 export default function Repairs() {
     const location = useLocation();
     const navigate = useNavigate();
     const [dialogOpen, setDialogOpen] = useState(false);
-    // Read synchronously (not in an effect) so it's already correct on
-    // RepairsList's first mount -- it seeds its filter-pill state from this
-    // via a useState initializer, which only runs once, so setting it a tick
-    // later via an effect would arrive too late to have any effect.
-    const [initialStatusFilter] = useState(() => (location.state?.autoOpen ? location.state.status || 'All' : 'All'));
+    const [searchQuery, setSearchQuery] = useState('');
+    const [dateRange, setDateRange] = useState({ start_date: '', end_date: '' });
+    // Read synchronously (not in an effect) so it's already correct on first
+    // fetch -- setting it a tick later via an effect would arrive too late
+    // for the very first query to pick up.
+    const [activeFilter, setActiveFilter] = useState(() => (location.state?.autoOpen ? location.state.status || 'All' : 'All'));
 
     // Lets Dashboard's Repair Status card jump straight to a status filter
     useEffect(() => {
@@ -24,9 +27,36 @@ export default function Repairs() {
         }
     }, [location.state]);
 
-    const { data: jobs = [], isLoading } = useQuery({
-        queryKey: ['repair-jobs'],
-        queryFn: async () => (await axiosInstance.get('/repair-jobs')).data
+    const filterParams = { status_filter: activeFilter !== 'All' ? activeFilter : undefined };
+    if (searchQuery) filterParams.search = searchQuery;
+    if (dateRange.start_date && dateRange.end_date) {
+        filterParams.start_date = dateRange.start_date;
+        filterParams.end_date = dateRange.end_date;
+    }
+
+    const {
+        data,
+        isLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
+        queryKey: ['repair-jobs', activeFilter, searchQuery, dateRange.start_date, dateRange.end_date],
+        queryFn: async ({ pageParam = 0 }) => {
+            const res = await axiosInstance.get('/repair-jobs', { params: { ...filterParams, skip: pageParam, limit: PAGE_SIZE } });
+            return res.data;
+        },
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, allPages) =>
+            lastPage.length === PAGE_SIZE ? allPages.flat().length : undefined,
+    });
+    const jobs = data?.pages.flat() ?? [];
+
+    const { data: counts = {} } = useQuery({
+        queryKey: ['repair-jobs-counts', searchQuery, dateRange.start_date, dateRange.end_date],
+        queryFn: async () => (await axiosInstance.get('/repair-jobs/status-counts', {
+            params: searchQuery || (dateRange.start_date && dateRange.end_date) ? filterParams : {},
+        })).data,
     });
 
     return (
@@ -41,11 +71,20 @@ export default function Repairs() {
                 </Button>
             </div>
 
-            {isLoading ? (
-                <div className="text-center py-20 text-muted-foreground">Loading...</div>
-            ) : (
-                <RepairsList jobs={jobs} initialStatusFilter={initialStatusFilter} />
-            )}
+            <RepairsList
+                jobs={jobs}
+                loading={isLoading}
+                counts={counts}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                activeFilter={activeFilter}
+                onFilterChange={setActiveFilter}
+                dateRange={dateRange}
+                onDateRangeChange={setDateRange}
+                onLoadMore={fetchNextPage}
+                hasMore={hasNextPage}
+                loadingMore={isFetchingNextPage}
+            />
 
             <RepairDialog
                 open={dialogOpen}

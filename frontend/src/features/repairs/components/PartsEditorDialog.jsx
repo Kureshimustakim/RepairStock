@@ -61,6 +61,7 @@ export default function PartsEditorDialog({ open, onOpenChange, job, advanceStat
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['repair-jobs'] });
+            queryClient.invalidateQueries({ queryKey: ['repair-jobs-counts'] });
             queryClient.invalidateQueries({ queryKey: ['repair-job', job.job_id] });
             queryClient.invalidateQueries({ queryKey: ['products'] });
             queryClient.invalidateQueries({ queryKey: ['dashboardStats'] });

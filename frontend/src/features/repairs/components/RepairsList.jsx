@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '../../../components/ui/card';
 import { Input } from '../../../components/ui/input';
 import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '../../../components/ui/tabs';
 import StatusPill from './StatusPill';
-import { Search, Smartphone, Phone } from 'lucide-react';
+import { Search, Smartphone, Phone, Loader2 } from 'lucide-react';
 import { buildBackendAssetUrl } from '../../../App';
+import DatePicker from '../../../components/DatePicker';
 import { ACTIVE_STATUSES } from '../utils/repairStatus';
 import { getDeviceBrandStyle } from '../utils/deviceBrand';
 
@@ -54,40 +55,47 @@ function RepairRow({ job }) {
     );
 }
 
-export default function RepairsList({ jobs, initialStatusFilter }) {
-    const [searchQuery, setSearchQuery] = useState('');
-    const [activeFilter, setActiveFilter] = useState(initialStatusFilter || 'All');
-
-    const filteredJobs = useMemo(() => {
-        const query = searchQuery.toLowerCase();
-        let list = jobs.filter((j) =>
-            (j.customer_name || '').toLowerCase().includes(query) ||
-            (j.customer_phone || '').includes(query) ||
-            (j.job_id || '').toLowerCase().includes(query)
-        );
-        if (activeFilter !== 'All') {
-            list = list.filter((j) => j.status === activeFilter);
-        }
-        return [...list].sort((a, b) => (b.is_urgent ? 1 : 0) - (a.is_urgent ? 1 : 0));
-    }, [jobs, searchQuery, activeFilter]);
+export default function RepairsList({
+    jobs, loading, counts,
+    searchQuery, onSearchChange,
+    activeFilter, onFilterChange,
+    dateRange, onDateRangeChange,
+    onLoadMore, hasMore, loadingMore,
+}) {
+    // Backend already applies search/status/date filtering and sorts by
+    // date -- only the urgent-first ordering is still done client-side,
+    // scoped to whatever page is currently loaded.
+    const sortedJobs = [...jobs].sort((a, b) => (b.is_urgent ? 1 : 0) - (a.is_urgent ? 1 : 0));
 
     return (
         <div className="space-y-4">
-            <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                    placeholder="Search customer, phone or job ID..."
-                    className="pl-9 bg-card"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="relative sm:col-span-1">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        placeholder="Search customer, phone or job ID..."
+                        className="pl-9 bg-card"
+                        value={searchQuery}
+                        onChange={(e) => onSearchChange(e.target.value)}
+                    />
+                </div>
+                <DatePicker
+                    placeholder="From date"
+                    value={dateRange.start_date}
+                    onChange={(val) => onDateRangeChange((prev) => ({ ...prev, start_date: val }))}
+                />
+                <DatePicker
+                    placeholder="To date"
+                    value={dateRange.end_date}
+                    onChange={(val) => onDateRangeChange((prev) => ({ ...prev, end_date: val }))}
                 />
             </div>
 
-            <Tabs value={activeFilter} onValueChange={setActiveFilter}>
-                <TabsList className="w-full flex-wrap justify-start gap-1 bg-card border border-border shadow-premium p-1 rounded-xl h-auto">
-                    <TabsTrigger value="All" className="rounded-lg font-semibold">All ({jobs.length})</TabsTrigger>
+            <Tabs value={activeFilter} onValueChange={onFilterChange}>
+                <TabsList className="w-full bg-card border border-border shadow-premium p-1 rounded-xl">
+                    <TabsTrigger value="All" className="rounded-lg font-semibold">All ({counts.All || 0})</TabsTrigger>
                     {ACTIVE_STATUSES.map((s) => {
-                        const count = jobs.filter((j) => j.status === s.id).length;
+                        const count = counts[s.id] || 0;
                         if (count === 0 && activeFilter !== s.id) return null;
                         return (
                             <TabsTrigger key={s.id} value={s.id} className="rounded-lg font-semibold whitespace-nowrap">
@@ -99,14 +107,24 @@ export default function RepairsList({ jobs, initialStatusFilter }) {
             </Tabs>
 
             <div className="space-y-2">
-                {filteredJobs.map((job) => (
-                    <RepairRow key={job.job_id} job={job} />
-                ))}
-                {filteredJobs.length === 0 && (
+                {loading ? (
+                    <div className="text-center py-10 text-muted-foreground">Loading repair jobs...</div>
+                ) : sortedJobs.length === 0 ? (
                     <div className="h-32 flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl text-muted-foreground text-sm">
                         <Phone className="w-6 h-6 opacity-40" />
                         No repair jobs found
                     </div>
+                ) : (
+                    <>
+                        {sortedJobs.map((job) => (
+                            <RepairRow key={job.job_id} job={job} />
+                        ))}
+                        {hasMore && (
+                            <Button variant="outline" className="w-full gap-2" onClick={onLoadMore} disabled={loadingMore}>
+                                {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />} Load More
+                            </Button>
+                        )}
+                    </>
                 )}
             </div>
         </div>

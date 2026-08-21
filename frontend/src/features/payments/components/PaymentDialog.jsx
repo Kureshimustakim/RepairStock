@@ -103,6 +103,7 @@ export default function PaymentDialog({ open, onOpenChange, prefill = null }) {
             // board and Dashboard would keep showing stale data for up to
             // the query staleTime (60s) or until an unrelated refetch.
             queryClient.invalidateQueries({ queryKey: ['repair-jobs'] });
+            queryClient.invalidateQueries({ queryKey: ['repair-jobs-counts'] });
             queryClient.invalidateQueries({ queryKey: ['dashboardStats'] });
             toast.success('Payment recorded');
             onOpenChange(false);

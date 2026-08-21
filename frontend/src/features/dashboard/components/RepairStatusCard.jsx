@@ -10,7 +10,11 @@ export default function RepairStatusCard({ className }) {
 
     const { data: jobs = [], isLoading } = useQuery({
         queryKey: ['repair-jobs'],
-        queryFn: async () => (await axiosInstance.get('/repair-jobs')).data
+        // This card needs the raw job list (to evaluate isOverdue per job,
+        // which a status-only count can't express) -- explicit high limit
+        // preserves the pre-pagination "fetch everything" behavior just for
+        // this widget, distinct from the Repairs page's own paginated list.
+        queryFn: async () => (await axiosInstance.get('/repair-jobs', { params: { limit: 1000 } })).data
     });
 
     const inShopCount = jobs.filter((j) => isInProgress(j.status)).length;

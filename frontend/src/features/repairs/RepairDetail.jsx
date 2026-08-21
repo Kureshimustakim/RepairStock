@@ -38,6 +38,7 @@ export default function RepairDetail() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['repair-job', jobId] });
             queryClient.invalidateQueries({ queryKey: ['repair-jobs'] });
+            queryClient.invalidateQueries({ queryKey: ['repair-jobs-counts'] });
             queryClient.invalidateQueries({ queryKey: ['customers'] });
             queryClient.invalidateQueries({ queryKey: ['products'] });
             queryClient.invalidateQueries({ queryKey: ['dashboardStats'] });
