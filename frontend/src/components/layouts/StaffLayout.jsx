@@ -19,7 +19,7 @@ import { isInProgress, isOverdue } from '../../features/repairs/utils/repairStat
 const DOCK_NAV = [
     { name: 'Dashboard', href: '/staff/dashboard', Icon: Home },
     { name: 'Inventory', href: '/staff/inventory', Icon: Package },
-    { name: 'Customers', href: '/staff/customers', Icon: Users },
+    { name: 'Ledger', href: '/staff/customers', Icon: Users },
     { name: 'Reports', href: '/staff/reports', Icon: BarChart3 },
 ];
 
