@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import DatePicker from '../../components/DatePicker';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -14,13 +16,15 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '../../components/ui/alert-dialog';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import SalesList from './components/SalesList';
 import NewSale from './components/NewSale';
 import SaleViewDialog from './components/SaleViewDialog';
 import SaleEditDialog from './components/SaleEditDialog';
 import SalesReceipt from './components/SalesReceipt';
+
+const PAGE_SIZE = 50;
 
 export default function Sales() {
     const location = useLocation();
@@ -30,6 +34,8 @@ export default function Sales() {
     const [editSale, setEditSale] = useState(null);
     const [cancelTarget, setCancelTarget] = useState(null);
     const [receiptSaleId, setReceiptSaleId] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [dateRange, setDateRange] = useState({ start_date: '', end_date: '' });
     const queryClient = useQueryClient();
 
     // Lets the layout's context-aware FAB switch to the POS view without navigating
@@ -47,10 +53,30 @@ export default function Sales() {
         }
     }, [location.state]);
 
-    const { data: sales = [], isLoading: salesLoading, refetch } = useQuery({
-        queryKey: ['sales'],
-        queryFn: async () => (await axiosInstance.get('/sales')).data
+    const {
+        data,
+        isLoading: salesLoading,
+        refetch,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
+        queryKey: ['sales', searchQuery, dateRange.start_date, dateRange.end_date],
+        queryFn: async ({ pageParam = 0 }) => {
+            const params = { skip: pageParam, limit: PAGE_SIZE };
+            if (searchQuery) params.search = searchQuery;
+            if (dateRange.start_date && dateRange.end_date) {
+                params.start_date = dateRange.start_date;
+                params.end_date = dateRange.end_date;
+            }
+            const res = await axiosInstance.get('/sales', { params });
+            return res.data;
+        },
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, allPages) =>
+            lastPage.length === PAGE_SIZE ? allPages.flat().length : undefined,
     });
+    const sales = data?.pages.flat() ?? [];
 
     const cancelMutation = useMutation({
         mutationFn: async (saleId) => await axiosInstance.delete(`/sales/${saleId}`),
@@ -85,12 +111,39 @@ export default function Sales() {
                 )}
             </div>
 
+            {view === 'list' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
+                    <div className="relative">
+                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            placeholder="Search customer..."
+                            className="pl-9 bg-card"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
+                    <DatePicker
+                        placeholder="From date"
+                        value={dateRange.start_date}
+                        onChange={(val) => setDateRange((prev) => ({ ...prev, start_date: val }))}
+                    />
+                    <DatePicker
+                        placeholder="To date"
+                        value={dateRange.end_date}
+                        onChange={(val) => setDateRange((prev) => ({ ...prev, end_date: val }))}
+                    />
+                </div>
+            )}
+
             <div className="flex-1 min-h-0">
                 {view === 'list' ? (
                     <SalesList
                         sales={sales}
                         loading={salesLoading}
                         onViewSale={(sale) => setSelectedSale(sale)}
+                        onLoadMore={fetchNextPage}
+                        hasMore={hasNextPage}
+                        loadingMore={isFetchingNextPage}
                     />
                 ) : (
                     <NewSale

@@ -1,10 +1,11 @@
 import { Card, CardContent } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
-import { ShoppingCart } from 'lucide-react';
+import { Button } from '../../../components/ui/button';
+import { ShoppingCart, Loader2 } from 'lucide-react';
 
 const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
-export default function SalesList({ sales, loading, onViewSale }) {
+export default function SalesList({ sales, loading, onViewSale, onLoadMore, hasMore, loadingMore }) {
     if (loading) {
         return <div className="text-center py-10">Loading sales history...</div>;
     }
@@ -47,6 +48,11 @@ export default function SalesList({ sales, loading, onViewSale }) {
                     </CardContent>
                 </Card>
             ))}
+            {hasMore && (
+                <Button variant="outline" className="w-full gap-2" onClick={onLoadMore} disabled={loadingMore}>
+                    {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />} Load More
+                </Button>
+            )}
         </div>
     );
 }
