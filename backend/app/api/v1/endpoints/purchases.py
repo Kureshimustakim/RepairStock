@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from pymongo import ReturnDocument
@@ -123,12 +123,54 @@ async def create_purchase(
 
     return purchase_obj
 
+def _build_purchase_query(start_date: Optional[str], end_date: Optional[str], search: Optional[str]) -> dict:
+    query = {}
+    if start_date and end_date:
+        query["created_at"] = {"$gte": start_date, "$lte": end_date}
+    if search:
+        query["supplier_name"] = {"$regex": search, "$options": "i"}
+    return query
+
+
 @router.get("/", response_model=List[Purchase])
-async def get_purchases(current_user: User = Depends(deps.get_current_user)):
+async def get_purchases(
+    skip: int = 0,
+    limit: int = 50,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None,
+    current_user: User = Depends(deps.get_current_user),
+):
+    query = _build_purchase_query(start_date, end_date, search)
     purchases = (
-        await db_manager.db.purchases.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+        await db_manager.db.purchases.find(query, {"_id": 0})
+        .sort("created_at", -1)
+        .skip(skip)
+        .limit(limit)
+        .to_list(limit)
     )
     return purchases
+
+
+@router.get("/summary")
+async def get_purchases_summary(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None,
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Aggregate totals independent of pagination, so stat tiles stay accurate
+    once the list itself only loads a page at a time."""
+    query = _build_purchase_query(start_date, end_date, search)
+    pipeline = [
+        {"$match": query},
+        {"$group": {"_id": None, "count": {"$sum": 1}, "total_value": {"$sum": "$total"}, "total_due": {"$sum": "$due_amount"}}},
+    ]
+    result = await db_manager.db.purchases.aggregate(pipeline).to_list(1)
+    if not result:
+        return {"count": 0, "total_value": 0, "total_due": 0}
+    return {"count": result[0]["count"], "total_value": result[0]["total_value"], "total_due": result[0]["total_due"]}
+
 
 @router.get("/{purchase_id}", response_model=Purchase)
 async def get_purchase(

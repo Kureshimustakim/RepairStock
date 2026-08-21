@@ -119,9 +119,29 @@ async def create_repair_job(
     logger.info(f"Repair job created: {job_id} by {current_user.username}")
     return repair_obj
 
+def _build_repair_query(status_filter: Optional[str], start_date: Optional[str], end_date: Optional[str], search: Optional[str]) -> dict:
+    query = {}
+    if status_filter:
+        query["status"] = status_filter
+    if start_date and end_date:
+        query["created_at"] = {"$gte": start_date, "$lte": end_date}
+    if search:
+        query["$or"] = [
+            {"customer_name": {"$regex": search, "$options": "i"}},
+            {"customer_phone": {"$regex": search, "$options": "i"}},
+            {"job_id": {"$regex": search, "$options": "i"}},
+        ]
+    return query
+
+
 @router.get("/", response_model=List[RepairJob])
 async def get_repair_jobs(
     status_filter: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 50,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None,
     current_user: User = Depends(deps.get_staff_or_admin_user)
 ):
     if db_manager.db is None:
@@ -130,12 +150,41 @@ async def get_repair_jobs(
             detail="Database connection not available",
         )
 
-    query = {}
-    if status_filter:
-        query["status"] = status_filter
-    
-    jobs = await db_manager.db.repair_jobs.find(query, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    query = _build_repair_query(status_filter, start_date, end_date, search)
+    jobs = (
+        await db_manager.db.repair_jobs.find(query, {"_id": 0})
+        .sort("created_at", -1)
+        .skip(skip)
+        .limit(limit)
+        .to_list(limit)
+    )
     return jobs
+
+
+@router.get("/status-counts")
+async def get_repair_status_counts(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None,
+    current_user: User = Depends(deps.get_staff_or_admin_user)
+):
+    """Counts per status independent of pagination/status_filter, so the
+    filter-pill counts stay accurate once the list itself only loads a page
+    at a time. Respects search/date filters (the dimensions a pill count
+    should reflect) but never status itself (that's what's being counted)."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection not available",
+        )
+
+    query = _build_repair_query(None, start_date, end_date, search)
+    pipeline = [{"$match": query}, {"$group": {"_id": "$status", "count": {"$sum": 1}}}]
+    results = await db_manager.db.repair_jobs.aggregate(pipeline).to_list(100)
+    counts = {r["_id"]: r["count"] for r in results if r["_id"]}
+    counts["All"] = sum(counts.values())
+    return counts
+
 
 @router.get("/{job_id}", response_model=RepairJob)
 async def get_repair_job(

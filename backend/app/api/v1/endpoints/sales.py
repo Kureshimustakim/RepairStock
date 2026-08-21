@@ -138,11 +138,26 @@ async def create_sale(
 
 @router.get("", response_model=List[Sale])
 @router.get("/", response_model=List[Sale])
-async def get_sales(current_user: User = Depends(deps.get_current_user)):
+async def get_sales(
+    skip: int = 0,
+    limit: int = 50,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None,
+    current_user: User = Depends(deps.get_current_user),
+):
+    query = {}
+    if start_date and end_date:
+        query["created_at"] = {"$gte": start_date, "$lte": end_date}
+    if search:
+        query["customer_name"] = {"$regex": search, "$options": "i"}
+
     sales = (
-        await db_manager.db.sales.find({}, {"_id": 0})
+        await db_manager.db.sales.find(query, {"_id": 0})
         .sort("created_at", -1)
-        .to_list(1000)
+        .skip(skip)
+        .limit(limit)
+        .to_list(limit)
     )
     return sales
 
