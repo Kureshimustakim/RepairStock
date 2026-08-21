@@ -103,7 +103,7 @@ export default function Reports({ user }) {
       </div>
 
       <Tabs defaultValue={initialTab} className="space-y-6">
-        <TabsList className="w-fit bg-card border border-border shadow-premium p-1 rounded-xl">
+        <TabsList className="w-full bg-card border border-border shadow-premium p-1 rounded-xl">
           <TabsTrigger value="sales" data-testid="sales-report-tab" className="rounded-lg font-semibold">Sales Report</TabsTrigger>
           <TabsTrigger value="profit" data-testid="profit-loss-tab" className="rounded-lg font-semibold">Profit/Loss</TabsTrigger>
           <TabsTrigger value="ledger" data-testid="ledger-tab" className="rounded-lg font-semibold">Ledger</TabsTrigger>
