@@ -127,6 +127,7 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null, pr
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['purchases'] });
+            queryClient.invalidateQueries({ queryKey: ['purchases-summary'] });
             queryClient.invalidateQueries({ queryKey: ['products'] });
             queryClient.invalidateQueries({ queryKey: ['suppliers'] });
             toast.success(isEditing ? 'Purchase updated' : 'Purchase recorded');

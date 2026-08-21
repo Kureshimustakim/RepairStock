@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Search, ShoppingBag, Truck } from 'lucide-react';
 import { Input } from '../../components/ui/input';
+import DatePicker from '../../components/DatePicker';
+
+const PAGE_SIZE = 50;
 import {
     AlertDialog,
     AlertDialogAction,
@@ -31,6 +34,7 @@ export default function Purchases() {
     const [prefillProductId, setPrefillProductId] = useState(null);
     const [prefillSupplierId, setPrefillSupplierId] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [dateRange, setDateRange] = useState({ start_date: '', end_date: '' });
     const queryClient = useQueryClient();
 
     // Lets the layout's context-aware FAB open the Add dialog without navigating
@@ -51,15 +55,41 @@ export default function Purchases() {
         }
     }, [location.state]);
 
-    const { data: purchases = [], isLoading } = useQuery({
-        queryKey: ['purchases'],
-        queryFn: async () => (await axiosInstance.get('/purchases')).data
+    const filterParams = {};
+    if (searchQuery) filterParams.search = searchQuery;
+    if (dateRange.start_date && dateRange.end_date) {
+        filterParams.start_date = dateRange.start_date;
+        filterParams.end_date = dateRange.end_date;
+    }
+
+    const {
+        data,
+        isLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
+        queryKey: ['purchases', searchQuery, dateRange.start_date, dateRange.end_date],
+        queryFn: async ({ pageParam = 0 }) => {
+            const res = await axiosInstance.get('/purchases', { params: { ...filterParams, skip: pageParam, limit: PAGE_SIZE } });
+            return res.data;
+        },
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, allPages) =>
+            lastPage.length === PAGE_SIZE ? allPages.flat().length : undefined,
+    });
+    const purchases = data?.pages.flat() ?? [];
+
+    const { data: summary } = useQuery({
+        queryKey: ['purchases-summary', searchQuery, dateRange.start_date, dateRange.end_date],
+        queryFn: async () => (await axiosInstance.get('/purchases/summary', { params: filterParams })).data,
     });
 
     const deleteMutation = useMutation({
         mutationFn: async (purchaseId) => await axiosInstance.delete(`/purchases/${purchaseId}`),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['purchases'] });
+            queryClient.invalidateQueries({ queryKey: ['purchases-summary'] });
             queryClient.invalidateQueries({ queryKey: ['products'] });
             queryClient.invalidateQueries({ queryKey: ['suppliers'] });
             toast.success('Purchase deleted — stock and balance reversed');
@@ -69,14 +99,10 @@ export default function Purchases() {
         onError: (err) => toast.error(getErrorMessage(err, 'Failed to delete purchase')),
     });
 
-    const filteredPurchases = purchases.filter(p =>
-        (p.supplier_name || '').toLowerCase().includes(searchQuery.toLowerCase())
-    );
-
     const stats = {
-        total: purchases.length,
-        amount: purchases.reduce((sum, p) => sum + p.total, 0),
-        due: purchases.reduce((sum, p) => sum + p.due_amount, 0),
+        total: summary?.count ?? 0,
+        amount: summary?.total_value ?? 0,
+        due: summary?.total_due ?? 0,
     };
 
     return (
@@ -93,20 +119,35 @@ export default function Purchases() {
                 <StatTile label="Outstanding Dues" value={`₹${stats.due.toLocaleString('en-IN')}`} icon={ShoppingBag} color="red" />
             </div>
 
-            <div className="relative bg-card p-4 rounded-lg border">
-                <Search className="absolute left-7 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search purchases by supplier..."
-                    className="pl-9"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="relative sm:col-span-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search by supplier..."
+                        className="pl-9 bg-card"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                </div>
+                <DatePicker
+                    placeholder="From date"
+                    value={dateRange.start_date}
+                    onChange={(val) => setDateRange((prev) => ({ ...prev, start_date: val }))}
+                />
+                <DatePicker
+                    placeholder="To date"
+                    value={dateRange.end_date}
+                    onChange={(val) => setDateRange((prev) => ({ ...prev, end_date: val }))}
                 />
             </div>
 
             <PurchaseList
-                purchases={filteredPurchases}
+                purchases={purchases}
                 loading={isLoading}
                 onViewPurchase={(p) => setSelectedPurchase(p)}
+                onLoadMore={fetchNextPage}
+                hasMore={hasNextPage}
+                loadingMore={isFetchingNextPage}
             />
 
             <PurchaseDialog
