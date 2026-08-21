@@ -1,16 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Capacitor } from '@capacitor/core';
-import { Share } from '@capacitor/share';
 import { axiosInstance } from '../App';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Label } from '../components/ui/label';
 import DatePicker from '../components/DatePicker';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
-import { FileText, Download, Calendar, TrendingUp, TrendingDown, IndianRupee, Users, Truck, ArrowDownLeft, ArrowUpRight, Wrench, Share2, Wallet, Package } from 'lucide-react';
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, IndianRupee, Users, Truck, Wrench, Wallet, Package, AlertTriangle } from 'lucide-react';
 
 export default function Reports({ user }) {
   const [searchParams] = useSearchParams();
@@ -20,35 +17,8 @@ export default function Reports({ user }) {
   });
   const [salesReport, setSalesReport] = useState(null);
   const [profitLossReport, setProfitLossReport] = useState(null);
-  const [customers, setCustomers] = useState([]);
-  const [suppliers, setSuppliers] = useState([]);
 
-  const initialTab = searchParams.get('tab') === 'ledger' || (searchParams.get('party') && searchParams.get('id'))
-    ? 'ledger'
-    : (searchParams.get('tab') || 'sales');
-
-  useEffect(() => {
-    fetchCustomers();
-    fetchSuppliers();
-  }, []);
-
-  const fetchCustomers = async () => {
-    try {
-      const res = await axiosInstance.get('/customers');
-      setCustomers(res.data);
-    } catch (error) {
-      console.error('Failed to load customers');
-    }
-  };
-
-  const fetchSuppliers = async () => {
-    try {
-      const res = await axiosInstance.get('/suppliers');
-      setSuppliers(res.data);
-    } catch (error) {
-      console.error('Failed to load suppliers');
-    }
-  };
+  const initialTab = searchParams.get('tab') || 'business';
 
   const generateSalesReport = async () => {
     try {
@@ -104,11 +74,11 @@ export default function Reports({ user }) {
 
       <Tabs defaultValue={initialTab} className="space-y-6">
         <TabsList className="w-full bg-card border border-border shadow-premium p-1 rounded-xl">
+          <TabsTrigger value="business" className="rounded-lg font-semibold">Business</TabsTrigger>
           <TabsTrigger value="sales" data-testid="sales-report-tab" className="rounded-lg font-semibold">Sales Report</TabsTrigger>
           <TabsTrigger value="profit" data-testid="profit-loss-tab" className="rounded-lg font-semibold">Profit/Loss</TabsTrigger>
-          <TabsTrigger value="ledger" data-testid="ledger-tab" className="rounded-lg font-semibold">Ledger</TabsTrigger>
+          <TabsTrigger value="inventory" className="rounded-lg font-semibold">Inventory</TabsTrigger>
           <TabsTrigger value="outstanding" className="rounded-lg font-semibold">Outstanding</TabsTrigger>
-          <TabsTrigger value="business" className="rounded-lg font-semibold">Business</TabsTrigger>
         </TabsList>
 
         {/* Sales Report */}
@@ -341,9 +311,9 @@ export default function Reports({ user }) {
           )}
         </TabsContent>
 
-        {/* Ledger */}
-        <TabsContent value="ledger" className="space-y-6">
-          <LedgerReport customers={customers} suppliers={suppliers} />
+        {/* Inventory */}
+        <TabsContent value="inventory" className="space-y-6">
+          <InventoryReport />
         </TabsContent>
 
         {/* Outstanding Report */}
@@ -585,241 +555,74 @@ function OutstandingReport({ user }) {
   );
 }
 
-function LedgerReport({ customers, suppliers }) {
-  const [searchParams] = useSearchParams();
-  const [partyType, setPartyType] = useState(searchParams.get('party') || 'customer');
-  const [selectedParty, setSelectedParty] = useState(searchParams.get('id') || '');
-  const [ledger, setLedger] = useState(null);
+function InventoryReport() {
+  const [stockValue, setStockValue] = useState(null);
+  const [lowStock, setLowStock] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Retailers are still customers on the backend (same collection, same
-  // /reports/ledger/customer endpoint) — just filtered to customer_type
-  // === 'retailer' here, matching how Customers/Retailers are now split
-  // into separate tabs elsewhere in the app.
-  const isCustomerLedger = partyType !== 'supplier';
-  const parties = partyType === 'supplier'
-    ? suppliers
-    : customers.filter(c => (c.customer_type === 'retailer') === (partyType === 'retailer'));
+  const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN')}`;
 
-  const fetchLedger = async () => {
-    if (!selectedParty) return toast.error('Select a party first');
-    setLoading(true);
-    try {
-      const endpoint = isCustomerLedger
-        ? `/reports/ledger/customer/${selectedParty}`
-        : `/reports/ledger/supplier/${selectedParty}`;
-      const res = await axiosInstance.get(endpoint);
-      setLedger(res.data);
-    } catch (error) {
-      toast.error('Failed to load ledger');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Only auto-loads for the "View Ledger" deep-link from Customers/Suppliers
-  // (arrives with ?id= already set) -- manual dropdown selection on this page
-  // should always require the View Ledger button, not fetch on every change.
   useEffect(() => {
-    if (searchParams.get('id')) {
-      fetchLedger();
-    }
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        // Reuses the same figure the Business tab already computes --
+        // Σ current_stock × cost_price -- rather than recomputing it here.
+        const [summaryRes, lowStockRes] = await Promise.all([
+          axiosInstance.get('/dashboard/day-summary'),
+          axiosInstance.get('/products/low-stock/alert'),
+        ]);
+        setStockValue(summaryRes.data.stock_in_hand);
+        setLowStock(lowStockRes.data || []);
+      } catch (error) {
+        toast.error('Failed to load inventory report');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
   }, []);
 
-  const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
-
-  const handleShare = async () => {
-    if (!ledger) return;
-    const name = isCustomerLedger ? ledger.customer?.name : ledger.supplier?.name;
-    const phone = isCustomerLedger ? ledger.customer?.phone : ledger.supplier?.phone;
-    const balanceLine = ledger.closing_balance === 0
-      ? 'Settled — no balance due.'
-      : isCustomerLedger
-        ? `Balance Due: ${fmt(Math.abs(ledger.closing_balance))} (you owe us)`
-        : `Balance Due: ${fmt(Math.abs(ledger.closing_balance))} (we owe you)`;
-
-    const lines = [
-      `*Ledger — ${name}*`,
-      phone || '',
-      '',
-      balanceLine,
-      '',
-      `${isCustomerLedger ? 'Total Sales' : 'Total Purchases'}: ${fmt(ledger.total_debit)}`,
-      `${isCustomerLedger ? 'Total Received' : 'Total Paid'}: ${fmt(ledger.total_credit)}`,
-      '',
-      'Transactions:',
-      ...ledger.entries.map((e) => {
-        const date = new Date(e.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' });
-        const amt = e.debit > 0 ? `-${fmt(e.debit)}` : `+${fmt(e.credit)}`;
-        return `${date}  ${e.description}  ${amt}  (Bal: ${fmt(e.balance)})`;
-      }),
-    ];
-    const text = lines.join('\n');
-
-    try {
-      if (Capacitor.isNativePlatform()) {
-        await Share.share({ title: `Ledger — ${name}`, text, dialogTitle: 'Share Ledger' });
-      } else if (navigator.share) {
-        await navigator.share({ title: `Ledger — ${name}`, text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        toast.success('Ledger copied to clipboard');
-      }
-    } catch (err) {
-      // User cancelling the native share sheet also lands here -- don't
-      // show an error toast for that, only for a real failure.
-      if (err?.message && !/cancel/i.test(err.message)) {
-        toast.error('Failed to share ledger');
-      }
-    }
-  };
+  if (loading) return <p className="text-center py-8 text-muted-foreground">Loading...</p>;
 
   return (
-    <div className="space-y-4">
-      {/* Controls */}
-      <Card className="p-5">
-        <div className="flex flex-col md:flex-row gap-4 md:items-end">
-          <div className="flex-1 space-y-1.5">
-            <label className="text-sm font-medium text-foreground">Party Type</label>
-            <Select value={partyType} onValueChange={(v) => { setPartyType(v); setSelectedParty(''); setLedger(null); }}>
-              <SelectTrigger className="h-11">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="customer">Customer</SelectItem>
-                <SelectItem value="retailer">Retailer</SelectItem>
-                <SelectItem value="supplier">Supplier</SelectItem>
-              </SelectContent>
-            </Select>
+    <div className="space-y-6">
+      <Card className="card-premium p-6 premium-surface hover-lift">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-muted-foreground uppercase tracking-wide mb-2">Stock Value</p>
+            <p className="text-3xl font-bold text-gradient-primary truncate">{fmt(stockValue)}</p>
+            <p className="text-xs text-muted-foreground mt-1">Total inventory, at cost price</p>
           </div>
-          <div className="flex-[2] space-y-1.5">
-            <label className="text-sm font-medium text-foreground capitalize">Select {partyType}</label>
-            <Select value={selectedParty} onValueChange={setSelectedParty}>
-              <SelectTrigger className="h-11">
-                <SelectValue placeholder={`Choose a ${partyType}`} />
-              </SelectTrigger>
-              <SelectContent>
-                {parties.map(p => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name} {p.outstanding_balance > 0 ? `(₹${p.outstanding_balance})` : ''}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="w-14 h-14 rounded-xl gradient-primary shadow-glow flex items-center justify-center shrink-0">
+            <Package className="w-7 h-7 text-white" />
           </div>
-          <Button onClick={fetchLedger} disabled={loading || !selectedParty} className="h-11 px-6">
-            {loading ? 'Loading...' : 'View Ledger'}
-          </Button>
         </div>
       </Card>
 
-      {/* Ledger Display */}
-      {ledger && (
-        <div className="space-y-4">
-          {/* Summary Header */}
-          <Card className="p-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${isCustomerLedger ? 'bg-blue-100 text-blue-600' : 'bg-amber-100 text-amber-600'}`}>
-                  {isCustomerLedger ? <Users size={22} /> : <Truck size={22} />}
-                </div>
+      <Card className="p-5">
+        <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+          <AlertTriangle className="w-5 h-5 text-orange-500" /> Low Stock ({lowStock.length})
+        </h3>
+        {lowStock.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-4">All products are well stocked.</p>
+        ) : (
+          <div className="space-y-2">
+            {lowStock.map((product) => (
+              <div key={product.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-card">
                 <div className="min-w-0">
-                  <h2 className="text-xl font-bold text-foreground truncate">
-                    {isCustomerLedger ? ledger.customer?.name : ledger.supplier?.name}
-                  </h2>
-                  <p className="text-sm text-muted-foreground truncate">
-                    {isCustomerLedger ? ledger.customer?.phone : ledger.supplier?.phone}
-                  </p>
+                  <p className="text-sm font-semibold truncate">{product.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">SKU: {product.sku}</p>
                 </div>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="text-xs text-muted-foreground uppercase font-semibold">Closing Balance</p>
-                <p className={`text-2xl font-bold ${ledger.closing_balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                  {fmt(Math.abs(ledger.closing_balance))}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {isCustomerLedger
-                    ? (ledger.closing_balance > 0 ? 'They owe you' : 'Settled')
-                    : (ledger.closing_balance > 0 ? 'You owe them' : 'Settled')
-                  }
+                <p className="text-sm font-bold text-rose-600 shrink-0">
+                  {product.current_stock} left <span className="font-normal text-muted-foreground">· min {product.min_stock_level}</span>
                 </p>
               </div>
-              <Button variant="outline" size="sm" className="gap-1.5 shrink-0" onClick={handleShare}>
-                <Share2 className="w-3.5 h-3.5" /> Share
-              </Button>
-            </div>
-          </Card>
-
-          {/* Debit/Credit Summary */}
-          <div className="grid grid-cols-2 gap-4">
-            <Card className="p-4 border-l-4 border-l-red-400">
-              <p className="text-xs text-muted-foreground font-semibold uppercase">
-                {isCustomerLedger ? 'Total Sales (You Gave)' : 'Total Purchases (You Got)'}
-              </p>
-              <p className="text-xl font-bold text-red-600">{fmt(ledger.total_debit)}</p>
-            </Card>
-            <Card className="p-4 border-l-4 border-l-green-400">
-              <p className="text-xs text-muted-foreground font-semibold uppercase">
-                {isCustomerLedger ? 'Total Received (You Got)' : 'Total Paid (You Gave)'}
-              </p>
-              <p className="text-xl font-bold text-green-600">{fmt(ledger.total_credit)}</p>
-            </Card>
+            ))}
           </div>
-
-          {/* Transaction Table */}
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-muted border-b">
-                  <tr>
-                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Date</th>
-                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Description</th>
-                    <th className="text-right px-4 py-3 font-semibold text-red-600">
-                      {isCustomerLedger ? 'You Gave' : 'You Got'}
-                    </th>
-                    <th className="text-right px-4 py-3 font-semibold text-green-600">
-                      {isCustomerLedger ? 'You Got' : 'You Gave'}
-                    </th>
-                    <th className="text-right px-4 py-3 font-semibold text-muted-foreground">Balance</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {ledger.entries.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="text-center py-8 text-muted-foreground">No transactions found</td>
-                    </tr>
-                  ) : ledger.entries.map((entry, idx) => (
-                    <tr key={idx} className="hover:bg-muted">
-                      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
-                        {new Date(entry.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          {entry.type === 'payment' ? (
-                            <ArrowDownLeft size={14} className="text-green-500" />
-                          ) : (
-                            <ArrowUpRight size={14} className="text-red-500" />
-                          )}
-                          <span className="text-foreground">{entry.description}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-right font-medium text-red-600">
-                        {entry.debit > 0 ? fmt(entry.debit) : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right font-medium text-green-600">
-                        {entry.credit > 0 ? fmt(entry.credit) : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right font-bold text-foreground">
-                        {fmt(entry.balance)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </div>
-      )}
+        )}
+      </Card>
     </div>
   );
 }
+
