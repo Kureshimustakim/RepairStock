@@ -4,6 +4,7 @@ import { axiosInstance } from '../../App';
 import { Card, CardContent } from '../../components/ui/card';
 import StatTile from '../../components/StatTile';
 import { Input } from '../../components/ui/input';
+import ListSkeleton from '../../components/ListSkeleton';
 import {
     Search,
     Truck,
@@ -74,7 +75,7 @@ export default function Suppliers() {
         outstanding: suppliers.reduce((acc, s) => acc + (s.outstanding_balance || 0), 0)
     };
 
-    if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading suppliers...</div>;
+    if (isLoading) return <ListSkeleton />;
 
     return (
         <div className="space-y-6 animate-in fade-in-50">

@@ -1,13 +1,14 @@
 import { Card, CardContent } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
+import ListSkeleton from '../../../components/ListSkeleton';
 import { ShoppingCart, Loader2 } from 'lucide-react';
 
 const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
 export default function SalesList({ sales, loading, onViewSale, onLoadMore, hasMore, loadingMore }) {
     if (loading) {
-        return <div className="text-center py-10">Loading sales history...</div>;
+        return <ListSkeleton />;
     }
 
     if (!sales?.length) {
@@ -36,6 +37,7 @@ export default function SalesList({ sales, loading, onViewSale, onLoadMore, hasM
                                 <h3 className="font-semibold truncate">{sale.customer_name}</h3>
                                 <p className="text-xs text-muted-foreground">
                                     {new Date(sale.created_at).toLocaleDateString()} · {sale.items?.length || 0} item(s)
+                                    {sale.created_by && ` · by ${sale.created_by}`}
                                 </p>
                             </div>
                             <div className="text-right shrink-0">

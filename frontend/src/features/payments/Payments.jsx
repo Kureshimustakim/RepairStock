@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
-import { Search, TrendingUp, TrendingDown, Receipt } from 'lucide-react';
+import { Search, TrendingUp, TrendingDown, Receipt, Download } from 'lucide-react';
 import { Input } from '../../components/ui/input';
+import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
 import StatTile from '../../components/StatTile';
 import PaymentList from './components/PaymentList';
 import PaymentDialog from './components/PaymentDialog';
+import { exportCsv } from '../../utils/csvExport';
 
 export default function Payments() {
     const location = useLocation();
@@ -40,6 +42,18 @@ export default function Payments() {
     const filteredPayments = payments.filter(p =>
         (p.entity_name || '').toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    const handleExport = async () => {
+        const rows = filteredPayments.map((p) => [
+            p.entity_type, p.entity_name, p.amount, p.payment_method,
+            p.notes, new Date(p.created_at).toLocaleString('en-IN'), p.created_by,
+        ]);
+        await exportCsv(
+            ['Type', 'Party', 'Amount', 'Method', 'Notes', 'Date', 'Created By'],
+            rows,
+            'payments_export'
+        );
+    };
 
     const stats = {
         received: payments.filter(p => p.entity_type === 'customer').reduce((sum, p) => sum + p.amount, 0),
@@ -144,14 +158,19 @@ export default function Payments() {
                 </div>
             )}
 
-            <div className="relative bg-card p-4 rounded-lg border">
-                <Search className="absolute left-7 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search transactions..."
-                    className="pl-9"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                />
+            <div className="flex gap-2">
+                <div className="relative bg-card p-4 rounded-lg border flex-1">
+                    <Search className="absolute left-7 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search transactions..."
+                        className="pl-9"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                </div>
+                <Button variant="outline" onClick={handleExport} className="shrink-0" aria-label="Export CSV" title="Export CSV">
+                    <Download className="w-4 h-4" />
+                </Button>
             </div>
 
             <PaymentList payments={filteredPayments} loading={isLoading} />

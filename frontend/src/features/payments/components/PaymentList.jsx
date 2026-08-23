@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { toast } from 'sonner';
 import { getErrorMessage } from '../../../utils/errors';
+import ListSkeleton from '../../../components/ListSkeleton';
 
 const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
@@ -41,7 +42,7 @@ export default function PaymentList({ payments, loading }) {
     });
 
     if (loading) {
-        return <div className="text-center py-10">Loading payment history...</div>;
+        return <ListSkeleton />;
     }
 
     if (!payments?.length) {
@@ -68,6 +69,7 @@ export default function PaymentList({ payments, loading }) {
                                     <p className="text-xs text-muted-foreground truncate">
                                         {new Date(payment.created_at).toLocaleDateString()} · <span className="capitalize">{payment.payment_method}</span>
                                         {payment.notes ? ` · ${payment.notes}` : ''}
+                                        {payment.created_by && ` · by ${payment.created_by}`}
                                     </p>
                                 </div>
                                 <div className="flex items-start gap-1 shrink-0">

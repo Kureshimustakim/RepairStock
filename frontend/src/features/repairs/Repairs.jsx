@@ -3,9 +3,11 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
-import { Plus } from 'lucide-react';
+import { Plus, Download, Loader2 } from 'lucide-react';
 import RepairDialog from './components/RepairDialog';
 import RepairsList from './components/RepairsList';
+import { exportCsv } from '../../utils/csvExport';
+import { toast } from 'sonner';
 
 const PAGE_SIZE = 50;
 
@@ -13,6 +15,7 @@ export default function Repairs() {
     const location = useLocation();
     const navigate = useNavigate();
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [dateRange, setDateRange] = useState({ start_date: '', end_date: '' });
     // Read synchronously (not in an effect) so it's already correct on first
@@ -59,6 +62,27 @@ export default function Repairs() {
         })).data,
     });
 
+    const handleExport = async () => {
+        setExporting(true);
+        try {
+            const res = await axiosInstance.get('/repair-jobs', { params: { ...filterParams, skip: 0, limit: 5000 } });
+            const rows = res.data.map((j) => [
+                j.job_id, j.customer_name, j.customer_phone, j.device_brand, j.device_model,
+                j.problem, j.status, j.cost_estimate, j.actual_cost, j.advance, j.payment_status,
+                new Date(j.created_at).toLocaleString('en-IN'), j.created_by,
+            ]);
+            await exportCsv(
+                ['Job ID', 'Customer', 'Phone', 'Brand', 'Model', 'Problem', 'Status', 'Estimate', 'Actual Cost', 'Advance', 'Payment Status', 'Date', 'Created By'],
+                rows,
+                'repairs_export'
+            );
+        } catch (err) {
+            toast.error('Failed to export repairs');
+        } finally {
+            setExporting(false);
+        }
+    };
+
     return (
         <div className="space-y-6 animate-in fade-in-50">
             <div className="flex justify-between items-center gap-4">
@@ -66,9 +90,15 @@ export default function Repairs() {
                     <h1 className="text-3xl font-bold tracking-tight text-gray-900">Repair Jobs</h1>
                     <p className="text-muted-foreground">Track repair status and tickets</p>
                 </div>
-                <Button onClick={() => setDialogOpen(true)} className="gap-2 shadow-lg btn-premium">
-                    <Plus className="w-4 h-4" /> New Ticket
-                </Button>
+                <div className="flex gap-2 shrink-0">
+                    <Button variant="outline" onClick={handleExport} disabled={exporting} className="gap-2" aria-label="Export CSV">
+                        {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                        <span className="hidden sm:inline">Export</span>
+                    </Button>
+                    <Button onClick={() => setDialogOpen(true)} className="gap-2 shadow-lg btn-premium">
+                        <Plus className="w-4 h-4" /> New Ticket
+                    </Button>
+                </div>
             </div>
 
             <RepairsList

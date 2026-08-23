@@ -8,6 +8,7 @@ import StatusPill from './StatusPill';
 import { Search, Smartphone, Phone, Loader2 } from 'lucide-react';
 import { buildBackendAssetUrl } from '../../../App';
 import DatePicker from '../../../components/DatePicker';
+import ListSkeleton from '../../../components/ListSkeleton';
 import { ACTIVE_STATUSES } from '../utils/repairStatus';
 import { getDeviceBrandStyle } from '../utils/deviceBrand';
 
@@ -46,7 +47,9 @@ function RepairRow({ job }) {
                         {[job.device_brand, job.device_model].filter(Boolean).join(' ')} · {job.problem}
                     </p>
                     <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-mono text-muted-foreground">{job.job_id}</span>
+                        <span className="text-xs font-mono text-muted-foreground truncate">
+                            {job.job_id}{job.created_by && ` · by ${job.created_by}`}
+                        </span>
                         <StatusPill job={job} />
                     </div>
                 </div>
@@ -108,7 +111,7 @@ export default function RepairsList({
 
             <div className="space-y-2">
                 {loading ? (
-                    <div className="text-center py-10 text-muted-foreground">Loading repair jobs...</div>
+                    <ListSkeleton />
                 ) : sortedJobs.length === 0 ? (
                     <div className="h-32 flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl text-muted-foreground text-sm">
                         <Phone className="w-6 h-6 opacity-40" />

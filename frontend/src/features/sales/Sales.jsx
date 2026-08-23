@@ -16,13 +16,14 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '../../components/ui/alert-dialog';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Search, Download, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import SalesList from './components/SalesList';
 import NewSale from './components/NewSale';
 import SaleViewDialog from './components/SaleViewDialog';
 import SaleEditDialog from './components/SaleEditDialog';
 import SalesReceipt from './components/SalesReceipt';
+import { exportCsv } from '../../utils/csvExport';
 
 const PAGE_SIZE = 50;
 
@@ -36,6 +37,7 @@ export default function Sales() {
     const [receiptSaleId, setReceiptSaleId] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [dateRange, setDateRange] = useState({ start_date: '', end_date: '' });
+    const [exporting, setExporting] = useState(false);
     const queryClient = useQueryClient();
 
     // Lets the layout's context-aware FAB switch to the POS view without navigating
@@ -96,6 +98,35 @@ export default function Sales() {
         setView('list');
     };
 
+    // Exports everything matching the current filter, not just the page(s)
+    // loaded so far in the infinite-scroll list.
+    const handleExport = async () => {
+        setExporting(true);
+        try {
+            const params = { skip: 0, limit: 5000 };
+            if (searchQuery) params.search = searchQuery;
+            if (dateRange.start_date && dateRange.end_date) {
+                params.start_date = dateRange.start_date;
+                params.end_date = dateRange.end_date;
+            }
+            const res = await axiosInstance.get('/sales', { params });
+            const rows = res.data.map((s) => [
+                s.customer_name, s.customer_type, new Date(s.created_at).toLocaleString('en-IN'),
+                s.items?.length || 0, s.subtotal, s.discount, s.total, s.paid_amount, s.due_amount,
+                s.payment_method, s.created_by,
+            ]);
+            await exportCsv(
+                ['Customer', 'Type', 'Date', 'Items', 'Subtotal', 'Discount', 'Total', 'Paid', 'Due', 'Payment Method', 'Created By'],
+                rows,
+                'sales_export'
+            );
+        } catch (err) {
+            toast.error('Failed to export sales');
+        } finally {
+            setExporting(false);
+        }
+    };
+
     return (
         <div className="space-y-6 h-full flex flex-col">
             <div className="flex flex-row justify-between items-center gap-4 shrink-0">
@@ -104,9 +135,14 @@ export default function Sales() {
                     <p className="text-muted-foreground">Manage transactions and point of sale</p>
                 </div>
 
-                {view === 'pos' && (
+                {view === 'pos' ? (
                     <Button variant="outline" onClick={() => setView('list')} className="gap-2 shrink-0">
                         <ArrowLeft className="w-4 h-4" /> Back to History
+                    </Button>
+                ) : (
+                    <Button variant="outline" onClick={handleExport} disabled={exporting} className="gap-2 shrink-0" aria-label="Export CSV">
+                        {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                        <span className="hidden sm:inline">Export</span>
                     </Button>
                 )}
             </div>

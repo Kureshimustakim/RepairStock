@@ -1,6 +1,7 @@
 import { Card, CardContent } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
+import ListSkeleton from '../../../components/ListSkeleton';
 import { ShoppingBag, Truck, Loader2 } from 'lucide-react';
 
 const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
@@ -10,7 +11,7 @@ const isOverdue = (purchase) =>
 
 export default function PurchaseList({ purchases, loading, onViewPurchase, onLoadMore, hasMore, loadingMore }) {
     if (loading) {
-        return <div className="text-center py-10">Loading purchase history...</div>;
+        return <ListSkeleton />;
     }
 
     if (!purchases?.length) {
@@ -48,6 +49,7 @@ export default function PurchaseList({ purchases, loading, onViewPurchase, onLoa
                                 <p className="text-xs text-muted-foreground">
                                     {new Date(purchase.created_at).toLocaleDateString()} · {purchase.items?.length || 0} item(s) · Paid {formatCurrency(purchase.paid_amount)}
                                     {purchase.invoice_number && ` · Inv# ${purchase.invoice_number}`}
+                                    {purchase.created_by && ` · by ${purchase.created_by}`}
                                 </p>
                             </div>
                             <div className="text-right shrink-0 space-y-1">
