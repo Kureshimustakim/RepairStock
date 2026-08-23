@@ -19,6 +19,7 @@ const customerSchema = z.object({
     email: z.string().email().optional().or(z.literal('')),
     address: z.string().optional(),
     customer_type: z.enum(['walk_in', 'retailer']),
+    credit_limit: z.union([z.coerce.number().min(0), z.literal('')]).optional(),
 });
 
 export default function CustomerDialog({ open, onOpenChange, customer, defaultType = 'walk_in' }) {
@@ -33,6 +34,7 @@ export default function CustomerDialog({ open, onOpenChange, customer, defaultTy
             email: '',
             address: '',
             customer_type: 'walk_in',
+            credit_limit: '',
         },
     });
 
@@ -44,6 +46,7 @@ export default function CustomerDialog({ open, onOpenChange, customer, defaultTy
                 email: customer.email || '',
                 address: customer.address || '',
                 customer_type: customer.customer_type || 'walk_in',
+                credit_limit: customer.credit_limit ?? '',
             });
         } else {
             form.reset({
@@ -52,16 +55,18 @@ export default function CustomerDialog({ open, onOpenChange, customer, defaultTy
                 email: '',
                 address: '',
                 customer_type: defaultType,
+                credit_limit: '',
             });
         }
     }, [customer, form, open, defaultType]);
 
     const mutation = useMutation({
         mutationFn: async (values) => {
+            const payload = { ...values, credit_limit: values.credit_limit === '' ? null : values.credit_limit };
             if (isEditing) {
-                await axiosInstance.put(`/customers/${customer.id}`, values);
+                await axiosInstance.put(`/customers/${customer.id}`, payload);
             } else {
-                await axiosInstance.post('/customers', values);
+                await axiosInstance.post('/customers', payload);
             }
         },
         onSuccess: () => {
@@ -150,6 +155,19 @@ export default function CustomerDialog({ open, onOpenChange, customer, defaultTy
                                     <FormLabel>Address</FormLabel>
                                     <FormControl>
                                         <Input placeholder="123 Main St, City" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="credit_limit"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Credit Limit (₹)</FormLabel>
+                                    <FormControl>
+                                        <Input type="number" min="0" placeholder="No limit" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>

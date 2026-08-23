@@ -28,3 +28,6 @@ class PaymentCreate(BaseModel):
     amount: float = Field(gt=0)
     payment_method: str
     notes: Optional[str] = None
+
+class PaymentUpdate(BaseModel):
+    amount: float = Field(gt=0)

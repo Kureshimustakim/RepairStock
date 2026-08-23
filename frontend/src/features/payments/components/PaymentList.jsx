@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Card, CardContent } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
+import { Input } from '../../../components/ui/input';
+import { Label } from '../../../components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -12,7 +15,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '../../../components/ui/alert-dialog';
-import { CreditCard, TrendingUp, TrendingDown, Trash2 } from 'lucide-react';
+import { CreditCard, TrendingUp, TrendingDown, Trash2, Pencil, Loader2 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { toast } from 'sonner';
@@ -23,21 +26,44 @@ const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currenc
 
 export default function PaymentList({ payments, loading }) {
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [editTarget, setEditTarget] = useState(null);
+    const [editAmount, setEditAmount] = useState('');
     const queryClient = useQueryClient();
+
+    const invalidateAfterChange = () => {
+        queryClient.invalidateQueries({ queryKey: ['payments'] });
+        queryClient.invalidateQueries({ queryKey: ['customers'] });
+        queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+        queryClient.invalidateQueries({ queryKey: ['sales'] });
+        queryClient.invalidateQueries({ queryKey: ['purchases'] });
+        queryClient.invalidateQueries({ queryKey: ['repair-jobs'] });
+    };
 
     const deleteMutation = useMutation({
         mutationFn: async (id) => {
             await axiosInstance.delete(`/payments/${id}`);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['payments'] });
-            queryClient.invalidateQueries({ queryKey: ['customers'] });
-            queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+            invalidateAfterChange();
             toast.success('Payment deleted');
             setDeleteTarget(null);
         },
         onError: (error) => {
             toast.error(getErrorMessage(error, 'Failed to delete payment'));
+        },
+    });
+
+    const editMutation = useMutation({
+        mutationFn: async ({ id, amount }) => {
+            await axiosInstance.put(`/payments/${id}`, { amount });
+        },
+        onSuccess: () => {
+            invalidateAfterChange();
+            toast.success('Payment updated');
+            setEditTarget(null);
+        },
+        onError: (error) => {
+            toast.error(getErrorMessage(error, 'Failed to update payment'));
         },
     });
 
@@ -88,6 +114,15 @@ export default function PaymentList({ payments, loading }) {
                                     <Button
                                         variant="ghost"
                                         size="icon"
+                                        className="h-7 w-7 -mt-1"
+                                        onClick={() => { setEditTarget(payment); setEditAmount(String(payment.amount)); }}
+                                        aria-label="Edit payment amount"
+                                    >
+                                        <Pencil className="w-4 h-4" />
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
                                         className="h-7 w-7 -mt-1 -mr-1 text-red-500 hover:text-red-600 hover:bg-red-50"
                                         onClick={() => setDeleteTarget(payment)}
                                         aria-label="Delete payment"
@@ -100,6 +135,37 @@ export default function PaymentList({ payments, loading }) {
                     </Card>
                 ))}
             </div>
+
+            <Dialog open={!!editTarget} onOpenChange={(open) => { if (!open) setEditTarget(null); }}>
+                <DialogContent className="sm:max-w-[360px]">
+                    <DialogHeader>
+                        <DialogTitle>Edit Payment Amount</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                            {editTarget?.entity_name} · {editTarget?.payment_method}
+                        </p>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="edit-amount">Amount (₹)</Label>
+                            <Input
+                                id="edit-amount"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                value={editAmount}
+                                onChange={(e) => setEditAmount(e.target.value)}
+                            />
+                        </div>
+                        <Button
+                            className="w-full gap-2"
+                            disabled={editMutation.isPending || !editAmount || parseFloat(editAmount) <= 0}
+                            onClick={() => editMutation.mutate({ id: editTarget.id, amount: parseFloat(editAmount) })}
+                        >
+                            {editMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />} Save
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
 
             <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
                 <AlertDialogContent>

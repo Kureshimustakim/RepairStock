@@ -107,6 +107,15 @@ export default function CustomerViewDialog({ open, onOpenChange, customer, onEdi
                         </div>
                     </div>
 
+                    {customer.credit_limit != null && (
+                        <div className="flex items-center justify-between text-xs -mt-2">
+                            <span className="text-muted-foreground">Credit Limit: {fmt(customer.credit_limit)}</span>
+                            {customer.outstanding_balance >= customer.credit_limit && (
+                                <span className="font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">Over limit</span>
+                            )}
+                        </div>
+                    )}
+
                     <div className="pt-3 border-t space-y-2 min-w-0">
                         <div className="flex items-center justify-between">
                             <h4 className="flex items-center gap-1.5 text-sm font-semibold">

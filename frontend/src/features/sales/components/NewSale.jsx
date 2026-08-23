@@ -276,6 +276,20 @@ export default function NewSale({ onComplete, onCancel }) {
                                 {customers.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                             </SelectContent>
                         </Select>
+                        {(() => {
+                            const c = customers.find((x) => x.id === selectedCustomer);
+                            if (!c || c.credit_limit == null) return null;
+                            const overLimit = (c.outstanding_balance || 0) >= c.credit_limit;
+                            const nearLimit = !overLimit && (c.outstanding_balance || 0) >= c.credit_limit * 0.9;
+                            if (!overLimit && !nearLimit) return null;
+                            return (
+                                <p className={`text-xs font-medium ${overLimit ? 'text-red-600' : 'text-amber-600'}`}>
+                                    {overLimit
+                                        ? `Already over credit limit (₹${(c.outstanding_balance || 0).toLocaleString('en-IN')} / ₹${c.credit_limit.toLocaleString('en-IN')})`
+                                        : `Close to credit limit (₹${(c.outstanding_balance || 0).toLocaleString('en-IN')} / ₹${c.credit_limit.toLocaleString('en-IN')})`}
+                                </p>
+                            );
+                        })()}
                     </div>
 
                     {/* Calculations */}
