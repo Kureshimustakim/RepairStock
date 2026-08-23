@@ -137,3 +137,11 @@ export function initSyncEngine(axiosInstance, queryClient) {
         }
     });
 }
+
+/**
+ * Manually kick off a sync pass, e.g. from a "Sync now" / "Retry" button
+ * after the user has reset a conflicted operation back to pending.
+ */
+export function triggerSync(axiosInstance, queryClient) {
+    return runSyncCycle(axiosInstance, queryClient);
+}

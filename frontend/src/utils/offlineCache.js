@@ -100,6 +100,47 @@ export async function getPendingOperations() {
     }
 }
 
+export async function getConflictOperations() {
+    if (!db) return [];
+    try {
+        const result = await db.query("SELECT * FROM pending_ops WHERE status = 'conflict' ORDER BY created_at ASC");
+        return (result.values || []).map((row) => ({
+            op_id: row.op_id,
+            entity: row.entity,
+            action: row.action,
+            entity_id: row.entity_id,
+            payload: row.payload_json ? JSON.parse(row.payload_json) : {},
+            created_at: row.created_at,
+            conflict_reason: row.conflict_reason,
+        }));
+    } catch (error) {
+        console.error('Failed to read conflicted operations:', error);
+        return [];
+    }
+}
+
+export async function countConflictOperations() {
+    if (!db) return 0;
+    try {
+        const result = await db.query("SELECT COUNT(*) as count FROM pending_ops WHERE status = 'conflict'");
+        return result.values?.[0]?.count || 0;
+    } catch (error) {
+        return 0;
+    }
+}
+
+export async function resetToPending(opId) {
+    if (!db) return;
+    try {
+        await db.run(
+            "UPDATE pending_ops SET status = 'pending', conflict_reason = NULL WHERE op_id = ?",
+            [opId]
+        );
+    } catch (error) {
+        console.error('Failed to reset operation to pending:', error);
+    }
+}
+
 export async function removePendingOperation(opId) {
     if (!db) return;
     try {
