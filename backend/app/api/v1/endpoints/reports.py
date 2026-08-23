@@ -60,6 +60,62 @@ async def sales_report(
         },
     }
 
+@router.get("/analytics")
+async def business_analytics(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    current_user: User = Depends(deps.require_permission("reports")),
+):
+    sales_match = {}
+    if start_date and end_date:
+        sales_match["created_at"] = {"$gte": start_date, "$lte": end_date}
+
+    top_products = await db_manager.db.sales.aggregate([
+        {"$match": sales_match},
+        {"$unwind": "$items"},
+        {"$group": {
+            "_id": "$items.product_id",
+            "product_name": {"$first": "$items.product_name"},
+            "quantity_sold": {"$sum": "$items.quantity"},
+            "revenue": {"$sum": "$items.total"},
+        }},
+        {"$sort": {"quantity_sold": -1}},
+        {"$limit": 10},
+        {"$project": {"_id": 0, "product_name": 1, "quantity_sold": 1, "revenue": 1}},
+    ]).to_list(10)
+
+    top_customers = await db_manager.db.sales.aggregate([
+        {"$match": {**sales_match, "customer_id": {"$ne": None}}},
+        {"$group": {
+            "_id": "$customer_id",
+            "customer_name": {"$first": "$customer_name"},
+            "total_spent": {"$sum": "$total"},
+            "order_count": {"$sum": 1},
+        }},
+        {"$sort": {"total_spent": -1}},
+        {"$limit": 10},
+        {"$project": {"_id": 0, "customer_name": 1, "total_spent": 1, "order_count": 1}},
+    ]).to_list(10)
+
+    repair_match = {}
+    if start_date and end_date:
+        repair_match["created_at"] = {"$gte": start_date, "$lte": end_date}
+
+    top_repair_issues = await db_manager.db.repair_jobs.aggregate([
+        {"$match": repair_match},
+        {"$group": {"_id": "$problem", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 10},
+        {"$project": {"_id": 0, "problem": "$_id", "count": 1}},
+    ]).to_list(10)
+
+    return {
+        "top_products": top_products,
+        "top_customers": top_customers,
+        "top_repair_issues": top_repair_issues,
+    }
+
+
 @router.get("/customer/{customer_id}")
 async def customer_statement(
     customer_id: str, current_user: User = Depends(deps.require_permission("reports"))

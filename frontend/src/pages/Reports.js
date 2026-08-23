@@ -423,6 +423,102 @@ function BusinessAnalytics() {
           </div>
         </div>
       </Card>
+
+      <TopListsAnalytics />
+    </div>
+  );
+}
+
+function TopListsAnalytics() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      try {
+        const res = await axiosInstance.get('/reports/analytics');
+        setData(res.data);
+      } catch (error) {
+        toast.error('Failed to load analytics');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (loading) return <p className="text-center py-8 text-muted-foreground">Loading analytics...</p>;
+  if (!data) return null;
+
+  const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN')}`;
+  const hasAny =
+    data.top_products?.length || data.top_customers?.length || data.top_repair_issues?.length;
+  if (!hasAny) return null;
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <Card className="p-5">
+        <div className="flex items-center gap-2 mb-4">
+          <Package className="w-4 h-4 text-muted-foreground" />
+          <h3 className="font-bold">Best-Selling Products</h3>
+        </div>
+        {data.top_products?.length ? (
+          <div className="space-y-2.5">
+            {data.top_products.map((p, i) => (
+              <div key={i} className="flex items-center justify-between gap-2 text-sm">
+                <span className="truncate min-w-0">{i + 1}. {p.product_name}</span>
+                <span className="font-semibold text-right shrink-0">
+                  {p.quantity_sold} sold
+                  <span className="text-muted-foreground font-normal"> · {fmt(p.revenue)}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No sales yet</p>
+        )}
+      </Card>
+
+      <Card className="p-5">
+        <div className="flex items-center gap-2 mb-4">
+          <Users className="w-4 h-4 text-muted-foreground" />
+          <h3 className="font-bold">Top Customers by Spend</h3>
+        </div>
+        {data.top_customers?.length ? (
+          <div className="space-y-2.5">
+            {data.top_customers.map((c, i) => (
+              <div key={i} className="flex items-center justify-between gap-2 text-sm">
+                <span className="truncate min-w-0">{i + 1}. {c.customer_name}</span>
+                <span className="font-semibold text-right shrink-0">
+                  {fmt(c.total_spent)}
+                  <span className="text-muted-foreground font-normal"> · {c.order_count}x</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No linked customer sales yet</p>
+        )}
+      </Card>
+
+      <Card className="p-5">
+        <div className="flex items-center gap-2 mb-4">
+          <Wrench className="w-4 h-4 text-muted-foreground" />
+          <h3 className="font-bold">Most-Repaired Issues</h3>
+        </div>
+        {data.top_repair_issues?.length ? (
+          <div className="space-y-2.5">
+            {data.top_repair_issues.map((r, i) => (
+              <div key={i} className="flex items-center justify-between gap-2 text-sm">
+                <span className="truncate min-w-0">{i + 1}. {r.problem}</span>
+                <span className="font-semibold shrink-0">{r.count}x</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No repair jobs yet</p>
+        )}
+      </Card>
     </div>
   );
 }
