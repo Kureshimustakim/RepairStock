@@ -223,6 +223,7 @@ async def get_sale_receipt(
         "shop_name": shop.shop_name,
         "shop_phone": shop.phone,
         "shop_address": shop.address,
+        "shop_receipt_footer": shop.receipt_footer,
         "sale_id": sale.get("id"),
         "date": sale.get("created_at"),
         "customer_name": sale.get("customer_name"),
@@ -273,6 +274,7 @@ async def get_sale_receipt_pdf(
             total_value=f"Rs {receipt['total']:.2f}",
             status_label="Paid" if due <= 0 else f"Due Rs {due:.2f}",
             status_ok=due <= 0,
+            footer_text=receipt.get("shop_receipt_footer") or "Thank you for your business!",
         )
         return Response(
             content=pdf_bytes,

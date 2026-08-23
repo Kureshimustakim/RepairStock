@@ -13,6 +13,7 @@ from app.db.session import db_manager
 from app.models.user import User, UserCreate, Token, UserPermissions
 from starlette.responses import Response as StarletteResponse
 from app.core.security import BoundedRateLimiter
+from app.services.audit_log import log_audit_event
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -210,6 +211,7 @@ async def login(
             )
 
             logger.info(f"Successful login: {sanitized_username} from {client_ip}")
+            await log_audit_event("login", sanitized_username, f"from {client_ip}")
 
             access_token_expires = (
                 timedelta(days=30)

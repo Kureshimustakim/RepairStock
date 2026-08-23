@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.api import deps
 from app.db.session import db_manager
 from app.models.user import User, UserPermissions, UserPermissionsUpdate
+from app.services.audit_log import log_audit_event
 
 router = APIRouter()
 
@@ -47,6 +48,11 @@ async def update_user_permissions(
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
 
+    await log_audit_event(
+        "permissions_changed", current_user.username,
+        f"target={target_user.get('username')}",
+    )
+
     updated_user = await db_manager.db.users.find_one(
         {"id": user_id}, {"_id": 0, "hashed_password": 0}
     )
@@ -65,4 +71,8 @@ async def delete_user(user_id: str, current_user: User = Depends(deps.get_admin_
         raise HTTPException(status_code=400, detail="Cannot delete admin user")
 
     await db_manager.db.users.delete_one({"id": user_id})
+    await log_audit_event(
+        "user_deleted", current_user.username,
+        f"target={target_user.get('username')}",
+    )
     return {"message": "User deleted successfully"}

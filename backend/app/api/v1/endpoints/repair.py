@@ -587,6 +587,7 @@ async def get_repair_receipt(
         "shop_name": shop.shop_name,
         "shop_phone": shop.phone,
         "shop_address": shop.address,
+        "shop_receipt_footer": shop.receipt_footer,
         "job_id": job.get("job_id"),
         "date": job.get("created_at"),
         "completed_at": job.get("completed_at"),
@@ -647,6 +648,7 @@ async def get_repair_receipt_pdf(
             total_value=f"Rs {cost:.2f}",
             status_label=receipt.get("payment_status", "Unpaid"),
             status_ok=paid,
+            footer_text=receipt.get("shop_receipt_footer") or "Thank you for your business!",
         )
         return Response(
             content=pdf_bytes,

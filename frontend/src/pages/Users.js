@@ -25,7 +25,13 @@ import {
   AlertDialogTitle,
 } from '../components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Plus, UserCog, Trash2, Settings, X, Shield, Users as UsersIcon, Phone } from 'lucide-react';
+import { Plus, UserCog, Trash2, Settings, X, Shield, Users as UsersIcon, Phone, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+
+function formatAuditAction(action) {
+  if (!action) return '';
+  const text = action.replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export default function Users() {
   const [users, setUsers] = useState([]);
@@ -33,6 +39,8 @@ export default function Users() {
   const [permissionsDialogOpen, setPermissionsDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [auditLog, setAuditLog] = useState([]);
+  const [showAllAuditLog, setShowAllAuditLog] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -54,6 +62,7 @@ export default function Users() {
 
   useEffect(() => {
     fetchUsers();
+    fetchAuditLog();
   }, []);
 
   const fetchUsers = async () => {
@@ -62,6 +71,15 @@ export default function Users() {
       setUsers(res.data);
     } catch (error) {
       toast.error('Failed to load users');
+    }
+  };
+
+  const fetchAuditLog = async () => {
+    try {
+      const res = await axiosInstance.get('/audit-log/');
+      setAuditLog(res.data);
+    } catch (error) {
+      // Non-critical — silently skip if unavailable
     }
   };
 
@@ -486,6 +504,50 @@ export default function Users() {
             </div>
             <p className="text-muted-foreground font-semibold text-lg">No users found</p>
             <p className="text-muted-foreground text-sm mt-1">Start by adding your first user</p>
+          </div>
+        </Card>
+      )}
+
+      {/* Activity Log */}
+      {auditLog.length > 0 && (
+        <Card className="card-premium p-6 premium-surface">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-muted-foreground" />
+              <h3 className="font-bold text-foreground">Activity Log</h3>
+            </div>
+            {auditLog.length > 5 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs text-muted-foreground"
+                onClick={() => setShowAllAuditLog((v) => !v)}
+              >
+                {showAllAuditLog ? (
+                  <>Show less <ChevronUp className="w-3.5 h-3.5 ml-1" /></>
+                ) : (
+                  <>View all <ChevronDown className="w-3.5 h-3.5 ml-1" /></>
+                )}
+              </Button>
+            )}
+          </div>
+          <div className={`space-y-0 divide-y divide-border ${showAllAuditLog ? 'max-h-[40vh] overflow-y-auto' : ''}`}>
+            {(showAllAuditLog ? auditLog : auditLog.slice(0, 5)).map((entry, idx) => (
+              <div key={idx} className="flex items-start justify-between gap-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground truncate">
+                    {formatAuditAction(entry.action)}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {entry.actor}
+                    {entry.details ? ` · ${entry.details}` : ''}
+                  </p>
+                </div>
+                <span className="text-xs text-muted-foreground shrink-0 whitespace-nowrap">
+                  {entry.created_at ? new Date(entry.created_at).toLocaleString() : ''}
+                </span>
+              </div>
+            ))}
           </div>
         </Card>
       )}

@@ -3,6 +3,7 @@ from app.api import deps
 from app.db.session import db_manager
 from app.models.user import User
 from app.models.shop import ShopProfile, ShopProfileUpdate
+from app.services.audit_log import log_audit_event
 
 router = APIRouter()
 
@@ -36,10 +37,13 @@ async def update_shop_profile(
         email=profile_input.email,
         address=profile_input.address,
         upi_id=profile_input.upi_id,
+        receipt_footer=profile_input.receipt_footer,
+        business_hours=profile_input.business_hours,
     )
     await db_manager.db.shop_profile.update_one(
         {"_id": _SINGLETON_ID},
         {"$set": profile.model_dump()},
         upsert=True,
     )
+    await log_audit_event("shop_profile_changed", current_user.username)
     return profile
