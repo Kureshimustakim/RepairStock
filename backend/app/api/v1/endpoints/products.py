@@ -79,15 +79,38 @@ async def get_product(product_id: str, current_user: User = Depends(deps.get_cur
         raise HTTPException(status_code=404, detail="Product not found")
     return Product(**product)
 
+_PRICE_FIELDS = ("cost_price", "retail_price", "wholesale_price")
+
+
 @router.put("/{product_id}", response_model=Product)
 async def update_product(
     product_id: str,
     product_input: ProductCreate,
     current_user: User = Depends(deps.get_staff_or_admin_user),
 ):
+    existing = await db_manager.db.products.find_one({"id": product_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Product not found")
+
     doc = product_input.model_dump()
     doc.pop("id", None)
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
+
+    if any(existing.get(f) != doc.get(f) for f in _PRICE_FIELDS):
+        await db_manager.db.product_price_history.insert_one({
+            "id": str(uuid.uuid4()),
+            "product_id": product_id,
+            "product_name": existing.get("name"),
+            "old_cost_price": existing.get("cost_price"),
+            "new_cost_price": doc.get("cost_price"),
+            "old_retail_price": existing.get("retail_price"),
+            "new_retail_price": doc.get("retail_price"),
+            "old_wholesale_price": existing.get("wholesale_price"),
+            "new_wholesale_price": doc.get("wholesale_price"),
+            "changed_by": current_user.username,
+            "created_at": doc["updated_at"],
+        })
+
     result = await db_manager.db.products.update_one({"id": product_id}, {"$set": doc})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")
@@ -177,6 +200,26 @@ async def get_stock_history(
         )
 
     history = await db_manager.db.inventory_audit.find(
+        {"product_id": product_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+
+    return history
+
+
+@router.get("/{product_id}/price-history")
+async def get_price_history(
+    product_id: str,
+    current_user: User = Depends(deps.get_staff_or_admin_user),
+):
+    """Get price change history for a product."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    history = await db_manager.db.product_price_history.find(
         {"product_id": product_id},
         {"_id": 0}
     ).sort("created_at", -1).to_list(100)

@@ -11,6 +11,7 @@ import { Search, Grid, List, Download, Upload, SlidersHorizontal } from 'lucide-
 import ProductList from './components/ProductList';
 import ProductDialog from './components/ProductDialog';
 import StockAdjustDialog from './components/StockAdjustDialog';
+import ProductHistoryDialog from './components/ProductHistoryDialog';
 import BulkImportDialog from './components/BulkImportDialog';
 import { toast } from 'sonner';
 
@@ -24,6 +25,7 @@ export default function Products() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null);
     const [adjustProduct, setAdjustProduct] = useState(null);
+    const [historyProduct, setHistoryProduct] = useState(null);
     const [importOpen, setImportOpen] = useState(false);
     const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -45,7 +47,10 @@ export default function Products() {
     const filteredProducts = products.filter(product => {
         const query = searchQuery.toLowerCase();
         const matchesSearch = (product.name || '').toLowerCase().includes(query) ||
-            (product.sku || '').toLowerCase().includes(query);
+            (product.sku || '').toLowerCase().includes(query) ||
+            (product.serial_number || '').toLowerCase().includes(query) ||
+            (product.imei || '').toLowerCase().includes(query) ||
+            (product.barcode || '').toLowerCase().includes(query);
         const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
         const matchesStock = stockFilter === 'all' ||
             (stockFilter === 'low' && product.current_stock <= product.min_stock_level) ||
@@ -90,11 +95,11 @@ export default function Products() {
 
     const handleExport = async () => {
         const csvContent = [
-            ['Name', 'SKU', 'Category', 'Quality', 'Cost Price', 'Retail Price', 'Wholesale Price', 'Stock', 'Min Stock Level', 'Supplier Name', 'Description'],
+            ['Name', 'SKU', 'Category', 'Quality', 'Cost Price', 'Retail Price', 'Wholesale Price', 'Stock', 'Min Stock Level', 'Supplier Name', 'Serial Number', 'IMEI', 'Barcode', 'Description'],
             ...filteredProducts.map(p => [
                 p.name, p.sku, p.category, p.quality, p.cost_price, p.retail_price,
                 p.wholesale_price, p.current_stock, p.min_stock_level,
-                supplierNameById[p.supplier_id] || '', p.description
+                supplierNameById[p.supplier_id] || '', p.serial_number, p.imei, p.barcode, p.description
             ])
         ].map(row => row.map(csvEscape).join(',')).join('\n');
 
@@ -195,6 +200,7 @@ export default function Products() {
                 loading={isLoading}
                 onEdit={handleEdit}
                 onAdjustStock={(product) => setAdjustProduct(product)}
+                onViewHistory={(product) => setHistoryProduct(product)}
             />
 
             <ProductDialog
@@ -210,6 +216,12 @@ export default function Products() {
             />
 
             <BulkImportDialog open={importOpen} onOpenChange={setImportOpen} />
+
+            <ProductHistoryDialog
+                open={!!historyProduct}
+                onOpenChange={(open) => { if (!open) setHistoryProduct(null); }}
+                product={historyProduct}
+            />
         </div>
     );
 }

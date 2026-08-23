@@ -41,6 +41,9 @@ const productSchema = z.object({
     min_stock_level: z.coerce.number().int().min(0),
     supplier_id: z.string().optional(),
     image_url: z.string().optional(),
+    serial_number: z.string().optional(),
+    imei: z.string().optional(),
+    barcode: z.string().optional(),
 });
 
 export default function ProductDialog({ open, onOpenChange, product }) {
@@ -63,6 +66,9 @@ export default function ProductDialog({ open, onOpenChange, product }) {
             min_stock_level: 5,
             supplier_id: '',
             image_url: '',
+            serial_number: '',
+            imei: '',
+            barcode: '',
         },
     });
 
@@ -76,6 +82,9 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                 wholesale_price: product.wholesale_price || 0,
                 quality: product.quality || '',
                 image_url: product.image_url || '',
+                serial_number: product.serial_number || '',
+                imei: product.imei || '',
+                barcode: product.barcode || '',
             });
         } else {
             skuTouchedRef.current = false;
@@ -92,6 +101,9 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                 min_stock_level: 5,
                 supplier_id: '',
                 image_url: '',
+                serial_number: '',
+                imei: '',
+                barcode: '',
             });
         }
     }, [product, form, open]);
@@ -304,6 +316,48 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                                                 <SelectItem value="Refurbished">Refurbished</SelectItem>
                                             </SelectContent>
                                         </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <FormField
+                                control={form.control}
+                                name="serial_number"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Serial Number</FormLabel>
+                                        <FormControl>
+                                            <Input placeholder="Optional" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="imei"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>IMEI</FormLabel>
+                                        <FormControl>
+                                            <Input placeholder="Optional" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="barcode"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Barcode</FormLabel>
+                                        <FormControl>
+                                            <Input placeholder="Optional" {...field} />
+                                        </FormControl>
                                         <FormMessage />
                                     </FormItem>
                                 )}

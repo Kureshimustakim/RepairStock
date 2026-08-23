@@ -18,6 +18,9 @@ class Product(BaseModel):
     current_stock: int = Field(ge=0)
     min_stock_level: int = Field(ge=0)
     supplier_id: Optional[str] = None
+    serial_number: Optional[str] = None
+    imei: Optional[str] = None
+    barcode: Optional[str] = None
     created_at: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
@@ -39,3 +42,6 @@ class ProductCreate(BaseModel):
     current_stock: int = Field(ge=0)
     min_stock_level: int = Field(ge=0)
     supplier_id: Optional[str] = None
+    serial_number: Optional[str] = None
+    imei: Optional[str] = None
+    barcode: Optional[str] = None

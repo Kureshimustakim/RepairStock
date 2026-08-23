@@ -17,14 +17,15 @@ import {
     AlertTriangle,
     CheckCircle2,
     XCircle,
-    ImageIcon
+    ImageIcon,
+    History
 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance, buildBackendAssetUrl } from '../../../App';
 import { toast } from 'sonner';
 
-export default function ProductList({ products, viewMode, onEdit, onAdjustStock, loading }) {
+export default function ProductList({ products, viewMode, onEdit, onAdjustStock, onViewHistory, loading }) {
     const queryClient = useQueryClient();
     const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -108,6 +109,11 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                     {product.quality && (
                                         <p className="text-xs text-muted-foreground truncate">{product.quality}</p>
                                     )}
+                                    {(product.imei || product.serial_number) && (
+                                        <p className="text-xs text-muted-foreground truncate">
+                                            {product.imei ? `IMEI: ${product.imei}` : `S/N: ${product.serial_number}`}
+                                        </p>
+                                    )}
                                 </div>
                                 {viewMode === 'list' && (
                                     <div className="shrink-0 text-right">
@@ -133,6 +139,9 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                 <div className="flex flex-wrap gap-2">
                                     <Button size="sm" variant="outline" onClick={() => onAdjustStock && onAdjustStock(product)}>
                                         Stock
+                                    </Button>
+                                    <Button size="sm" variant="outline" onClick={() => onViewHistory && onViewHistory(product)}>
+                                        <History className="w-4 h-4 mr-2" /> History
                                     </Button>
                                     <Button size="sm" variant="outline" onClick={() => onEdit(product)}>
                                         <Edit className="w-4 h-4 mr-2" /> Edit
