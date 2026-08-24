@@ -113,6 +113,7 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                                     <span className="text-xs font-medium text-muted-foreground">{product.quality}</span>
                                                 </>
                                             )}
+                                            <span className="text-muted-foreground/40 text-xs">|</span>
                                             <span className={cn(
                                                 "inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap",
                                                 label === 'Out of Stock' ? "bg-red-50 text-red-600" :
@@ -120,7 +121,7 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                                 "bg-green-50 text-green-600"
                                             )}>
                                                 <StatusIcon className="w-2.5 h-2.5" />
-                                                {label} ({product.current_stock})
+                                                {product.current_stock}
                                             </span>
                                         </div>
                                         <h3 className="font-bold truncate" title={product.name}>{product.name}</h3>
