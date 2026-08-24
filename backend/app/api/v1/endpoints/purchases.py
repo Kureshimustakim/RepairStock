@@ -1,5 +1,6 @@
 from typing import List, Optional
 from datetime import datetime, timezone
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from pymongo import ReturnDocument
 from app.api import deps
@@ -44,16 +45,45 @@ async def create_purchase(
     updated_stock = []
     supplier_balance_applied = False
     try:
-        # Update product stock
+        # Update product stock, and roll the product's default supplier/cost
+        # forward to this purchase -- the same product bought from a
+        # different supplier next time will overwrite these again, so they
+        # always reflect the most recent buy (each Purchase itself still
+        # keeps its own supplier + price regardless of this).
         for item in purchase_input.items:
-            result = await db_manager.db.products.update_one(
-                {"id": item.product_id}, {"$inc": {"current_stock": item.quantity}}
+            existing_product = await db_manager.db.products.find_one(
+                {"id": item.product_id}, {"_id": 0, "cost_price": 1, "name": 1}
             )
-            if result.matched_count == 0:
+            if existing_product is None:
                 raise HTTPException(
                     status_code=404, detail=f"Product not found: {item.product_id}"
                 )
+            result = await db_manager.db.products.update_one(
+                {"id": item.product_id},
+                {
+                    "$inc": {"current_stock": item.quantity},
+                    "$set": {
+                        "supplier_id": purchase_input.supplier_id,
+                        "cost_price": item.price,
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                    },
+                },
+            )
             updated_stock.append(item)
+            if existing_product.get("cost_price") != item.price:
+                await db_manager.db.product_price_history.insert_one({
+                    "id": str(uuid.uuid4()),
+                    "product_id": item.product_id,
+                    "product_name": existing_product.get("name"),
+                    "old_cost_price": existing_product.get("cost_price"),
+                    "new_cost_price": item.price,
+                    "old_retail_price": None,
+                    "new_retail_price": None,
+                    "old_wholesale_price": None,
+                    "new_wholesale_price": None,
+                    "changed_by": f"{current_user.username} (via purchase)",
+                    "created_at": doc["created_at"],
+                })
 
         # Update supplier balance
         supplier_result = await db_manager.db.suppliers.update_one(
