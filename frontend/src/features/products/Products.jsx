@@ -49,7 +49,6 @@ export default function Products() {
         const matchesSearch = (product.name || '').toLowerCase().includes(query) ||
             (product.sku || '').toLowerCase().includes(query) ||
             (product.serial_number || '').toLowerCase().includes(query) ||
-            (product.imei || '').toLowerCase().includes(query) ||
             (product.barcode || '').toLowerCase().includes(query);
         const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
         const matchesStock = stockFilter === 'all' ||
@@ -95,11 +94,11 @@ export default function Products() {
 
     const handleExport = async () => {
         const csvContent = [
-            ['Name', 'SKU', 'Category', 'Quality', 'Cost Price', 'Retail Price', 'Wholesale Price', 'Stock', 'Min Stock Level', 'Supplier Name', 'Serial Number', 'IMEI', 'Barcode', 'Description'],
+            ['Name', 'SKU', 'Category', 'Quality', 'Cost Price', 'Retail Price', 'Wholesale Price', 'Stock', 'Min Stock Level', 'Supplier Name', 'Serial Number', 'Barcode', 'Description'],
             ...filteredProducts.map(p => [
                 p.name, p.sku, p.category, p.quality, p.cost_price, p.retail_price,
                 p.wholesale_price, p.current_stock, p.min_stock_level,
-                supplierNameById[p.supplier_id] || '', p.serial_number, p.imei, p.barcode, p.description
+                supplierNameById[p.supplier_id] || '', p.serial_number, p.barcode, p.description
             ])
         ].map(row => row.map(csvEscape).join(',')).join('\n');
 

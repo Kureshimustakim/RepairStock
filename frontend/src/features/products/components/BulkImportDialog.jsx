@@ -59,8 +59,9 @@ export default function BulkImportDialog({ open, onOpenChange }) {
                 <p className="text-sm text-muted-foreground">
                     Upload a CSV or Excel (.xlsx) file. Rows with a SKU that already exists update that
                     product (only the columns you filled in — Stock replaces the current count); rows
-                    with a new SKU create a new product. The <strong>Export</strong> button on this page
-                    downloads a file in the same format you can edit and re-upload.
+                    with a new SKU create a new product. Leave SKU blank and one is generated from Name
+                    and Category, same as the Add Product form. The <strong>Export</strong> button on this
+                    page downloads a file in the same format you can edit and re-upload.
                 </p>
 
                 <input

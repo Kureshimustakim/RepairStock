@@ -109,9 +109,9 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                     {product.quality && (
                                         <p className="text-xs text-muted-foreground truncate">{product.quality}</p>
                                     )}
-                                    {(product.imei || product.serial_number) && (
+                                    {product.serial_number && (
                                         <p className="text-xs text-muted-foreground truncate">
-                                            {product.imei ? `IMEI: ${product.imei}` : `S/N: ${product.serial_number}`}
+                                            S/N: {product.serial_number}
                                         </p>
                                     )}
                                 </div>

@@ -13,7 +13,8 @@ import { axiosInstance } from '../../../App';
 import ImageUpload from '../../../components/ImageUpload';
 import { generateSku } from '../utils/generateSku';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ScanLine } from 'lucide-react';
+import { scanBarcode } from '../../../utils/barcodeScan';
 
 const CATEGORIES = [
     'Screen',
@@ -42,7 +43,6 @@ const productSchema = z.object({
     supplier_id: z.string().optional(),
     image_url: z.string().optional(),
     serial_number: z.string().optional(),
-    imei: z.string().optional(),
     barcode: z.string().optional(),
 });
 
@@ -67,7 +67,6 @@ export default function ProductDialog({ open, onOpenChange, product }) {
             supplier_id: '',
             image_url: '',
             serial_number: '',
-            imei: '',
             barcode: '',
         },
     });
@@ -83,7 +82,6 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                 quality: product.quality || '',
                 image_url: product.image_url || '',
                 serial_number: product.serial_number || '',
-                imei: product.imei || '',
                 barcode: product.barcode || '',
             });
         } else {
@@ -102,7 +100,6 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                 supplier_id: '',
                 image_url: '',
                 serial_number: '',
-                imei: '',
                 barcode: '',
             });
         }
@@ -120,6 +117,17 @@ export default function ProductDialog({ open, onOpenChange, product }) {
             form.setValue('sku', generated, { shouldValidate: true });
         }
     }, [watchedName, watchedCategory, watchedQuality, isEditing, form]);
+
+    const handleScanBarcode = async () => {
+        try {
+            const value = await scanBarcode();
+            if (value) {
+                form.setValue('barcode', value, { shouldValidate: true });
+            }
+        } catch (err) {
+            toast.error('Barcode scan failed');
+        }
+    };
 
     // Fetch Suppliers
     const { data: suppliers = [] } = useQuery({
@@ -268,10 +276,10 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                             />
                             <FormField
                                 control={form.control}
-                                name="retail_price"
+                                name="wholesale_price"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Retail Price (₹) *</FormLabel>
+                                        <FormLabel>Wholesale (₹)</FormLabel>
                                         <FormControl>
                                             <Input type="number" step="0.01" {...field} />
                                         </FormControl>
@@ -281,10 +289,10 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                             />
                             <FormField
                                 control={form.control}
-                                name="wholesale_price"
+                                name="retail_price"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Wholesale (₹)</FormLabel>
+                                        <FormLabel>Retail Price (₹) *</FormLabel>
                                         <FormControl>
                                             <Input type="number" step="0.01" {...field} />
                                         </FormControl>
@@ -322,7 +330,7 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                             />
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <FormField
                                 control={form.control}
                                 name="serial_number"
@@ -338,25 +346,25 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                             />
                             <FormField
                                 control={form.control}
-                                name="imei"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>IMEI</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder="Optional" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
                                 name="barcode"
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Barcode</FormLabel>
                                         <FormControl>
-                                            <Input placeholder="Optional" {...field} />
+                                            <div className="flex gap-1.5">
+                                                <Input placeholder="Optional" {...field} />
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    className="shrink-0"
+                                                    onClick={handleScanBarcode}
+                                                    aria-label="Scan barcode"
+                                                    title="Scan barcode"
+                                                >
+                                                    <ScanLine className="w-4 h-4" />
+                                                </Button>
+                                            </div>
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>
