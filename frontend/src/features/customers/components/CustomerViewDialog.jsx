@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
-import { Mail, MapPin, Pencil, Trash2, MessageCircle, BookOpen, Shield, Clock, Share2, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { Mail, MapPin, Pencil, Trash2, MessageCircle, BookOpen, Shield, Clock, Share2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
 import { shareBinaryFile } from '../../../utils/shareFile';
 
 const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -42,9 +42,9 @@ export default function CustomerViewDialog({ open, onOpenChange, customer, onEdi
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[480px]">
+            <DialogContent className="sm:max-w-[480px]" hideClose>
                 <DialogHeader>
-                    <div className="flex items-start justify-between gap-2 pr-8">
+                    <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
                             <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xl shrink-0">
                                 {customer.name.charAt(0)}
@@ -71,6 +71,11 @@ export default function CustomerViewDialog({ open, onOpenChange, customer, onEdi
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={onDelete} aria-label="Delete" title="Delete">
                                 <Trash2 className="w-4 h-4" />
                             </Button>
+                            <DialogClose asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Close">
+                                    <X className="w-4 h-4" />
+                                </Button>
+                            </DialogClose>
                         </div>
                     </div>
                 </DialogHeader>
