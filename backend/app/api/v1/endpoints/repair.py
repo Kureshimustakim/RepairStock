@@ -66,6 +66,30 @@ async def create_repair_job(
     repair_dict["status"] = "Received"
     repair_dict["created_by"] = current_user.username
 
+    # A ticket entered with just a typed name/phone (no customer picked from
+    # the dropdown) has no customer_id -- auto-link it to an existing walk-in
+    # Customer by phone, or create one, same as the completion-time fallback
+    # below in update_repair_job. Only ever creates walk_in records; an
+    # existing retailer with a matching phone is still linked (not
+    # reclassified), but a brand-new customer is never created as a retailer
+    # here -- that requires actual portal access.
+    if not repair_dict.get("customer_id") and repair_dict.get("customer_phone"):
+        existing_customer = await db_manager.db.customers.find_one(
+            {"phone": repair_dict["customer_phone"]}, {"_id": 0, "id": 1}
+        )
+        if existing_customer:
+            repair_dict["customer_id"] = existing_customer["id"]
+        else:
+            from app.models.customer import Customer
+            new_customer = Customer(
+                name=repair_dict.get("customer_name") or "Walk-in Customer",
+                phone=repair_dict["customer_phone"],
+                email=repair_dict.get("customer_email"),
+                customer_type="walk_in",
+            )
+            await db_manager.db.customers.insert_one(new_customer.model_dump())
+            repair_dict["customer_id"] = new_customer.id
+
     deducted_parts = []
     try:
         # Deduct inventory for parts used with stock checks
