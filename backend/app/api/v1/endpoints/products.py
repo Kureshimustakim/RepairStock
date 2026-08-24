@@ -330,6 +330,11 @@ async def bulk_import_products(
 
     existing_products = await db_manager.db.products.find({}, {"_id": 0}).to_list(10000)
     sku_index = {p["sku"]: p for p in existing_products if p.get("sku")}
+    # Only used as a fallback when a row has no SKU -- lets such a row match
+    # an already-existing product by name instead of always generating a
+    # fresh SKU and creating a duplicate every time the same product is
+    # re-imported without one.
+    name_index = {p["name"].strip().lower(): p for p in existing_products if p.get("name") and p.get("sku")}
     supplier_cache: dict = {}
 
     async def resolve_supplier(name: str):
@@ -360,18 +365,24 @@ async def bulk_import_products(
                     fields[f] = int(fields[f])
 
             if not sku:
-                # No SKU column/value -- auto-generate one from Name/
-                # Category/Quality (same formula as the Add Product
-                # dialog) instead of rejecting the row outright.
-                generated = _generate_sku(fields.get("category"), fields.get("name"), fields.get("quality"))
-                if not generated:
-                    errors.append({"row": row_num, "sku": None, "reason": "SKU is required (or fill in Name and Category so one can be generated)"})
-                    continue
-                sku = generated
-                suffix = 2
-                while sku in sku_index:
-                    sku = f"{generated}-{suffix}"
-                    suffix += 1
+                # No SKU column/value -- first try to match an existing
+                # product by name (so re-importing the same product without
+                # a SKU updates it instead of creating a duplicate), and
+                # only generate a fresh SKU if nothing matches.
+                name_key = (fields.get("name") or "").strip().lower()
+                existing_by_name = name_index.get(name_key) if name_key else None
+                if existing_by_name:
+                    sku = existing_by_name["sku"]
+                else:
+                    generated = _generate_sku(fields.get("category"), fields.get("name"), fields.get("quality"))
+                    if not generated:
+                        errors.append({"row": row_num, "sku": None, "reason": "SKU is required (or fill in Name and Category so one can be generated)"})
+                        continue
+                    sku = generated
+                    suffix = 2
+                    while sku in sku_index:
+                        sku = f"{generated}-{suffix}"
+                        suffix += 1
 
             supplier_id = None
             if fields.get("supplier_name"):
@@ -413,6 +424,7 @@ async def bulk_import_products(
                 }
                 await db_manager.db.products.insert_one(dict(new_doc))
                 sku_index[sku] = new_doc
+                name_index[new_doc["name"].strip().lower()] = new_doc
                 created += 1
         except Exception as e:
             errors.append({"row": row_num, "sku": sku, "reason": str(e)})
