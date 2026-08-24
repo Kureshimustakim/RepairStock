@@ -5,6 +5,7 @@ from fastapi.responses import Response
 from app.api import deps
 from app.db.session import db_manager
 from app.models.user import User
+from app.models.shop import ShopProfile
 from app.services.receipt_pdf import build_receipt_pdf
 from io import BytesIO
 import logging
@@ -582,7 +583,9 @@ async def customer_ledger_pdf(
 ):
     ledger = await _compute_customer_ledger(customer_id)
     try:
-        pdf_bytes = _build_ledger_pdf(ledger["customer"], ledger, they_owe_us=True)
+        shop_doc = await db_manager.db.shop_profile.find_one({"_id": "singleton"}, {"_id": 0})
+        shop = ShopProfile(**shop_doc) if shop_doc else ShopProfile()
+        pdf_bytes = _build_ledger_pdf(ledger["customer"], ledger, shop, they_owe_us=True, party_label="Customer")
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
@@ -664,7 +667,9 @@ async def supplier_ledger_pdf(
 ):
     ledger = await _compute_supplier_ledger(supplier_id)
     try:
-        pdf_bytes = _build_ledger_pdf(ledger["supplier"], ledger, they_owe_us=False)
+        shop_doc = await db_manager.db.shop_profile.find_one({"_id": "singleton"}, {"_id": 0})
+        shop = ShopProfile(**shop_doc) if shop_doc else ShopProfile()
+        pdf_bytes = _build_ledger_pdf(ledger["supplier"], ledger, shop, they_owe_us=False, party_label="Supplier")
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
@@ -677,10 +682,13 @@ async def supplier_ledger_pdf(
         raise HTTPException(status_code=500, detail="PDF generation failed")
 
 
-def _build_ledger_pdf(party: dict, ledger: dict, *, they_owe_us: bool) -> bytes:
+def _build_ledger_pdf(party: dict, ledger: dict, shop: ShopProfile, *, they_owe_us: bool, party_label: str) -> bytes:
     """Shared by both ledger PDF endpoints -- renders via the same
     build_receipt_pdf used for Sale/Repair receipts, so a shared ledger
-    looks like the same document family instead of a different report style."""
+    looks like the same document family instead of a different report style.
+    Shows the actual shop's identity in the header (not the party's), with
+    the customer/supplier's own details in a labeled section below -- same
+    shape as the Sale/Repair receipts, which show "Customer: ..." this way."""
     fmt = lambda v: f"Rs {(v or 0):.2f}"
     items = []
     for e in ledger["entries"]:
@@ -700,12 +708,17 @@ def _build_ledger_pdf(party: dict, ledger: dict, *, they_owe_us: bool) -> bytes:
         status_label, status_ok = f"Due {fmt(abs(closing))} (we owe them)", False
 
     return build_receipt_pdf(
-        shop_name=party.get("name", "Ledger"),
-        shop_address=party.get("address"),
-        shop_phone=party.get("phone"),
+        shop_name=shop.shop_name,
+        shop_address=shop.address,
+        shop_phone=shop.phone,
         doc_id="Ledger",
         date_str=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-        sections=[],
+        sections=[
+            (None, [
+                (party_label, party.get("name") or "-"),
+                ("Phone", party.get("phone") or "-"),
+            ]),
+        ],
         items_header=["Date", "Description", "You Gave", "You Got", "Balance"],
         items=items or [["-", "No transactions yet", "-", "-", "-"]],
         subtotal_rows=[],
@@ -713,5 +726,5 @@ def _build_ledger_pdf(party: dict, ledger: dict, *, they_owe_us: bool) -> bytes:
         total_value=fmt(closing),
         status_label=status_label,
         status_ok=status_ok,
-        footer_text="Thank you for your business!",
+        footer_text=shop.receipt_footer or "Thank you for your business!",
     )
