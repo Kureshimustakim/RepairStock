@@ -79,10 +79,10 @@ export default function Suppliers() {
 
     return (
         <div className="space-y-6 animate-in fade-in-50">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <StatTile label="Total Suppliers" value={stats.total} icon={Truck} color="amber" />
-                <StatTile label="Total Supplied" value={`₹${stats.supplied.toLocaleString('en-IN')}`} icon={TrendingUp} color="green" />
-                <StatTile label="Outstanding" value={`₹${stats.outstanding.toLocaleString('en-IN')}`} icon={IndianRupee} color="red" />
+            <div className="grid grid-cols-3 gap-2">
+                <StatTile compact label="Total Suppliers" value={stats.total} icon={Truck} color="amber" />
+                <StatTile compact label="Total Supplied" value={`₹${stats.supplied.toLocaleString('en-IN')}`} icon={TrendingUp} color="green" />
+                <StatTile compact label="Outstanding" value={`₹${stats.outstanding.toLocaleString('en-IN')}`} icon={IndianRupee} color="red" />
             </div>
 
             <div className="relative bg-card p-4 rounded-lg border">

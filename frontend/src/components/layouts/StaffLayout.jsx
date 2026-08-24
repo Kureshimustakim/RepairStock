@@ -19,7 +19,7 @@ import { isInProgress, isOverdue } from '../../features/repairs/utils/repairStat
 const DOCK_NAV = [
     { name: 'Dashboard', href: '/staff/dashboard', Icon: Home },
     { name: 'Inventory', href: '/staff/inventory', Icon: Package },
-    { name: 'Ledger', href: '/staff/customers', Icon: Users },
+    { name: 'Parties', href: '/staff/customers', Icon: Users },
     { name: 'Reports', href: '/staff/reports', Icon: BarChart3 },
 ];
 
@@ -54,6 +54,12 @@ const FAB_ROUTES = [
         path: '/staff/sales',
         actions: [
             { name: 'New Sale', Icon: ShoppingCart, kind: 'event', event: 'repairstock:new-sale' },
+        ],
+    },
+    {
+        path: '/staff/repairs',
+        actions: [
+            { name: 'New Ticket', Icon: Wrench, kind: 'event', event: 'repairstock:new-ticket' },
         ],
     },
     {

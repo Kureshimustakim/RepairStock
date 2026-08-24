@@ -265,6 +265,15 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                             </div>
                         </div>
 
+                        {/* Problem + Device Photo + Notes */}
+                        <FormField control={form.control} name="problem" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Problem Description *</FormLabel>
+                                <FormControl><Textarea {...field} className="min-h-[70px]" /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+
                         {/* Device Photo */}
                         <FormField control={form.control} name="image_url" render={({ field }) => (
                             <FormItem className="border p-4 rounded-lg bg-muted/20">
@@ -276,14 +285,6 @@ export default function RepairDialog({ open, onOpenChange, jobToEdit }) {
                             </FormItem>
                         )} />
 
-                        {/* Problem + Notes */}
-                        <FormField control={form.control} name="problem" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Problem Description *</FormLabel>
-                                <FormControl><Textarea {...field} className="min-h-[70px]" /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
                         <FormField control={form.control} name="notes" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Internal Notes</FormLabel>

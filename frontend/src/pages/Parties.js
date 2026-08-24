@@ -51,7 +51,7 @@ export default function Parties({ canViewCustomers = true, canViewSuppliers = tr
             </div>
 
             <Tabs defaultValue={initialTab} className="space-y-6">
-                <TabsList className="bg-card border border-border shadow-premium p-1 rounded-xl">
+                <TabsList className="w-fit bg-card border border-border shadow-premium p-1 rounded-xl">
                     {canViewCustomers && <TabsTrigger value="walk_in" className="rounded-lg font-semibold">Walk-in</TabsTrigger>}
                     {canViewCustomers && <TabsTrigger value="retailer" className="rounded-lg font-semibold">Retailers</TabsTrigger>}
                     {canViewSuppliers && <TabsTrigger value="suppliers" className="rounded-lg font-semibold">Suppliers</TabsTrigger>}

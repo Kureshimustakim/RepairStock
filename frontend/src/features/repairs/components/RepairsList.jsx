@@ -1,13 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '../../../components/ui/card';
-import { Input } from '../../../components/ui/input';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '../../../components/ui/tabs';
 import StatusPill from './StatusPill';
-import { Search, Smartphone, Phone, Loader2 } from 'lucide-react';
+import { Smartphone, Phone, Loader2 } from 'lucide-react';
 import { buildBackendAssetUrl } from '../../../App';
-import DatePicker from '../../../components/DatePicker';
+import SearchDateFilter from '../../../components/SearchDateFilter';
 import ListSkeleton from '../../../components/ListSkeleton';
 import { ACTIVE_STATUSES } from '../utils/repairStatus';
 import { getDeviceBrandStyle } from '../utils/deviceBrand';
@@ -72,27 +71,13 @@ export default function RepairsList({
 
     return (
         <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="relative sm:col-span-1">
-                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        placeholder="Search customer, phone or job ID..."
-                        className="pl-9 bg-card"
-                        value={searchQuery}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                    />
-                </div>
-                <DatePicker
-                    placeholder="From date"
-                    value={dateRange.start_date}
-                    onChange={(val) => onDateRangeChange((prev) => ({ ...prev, start_date: val }))}
-                />
-                <DatePicker
-                    placeholder="To date"
-                    value={dateRange.end_date}
-                    onChange={(val) => onDateRangeChange((prev) => ({ ...prev, end_date: val }))}
-                />
-            </div>
+            <SearchDateFilter
+                searchQuery={searchQuery}
+                onSearchChange={onSearchChange}
+                searchPlaceholder="Search customer, phone or job ID..."
+                dateRange={dateRange}
+                onDateRangeChange={onDateRangeChange}
+            />
 
             <Tabs value={activeFilter} onValueChange={onFilterChange}>
                 <TabsList className="w-full bg-card border border-border shadow-premium p-1 rounded-xl">

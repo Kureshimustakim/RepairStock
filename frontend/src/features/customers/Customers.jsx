@@ -7,10 +7,8 @@ import StatTile from '../../components/StatTile';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import ListSkeleton from '../../components/ListSkeleton';
-import { exportCsv } from '../../utils/csvExport';
 import {
     Search,
-    Download,
     Users,
     Phone,
     TrendingUp,
@@ -99,18 +97,6 @@ export default function Customers({ typeFilter = 'all' }) {
 
     const isRetailerView = typeFilter === 'retailer';
 
-    const handleExport = async () => {
-        const rows = filteredCustomers.map((c) => [
-            c.name, c.phone, c.email, c.address, c.customer_type,
-            c.total_purchases, c.outstanding_balance,
-        ]);
-        await exportCsv(
-            ['Name', 'Phone', 'Email', 'Address', 'Type', 'Total Purchases', 'Outstanding Balance'],
-            rows,
-            isRetailerView ? 'retailers_export' : 'customers_export'
-        );
-    };
-
     const stats = {
         total: typeFilteredCustomers.length,
         purchases: typeFilteredCustomers.reduce((acc, c) => acc + (c.total_purchases || 0), 0),
@@ -121,25 +107,20 @@ export default function Customers({ typeFilter = 'all' }) {
 
     return (
         <div className="space-y-6 animate-in fade-in-50">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <StatTile label={isRetailerView ? 'Total Retailer' : 'Total Customers'} value={stats.total} icon={Users} color="primary" />
-                <StatTile label="Total Purchases" value={`₹${stats.purchases.toLocaleString('en-IN')}`} icon={TrendingUp} color="green" />
-                <StatTile label="Outstanding" value={`₹${stats.outstanding.toLocaleString('en-IN')}`} icon={IndianRupee} color="red" />
+            <div className="grid grid-cols-3 gap-2">
+                <StatTile compact label={isRetailerView ? 'Total Retailer' : 'Total Customers'} value={stats.total} icon={Users} color="primary" />
+                <StatTile compact label="Total Purchases" value={`₹${stats.purchases.toLocaleString('en-IN')}`} icon={TrendingUp} color="green" />
+                <StatTile compact label="Outstanding" value={`₹${stats.outstanding.toLocaleString('en-IN')}`} icon={IndianRupee} color="red" />
             </div>
 
-            <div className="flex gap-2">
-                <div className="relative bg-card p-4 rounded-lg border flex-1">
-                    <Search className="absolute left-7 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Search by name or phone..."
-                        className="pl-9"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
-                <Button variant="outline" onClick={handleExport} className="shrink-0" aria-label="Export CSV" title="Export CSV">
-                    <Download className="w-4 h-4" />
-                </Button>
+            <div className="relative bg-card p-4 rounded-lg border">
+                <Search className="absolute left-7 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search by name or phone..."
+                    className="pl-9"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

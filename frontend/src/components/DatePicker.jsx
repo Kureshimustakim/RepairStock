@@ -11,39 +11,46 @@ export default function DatePicker({ id, value, onChange, placeholder = 'Pick a 
     const selectedDate = value ? parseISO(value) : undefined;
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <Button
-                    id={id}
+        <div className="relative">
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>
+                    <Button
+                        id={id}
+                        type="button"
+                        variant="outline"
+                        className={cn(
+                            "w-full h-11 justify-start text-left font-normal",
+                            value && "pr-9",
+                            !value && "text-muted-foreground"
+                        )}
+                        {...rest}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+                        <span className="flex-1 truncate">{selectedDate ? format(selectedDate, 'dd MMM yyyy') : placeholder}</span>
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={(date) => {
+                            onChange(date ? format(date, 'yyyy-MM-dd') : '');
+                            setOpen(false);
+                        }}
+                        initialFocus
+                    />
+                </PopoverContent>
+            </Popover>
+            {value && (
+                <button
                     type="button"
-                    variant="outline"
-                    className={cn(
-                        "w-full h-11 justify-start text-left font-normal",
-                        !value && "text-muted-foreground"
-                    )}
-                    {...rest}
+                    onClick={(e) => { e.stopPropagation(); onChange(''); }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground opacity-60 hover:opacity-100"
+                    aria-label="Clear date"
                 >
-                    <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
-                    <span className="flex-1 truncate">{selectedDate ? format(selectedDate, 'dd MMM yyyy') : placeholder}</span>
-                    {value && (
-                        <X
-                            className="h-4 w-4 shrink-0 opacity-60 hover:opacity-100"
-                            onClick={(e) => { e.stopPropagation(); onChange(''); }}
-                        />
-                    )}
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                    mode="single"
-                    selected={selectedDate}
-                    onSelect={(date) => {
-                        onChange(date ? format(date, 'yyyy-MM-dd') : '');
-                        setOpen(false);
-                    }}
-                    initialFocus
-                />
-            </PopoverContent>
-        </Popover>
+                    <X className="h-4 w-4" />
+                </button>
+            )}
+        </div>
     );
 }

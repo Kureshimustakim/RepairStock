@@ -4,8 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import DatePicker from '../../components/DatePicker';
+import SearchDateFilter from '../../components/SearchDateFilter';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -16,7 +15,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '../../components/ui/alert-dialog';
-import { ArrowLeft, Search, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import SalesList from './components/SalesList';
 import NewSale from './components/NewSale';
@@ -148,25 +147,13 @@ export default function Sales() {
             </div>
 
             {view === 'list' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
-                    <div className="relative">
-                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            placeholder="Search customer..."
-                            className="pl-9 bg-card"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
-                    <DatePicker
-                        placeholder="From date"
-                        value={dateRange.start_date}
-                        onChange={(val) => setDateRange((prev) => ({ ...prev, start_date: val }))}
-                    />
-                    <DatePicker
-                        placeholder="To date"
-                        value={dateRange.end_date}
-                        onChange={(val) => setDateRange((prev) => ({ ...prev, end_date: val }))}
+                <div className="shrink-0">
+                    <SearchDateFilter
+                        searchQuery={searchQuery}
+                        onSearchChange={setSearchQuery}
+                        searchPlaceholder="Search customer..."
+                        dateRange={dateRange}
+                        onDateRangeChange={setDateRange}
                     />
                 </div>
             )}

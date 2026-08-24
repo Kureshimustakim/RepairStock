@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
-import { Plus, Download, Loader2 } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import RepairDialog from './components/RepairDialog';
 import RepairsList from './components/RepairsList';
 import { exportCsv } from '../../utils/csvExport';
@@ -29,6 +29,13 @@ export default function Repairs() {
             navigate(location.pathname, { replace: true, state: {} });
         }
     }, [location.state]);
+
+    // Lets the layout's context-aware FAB open the New Ticket dialog without navigating
+    useEffect(() => {
+        const handler = () => setDialogOpen(true);
+        window.addEventListener('repairstock:new-ticket', handler);
+        return () => window.removeEventListener('repairstock:new-ticket', handler);
+    }, []);
 
     const filterParams = { status_filter: activeFilter !== 'All' ? activeFilter : undefined };
     if (searchQuery) filterParams.search = searchQuery;
@@ -90,15 +97,10 @@ export default function Repairs() {
                     <h1 className="text-3xl font-bold tracking-tight text-gray-900">Repair Jobs</h1>
                     <p className="text-muted-foreground">Track repair status and tickets</p>
                 </div>
-                <div className="flex gap-2 shrink-0">
-                    <Button variant="outline" onClick={handleExport} disabled={exporting} className="gap-2" aria-label="Export CSV">
-                        {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                        <span className="hidden sm:inline">Export</span>
-                    </Button>
-                    <Button onClick={() => setDialogOpen(true)} className="gap-2 shadow-lg btn-premium">
-                        <Plus className="w-4 h-4" /> New Ticket
-                    </Button>
-                </div>
+                <Button variant="outline" onClick={handleExport} disabled={exporting} className="gap-2 shrink-0" aria-label="Export CSV">
+                    {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    <span className="hidden sm:inline">Export</span>
+                </Button>
             </div>
 
             <RepairsList

@@ -3,9 +3,10 @@ import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tansta
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
-import { Search, ShoppingBag, Truck } from 'lucide-react';
-import { Input } from '../../components/ui/input';
-import DatePicker from '../../components/DatePicker';
+import { ShoppingBag, Truck, Download, Loader2 } from 'lucide-react';
+import { Button } from '../../components/ui/button';
+import SearchDateFilter from '../../components/SearchDateFilter';
+import { exportCsv } from '../../utils/csvExport';
 
 const PAGE_SIZE = 50;
 import {
@@ -35,6 +36,7 @@ export default function Purchases() {
     const [prefillSupplierId, setPrefillSupplierId] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [dateRange, setDateRange] = useState({ start_date: '', end_date: '' });
+    const [exporting, setExporting] = useState(false);
     const queryClient = useQueryClient();
 
     // Lets the layout's context-aware FAB open the Add dialog without navigating
@@ -105,41 +107,54 @@ export default function Purchases() {
         due: summary?.total_due ?? 0,
     };
 
+    const handleExport = async () => {
+        setExporting(true);
+        try {
+            const res = await axiosInstance.get('/purchases', { params: { ...filterParams, skip: 0, limit: 5000 } });
+            const rows = res.data.map((p) => [
+                p.supplier_name, new Date(p.created_at).toLocaleString('en-IN'),
+                p.items?.length || 0, p.subtotal, p.total, p.paid_amount, p.due_amount,
+                p.payment_method, p.created_by,
+            ]);
+            await exportCsv(
+                ['Supplier', 'Date', 'Items', 'Subtotal', 'Total', 'Paid', 'Due', 'Payment Method', 'Created By'],
+                rows,
+                'purchases_export'
+            );
+        } catch (err) {
+            toast.error('Failed to export purchases');
+        } finally {
+            setExporting(false);
+        }
+    };
+
     return (
         <div className="space-y-6 animate-in fade-in-50">
-            <div>
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">Purchases</h1>
-                <p className="text-muted-foreground">Manage inventory procurement</p>
+            <div className="flex justify-between items-center gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Purchases</h1>
+                    <p className="text-muted-foreground">Manage inventory procurement</p>
+                </div>
+                <Button variant="outline" onClick={handleExport} disabled={exporting} className="gap-2 shrink-0" aria-label="Export CSV">
+                    {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    <span className="hidden sm:inline">Export</span>
+                </Button>
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <StatTile label="Total Orders" value={stats.total} icon={ShoppingBag} color="primary" />
-                <StatTile label="Total Value" value={`₹${stats.amount.toLocaleString('en-IN')}`} icon={Truck} color="indigo" />
-                <StatTile label="Outstanding Dues" value={`₹${stats.due.toLocaleString('en-IN')}`} icon={ShoppingBag} color="red" />
+            <div className="grid grid-cols-3 gap-2">
+                <StatTile compact label="Total Orders" value={stats.total} icon={ShoppingBag} color="primary" />
+                <StatTile compact label="Total Value" value={`₹${stats.amount.toLocaleString('en-IN')}`} icon={Truck} color="indigo" />
+                <StatTile compact label="Outstanding Dues" value={`₹${stats.due.toLocaleString('en-IN')}`} icon={ShoppingBag} color="red" />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="relative sm:col-span-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Search by supplier..."
-                        className="pl-9 bg-card"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
-                <DatePicker
-                    placeholder="From date"
-                    value={dateRange.start_date}
-                    onChange={(val) => setDateRange((prev) => ({ ...prev, start_date: val }))}
-                />
-                <DatePicker
-                    placeholder="To date"
-                    value={dateRange.end_date}
-                    onChange={(val) => setDateRange((prev) => ({ ...prev, end_date: val }))}
-                />
-            </div>
+            <SearchDateFilter
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                searchPlaceholder="Search by supplier..."
+                dateRange={dateRange}
+                onDateRangeChange={setDateRange}
+            />
 
             <PurchaseList
                 purchases={purchases}
