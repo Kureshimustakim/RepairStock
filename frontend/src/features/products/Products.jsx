@@ -155,26 +155,28 @@ export default function Products() {
                 </div>
 
                 {filtersOpen && (
-                    <div className="flex flex-col md:flex-row gap-4 items-center pt-1 border-t">
-                        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                            <SelectTrigger className="w-full md:w-[180px] mt-3 md:mt-0">
-                                <SelectValue placeholder="Category" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Categories</SelectItem>
-                                {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Select value={stockFilter} onValueChange={setStockFilter}>
-                            <SelectTrigger className="w-full md:w-[180px]">
-                                <SelectValue placeholder="Stock Status" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Stock</SelectItem>
-                                <SelectItem value="low">Low Stock</SelectItem>
-                                <SelectItem value="out">Out of Stock</SelectItem>
-                            </SelectContent>
-                        </Select>
+                    <div className="space-y-3 pt-3 border-t">
+                        <div className="grid grid-cols-2 gap-3">
+                            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Category" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Categories</SelectItem>
+                                    {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <Select value={stockFilter} onValueChange={setStockFilter}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Stock Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Stock</SelectItem>
+                                    <SelectItem value="low">Low Stock</SelectItem>
+                                    <SelectItem value="out">Out of Stock</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
                         <div className="flex gap-2">
                             <Button variant="outline" size="icon" onClick={() => setViewMode('grid')} className={viewMode === 'grid' ? "bg-accent" : ""}>
                                 <Grid className="w-4 h-4" />

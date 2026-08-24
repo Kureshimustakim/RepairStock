@@ -102,52 +102,81 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
 
                         {/* Content Section */}
                         <div className={cn("flex-1 min-w-0", viewMode === 'grid' ? "p-4" : "")}>
-                            <div className="flex flex-wrap justify-between items-start gap-x-3 gap-y-1 mb-2">
-                                <div className="min-w-0">
-                                    <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">{product.category}</p>
-                                    <h3 className="font-bold truncate" title={product.name}>{product.name}</h3>
-                                    {product.quality && (
-                                        <p className="text-xs text-muted-foreground truncate">{product.quality}</p>
-                                    )}
-                                    {product.serial_number && (
-                                        <p className="text-xs text-muted-foreground truncate">
-                                            S/N: {product.serial_number}
-                                        </p>
-                                    )}
-                                </div>
-                                {viewMode === 'list' && (
+                            {viewMode === 'list' ? (
+                                <div className="flex flex-wrap justify-between items-start gap-x-3 gap-y-1 mb-2">
+                                    <div className="min-w-0">
+                                        <div className="flex items-center flex-wrap gap-1.5 mb-0.5">
+                                            <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">{product.category}</span>
+                                            {product.quality && (
+                                                <>
+                                                    <span className="text-muted-foreground/40 text-xs">|</span>
+                                                    <span className="text-xs font-medium text-muted-foreground">{product.quality}</span>
+                                                </>
+                                            )}
+                                            <span className={cn(
+                                                "inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap",
+                                                label === 'Out of Stock' ? "bg-red-50 text-red-600" :
+                                                label === 'Low Stock' ? "bg-orange-50 text-orange-600" :
+                                                "bg-green-50 text-green-600"
+                                            )}>
+                                                <StatusIcon className="w-2.5 h-2.5" />
+                                                {label} ({product.current_stock})
+                                            </span>
+                                        </div>
+                                        <h3 className="font-bold truncate" title={product.name}>{product.name}</h3>
+                                        {product.serial_number && (
+                                            <p className="text-xs text-muted-foreground truncate">
+                                                S/N: {product.serial_number}
+                                            </p>
+                                        )}
+                                    </div>
                                     <div className="shrink-0 text-right">
                                         <p className="font-bold">{formatCurrency(product.retail_price)}</p>
                                         <p className="text-xs text-muted-foreground">Cost: {formatCurrency(product.cost_price)}</p>
                                     </div>
-                                )}
-                            </div>
-
-                            <div className="flex items-center gap-2 text-sm mb-3">
-                                <StatusIcon className={cn("w-4 h-4", color)} />
-                                <span className={cn("font-medium", color)}>{label} ({product.current_stock})</span>
-                            </div>
-
-                            {viewMode === 'grid' && (
-                                <div className="flex items-center justify-between mt-4 pt-4 border-t">
-                                    <span className="font-bold text-lg">{formatCurrency(product.retail_price)}</span>
-                                    <span className="text-xs text-muted-foreground">SKU: {product.sku}</span>
                                 </div>
+                            ) : (
+                                <>
+                                    <div className="flex flex-wrap justify-between items-start gap-x-3 gap-y-1 mb-2">
+                                        <div className="min-w-0">
+                                            <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">{product.category}</p>
+                                            <h3 className="font-bold truncate" title={product.name}>{product.name}</h3>
+                                            {product.quality && (
+                                                <p className="text-xs text-muted-foreground truncate">{product.quality}</p>
+                                            )}
+                                            {product.serial_number && (
+                                                <p className="text-xs text-muted-foreground truncate">
+                                                    S/N: {product.serial_number}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 text-sm mb-3">
+                                        <StatusIcon className={cn("w-4 h-4", color)} />
+                                        <span className={cn("font-medium", color)}>{label} ({product.current_stock})</span>
+                                    </div>
+
+                                    <div className="flex items-center justify-between mt-4 pt-4 border-t">
+                                        <span className="font-bold text-lg">{formatCurrency(product.retail_price)}</span>
+                                        <span className="text-xs text-muted-foreground">SKU: {product.sku}</span>
+                                    </div>
+                                </>
                             )}
 
                             {viewMode === 'list' && (
-                                <div className="flex flex-wrap gap-2">
+                                <div className="flex items-center gap-1.5 mt-3">
                                     <Button size="sm" variant="outline" onClick={() => onAdjustStock && onAdjustStock(product)}>
                                         Stock
                                     </Button>
                                     <Button size="sm" variant="outline" onClick={() => onViewHistory && onViewHistory(product)}>
                                         <History className="w-4 h-4 mr-2" /> History
                                     </Button>
-                                    <Button size="sm" variant="outline" onClick={() => onEdit(product)}>
-                                        <Edit className="w-4 h-4 mr-2" /> Edit
+                                    <Button size="icon" variant="outline" className="h-9 w-9 shrink-0" onClick={() => onEdit(product)} aria-label="Edit">
+                                        <Edit className="w-4 h-4" />
                                     </Button>
-                                    <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(product)}>
-                                        <Trash className="w-4 h-4 mr-2" /> Delete
+                                    <Button size="icon" variant="destructive" className="h-9 w-9 shrink-0" onClick={() => setDeleteTarget(product)} aria-label="Delete">
+                                        <Trash className="w-4 h-4" />
                                     </Button>
                                 </div>
                             )}
