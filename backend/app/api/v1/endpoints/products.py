@@ -246,6 +246,27 @@ _IMPORT_COLUMNS = {
 _NUMERIC_FLOAT_FIELDS = {"cost_price", "retail_price", "wholesale_price"}
 _NUMERIC_INT_FIELDS = {"current_stock", "min_stock_level"}
 
+# Mirrors frontend/src/features/products/utils/generateSku.js so a row
+# imported without a SKU column gets one formatted the same way as a
+# manually-added product's auto-generated SKU.
+_QUALITY_CODES = {
+    "Original": "ORG",
+    "OEM": "OEM",
+    "AAA": "AAA",
+    "Aftermarket": "AFT",
+    "Refurbished": "REF",
+}
+
+
+def _generate_sku(category, name, quality):
+    cat_code = re.sub(r"[^A-Z]", "", (category or "").upper())[:3]
+    upper_name = (name or "").upper()
+    nm_code = re.sub(r"[^A-Z]", "", upper_name)[:3] + re.sub(r"[^0-9]", "", upper_name)
+    if not cat_code or not nm_code:
+        return None
+    qual_code = _QUALITY_CODES.get(quality) if quality and quality != "none" else None
+    return "-".join(p for p in [cat_code, nm_code, qual_code] if p)
+
 
 def _cell(row, field_by_column, field):
     """Reads one field out of a pandas row via the header->field map, treating
@@ -322,9 +343,6 @@ async def bulk_import_products(
     for idx, row in df.iterrows():
         row_num = idx + 2  # header is row 1, so first data row is row 2
         sku = _cell(row, field_by_column, "sku")
-        if not sku:
-            errors.append({"row": row_num, "sku": None, "reason": "SKU is required"})
-            continue
 
         try:
             fields = {f: _cell(row, field_by_column, f) for f in set(_IMPORT_COLUMNS.values()) if f != "sku"}
@@ -334,6 +352,20 @@ async def bulk_import_products(
             for f in _NUMERIC_INT_FIELDS:
                 if fields.get(f) is not None:
                     fields[f] = int(fields[f])
+
+            if not sku:
+                # No SKU column/value -- auto-generate one from Name/
+                # Category/Quality (same formula as the Add Product
+                # dialog) instead of rejecting the row outright.
+                generated = _generate_sku(fields.get("category"), fields.get("name"), fields.get("quality"))
+                if not generated:
+                    errors.append({"row": row_num, "sku": None, "reason": "SKU is required (or fill in Name and Category so one can be generated)"})
+                    continue
+                sku = generated
+                suffix = 2
+                while sku in sku_index:
+                    sku = f"{generated}-{suffix}"
+                    suffix += 1
 
             supplier_id = None
             if fields.get("supplier_name"):
