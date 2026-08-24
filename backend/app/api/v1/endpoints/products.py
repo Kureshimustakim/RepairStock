@@ -260,8 +260,14 @@ _QUALITY_CODES = {
 
 def _generate_sku(category, name, quality):
     cat_code = re.sub(r"[^A-Z]", "", (category or "").upper())[:3]
-    upper_name = (name or "").upper()
-    nm_code = re.sub(r"[^A-Z]", "", upper_name)[:3] + re.sub(r"[^0-9]", "", upper_name)
+    # Splits into letters-before-the-first-digit-run / digit-run / letters
+    # right after it, so model variants that only differ by a trailing
+    # word (S24 vs S24 Plus vs S24 Ultra) don't all collapse to the same
+    # code -- the first 2 letters of that trailing word are kept.
+    stripped_name = re.sub(r"[^A-Z0-9]", "", (name or "").upper())
+    name_match = re.match(r"^([A-Z]*)(\d+)?([A-Z]*)", stripped_name)
+    prefix_letters, digits, suffix_letters = name_match.groups() if name_match else ("", None, "")
+    nm_code = (prefix_letters or "")[:3] + (digits or "") + ((suffix_letters or "")[:2] if digits else "")
     if not cat_code or not nm_code:
         return None
     qual_code = _QUALITY_CODES.get(quality) if quality and quality != "none" else None

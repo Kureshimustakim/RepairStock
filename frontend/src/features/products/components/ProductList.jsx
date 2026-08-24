@@ -103,9 +103,9 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                         {/* Content Section */}
                         <div className={cn("flex-1 min-w-0", viewMode === 'grid' ? "p-4" : "")}>
                             {viewMode === 'list' ? (
-                                <div className="flex flex-wrap justify-between items-start gap-x-3 gap-y-1 mb-2">
-                                    <div className="min-w-0">
-                                        <div className="flex items-center flex-wrap gap-1.5 mb-0.5">
+                                <div className="mb-2">
+                                    <div className="flex justify-between items-start gap-3">
+                                        <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                                             <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">{product.category}</span>
                                             {product.quality && (
                                                 <>
@@ -124,21 +124,21 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                                 {product.current_stock}
                                             </span>
                                         </div>
-                                        <h3 className="font-bold truncate" title={product.name}>{product.name}</h3>
-                                        <p className="text-xs text-muted-foreground truncate">SKU: {product.sku}</p>
-                                        {product.serial_number && (
-                                            <p className="text-xs text-muted-foreground truncate">
-                                                S/N: {product.serial_number}
-                                            </p>
-                                        )}
+                                        <div className="shrink-0 text-right">
+                                            <p className="font-bold">{formatCurrency(product.retail_price)}</p>
+                                            <p className="text-xs text-muted-foreground">Cost: {formatCurrency(product.cost_price)}</p>
+                                            {product.wholesale_price != null && (
+                                                <p className="text-xs text-muted-foreground">Wholesale: {formatCurrency(product.wholesale_price)}</p>
+                                            )}
+                                        </div>
                                     </div>
-                                    <div className="shrink-0 text-right">
-                                        <p className="font-bold">{formatCurrency(product.retail_price)}</p>
-                                        <p className="text-xs text-muted-foreground">Cost: {formatCurrency(product.cost_price)}</p>
-                                        {product.wholesale_price != null && (
-                                            <p className="text-xs text-muted-foreground">Wholesale: {formatCurrency(product.wholesale_price)}</p>
-                                        )}
-                                    </div>
+                                    <h3 className="font-bold mt-0.5" title={product.name}>{product.name}</h3>
+                                    <p className="text-xs text-muted-foreground truncate">{product.sku}</p>
+                                    {product.serial_number && (
+                                        <p className="text-xs text-muted-foreground truncate">
+                                            S/N: {product.serial_number}
+                                        </p>
+                                    )}
                                 </div>
                             ) : (
                                 <>

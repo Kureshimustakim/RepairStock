@@ -12,10 +12,17 @@ function categoryCode(category) {
 }
 
 function nameCode(name) {
-    const upper = (name || '').toUpperCase();
-    const letters = upper.replace(/[^A-Z]/g, '').slice(0, 3);
-    const digits = upper.replace(/[^0-9]/g, '');
-    return `${letters}${digits}`;
+    // Splits into letters-before-the-first-digit-run / digit-run /
+    // letters-right-after-it, so model variants that only differ by a
+    // trailing word (S24 vs S24 Plus vs S24 Ultra) don't all collapse to
+    // the same code -- the first 2 letters of that trailing word are kept.
+    const stripped = (name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const match = stripped.match(/^([A-Z]*)(\d+)?([A-Z]*)/);
+    if (!match) return '';
+    const [, prefixLetters, digits, suffixLetters] = match;
+    const prefix = prefixLetters.slice(0, 3);
+    const suffix = digits ? suffixLetters.slice(0, 2) : '';
+    return `${prefix}${digits || ''}${suffix}`;
 }
 
 export function generateSku({ category, name, quality }) {

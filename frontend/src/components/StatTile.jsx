@@ -14,7 +14,7 @@ const VALUE_COLOR_CLASSES = {
     indigo: 'text-indigo-600',
 };
 
-export default function StatTile({ label, value, icon: Icon, color = 'primary', compact = false }) {
+export default function StatTile({ label, value, icon: Icon, color = 'primary', compact = false, caption = null }) {
     if (compact) {
         return (
             <Card>
@@ -24,6 +24,7 @@ export default function StatTile({ label, value, icon: Icon, color = 'primary', 
                     </div>
                     <p className="text-[11px] font-medium text-muted-foreground leading-tight truncate w-full">{label}</p>
                     <h3 className={`text-base font-bold truncate w-full ${VALUE_COLOR_CLASSES[color] || ''}`}>{value}</h3>
+                    {caption && <p className="text-[10px] text-muted-foreground/70 leading-tight truncate w-full">{caption}</p>}
                 </CardContent>
             </Card>
         );

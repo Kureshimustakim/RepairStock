@@ -7,7 +7,8 @@ import { axiosInstance } from '../../App';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
-import { Search, Grid, List, Download, Upload, SlidersHorizontal } from 'lucide-react';
+import { Search, Grid, List, Download, Upload, SlidersHorizontal, Package, ShoppingBag, AlertTriangle, XCircle } from 'lucide-react';
+import StatTile from '../../components/StatTile';
 import ProductList from './components/ProductList';
 import ProductDialog from './components/ProductDialog';
 import StockAdjustDialog from './components/StockAdjustDialog';
@@ -59,6 +60,13 @@ export default function Products() {
     });
 
     const categories = [...new Set(products.map(p => p.category))];
+
+    const inventoryStats = {
+        totalValue: products.reduce((sum, p) => sum + (p.cost_price || 0) * (p.current_stock || 0), 0),
+        inStock: products.filter(p => p.current_stock > p.min_stock_level).length,
+        lowStock: products.filter(p => p.current_stock > 0 && p.current_stock <= p.min_stock_level).length,
+        outOfStock: products.filter(p => p.current_stock === 0).length,
+    };
 
     const handleEdit = (product) => {
         setEditingProduct(product);
@@ -130,6 +138,13 @@ export default function Products() {
             <div>
                 <h1 className="text-3xl font-bold tracking-tight text-foreground">Products</h1>
                 <p className="text-muted-foreground">Manage your inventory and stock levels</p>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+                <StatTile compact label="Total Value" value={`₹${inventoryStats.totalValue.toLocaleString('en-IN')}`} caption="Cost Price" icon={Package} color="indigo" />
+                <StatTile compact label="In Stock" value={inventoryStats.inStock} caption="Items" icon={ShoppingBag} color="green" />
+                <StatTile compact label="Low Stock" value={inventoryStats.lowStock} caption="Items" icon={AlertTriangle} color="amber" />
+                <StatTile compact label="Out of Stock" value={inventoryStats.outOfStock} caption="Items" icon={XCircle} color="red" />
             </div>
 
             <div className="bg-card p-4 rounded-lg border space-y-3">
