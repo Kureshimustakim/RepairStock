@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
-import { Mail, MapPin, Pencil, Trash2, MessageCircle, BookOpen, Clock, Share2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
+import { Mail, MapPin, Pencil, Trash2, MessageCircle, Clock, Share2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
 import { shareBinaryFile } from '../../../utils/shareFile';
 
 const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -105,9 +105,6 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                                 <Clock className="w-4 h-4 text-primary" /> Transaction History
                             </h4>
                             <div className="flex items-center gap-0.5">
-                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowAll((v) => !v)} aria-label="View all transactions" title="View all">
-                                    <BookOpen className="w-4 h-4" />
-                                </Button>
                                 <Button variant="ghost" size="icon" className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-50" onClick={onChat} aria-label="Chat on WhatsApp" title="Chat">
                                     <MessageCircle className="w-4 h-4" />
                                 </Button>
