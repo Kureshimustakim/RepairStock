@@ -125,6 +125,7 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                             </span>
                                         </div>
                                         <h3 className="font-bold truncate" title={product.name}>{product.name}</h3>
+                                        <p className="text-xs text-muted-foreground truncate">SKU: {product.sku}</p>
                                         {product.serial_number && (
                                             <p className="text-xs text-muted-foreground truncate">
                                                 S/N: {product.serial_number}
@@ -134,6 +135,9 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                                     <div className="shrink-0 text-right">
                                         <p className="font-bold">{formatCurrency(product.retail_price)}</p>
                                         <p className="text-xs text-muted-foreground">Cost: {formatCurrency(product.cost_price)}</p>
+                                        {product.wholesale_price != null && (
+                                            <p className="text-xs text-muted-foreground">Wholesale: {formatCurrency(product.wholesale_price)}</p>
+                                        )}
                                     </div>
                                 </div>
                             ) : (
