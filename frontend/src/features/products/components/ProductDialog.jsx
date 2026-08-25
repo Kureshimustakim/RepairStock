@@ -46,7 +46,7 @@ const productSchema = z.object({
     barcode: z.string().optional(),
 });
 
-export default function ProductDialog({ open, onOpenChange, product }) {
+export default function ProductDialog({ open, onOpenChange, product, initialName, onCreated }) {
     const queryClient = useQueryClient();
     const isEditing = !!product;
     const skuTouchedRef = useRef(false);
@@ -87,7 +87,7 @@ export default function ProductDialog({ open, onOpenChange, product }) {
         } else {
             skuTouchedRef.current = false;
             form.reset({
-                name: '',
+                name: initialName || '',
                 category: '',
                 sku: '',
                 description: '',
@@ -103,7 +103,7 @@ export default function ProductDialog({ open, onOpenChange, product }) {
                 barcode: '',
             });
         }
-    }, [product, form, open]);
+    }, [product, form, open, initialName]);
 
     // Auto-generate the SKU from Category + Name + Quality while adding a new
     // product, until the user manually types into the SKU field themselves.
@@ -148,15 +148,25 @@ export default function ProductDialog({ open, onOpenChange, product }) {
             };
 
             if (isEditing) {
-                await axiosInstance.put(`/products/${product.id}`, payload);
-            } else {
-                await axiosInstance.post('/products', payload);
+                const res = await axiosInstance.put(`/products/${product.id}`, payload);
+                return res.data;
             }
+            const res = await axiosInstance.post('/products', payload);
+            return res.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['products'] });
+        onSuccess: (data) => {
+            if (isEditing) {
+                queryClient.invalidateQueries({ queryKey: ['products'] });
+            } else {
+                // Injected directly so a caller (e.g. the purchase item picker's
+                // "Add New Product" shortcut) can select it immediately instead
+                // of waiting on invalidateQueries' background refetch to land.
+                queryClient.setQueryData(['products'], (old) => (old ? [...old, data] : [data]));
+                queryClient.invalidateQueries({ queryKey: ['products'] });
+            }
             toast.success(isEditing ? 'Product updated' : 'Product created');
             onOpenChange(false);
+            if (!isEditing) onCreated?.(data);
         },
         onError: (error) => {
             toast.error(getErrorMessage(error, 'Failed to save product'));

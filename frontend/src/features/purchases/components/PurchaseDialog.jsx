@@ -209,9 +209,9 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null, pr
                                 <ProductCombobox
                                     products={products}
                                     value={currentItemId}
-                                    onChange={id => {
+                                    onChange={(id, createdProduct) => {
                                         setCurrentItemId(id);
-                                        const p = products.find(x => x.id === id);
+                                        const p = createdProduct || products.find(x => x.id === id);
                                         if (p) setCurrentPrice(p.cost_price || '');
                                     }}
                                     placeholder="Select Product"

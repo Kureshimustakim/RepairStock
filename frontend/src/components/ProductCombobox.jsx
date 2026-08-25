@@ -1,19 +1,22 @@
 import { useState } from 'react';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { Button } from './ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { cn } from '../lib/utils';
+import ProductDialog from '../features/products/components/ProductDialog';
 
 // Searchable product picker -- a plain <Select> forces scrolling through
 // every product with no way to type, and doesn't show Quality, which
 // matters once the same device/part has multiple quality variants.
 export default function ProductCombobox({ products, value, onChange, placeholder = 'Select product…' }) {
     const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState('');
+    const [addDialogOpen, setAddDialogOpen] = useState(false);
     const selected = products.find((p) => p.id === value);
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch(''); }}>
             <PopoverTrigger asChild>
                 <Button
                     type="button"
@@ -30,9 +33,22 @@ export default function ProductCombobox({ products, value, onChange, placeholder
             </PopoverTrigger>
             <PopoverContent className="w-[320px] max-w-[90vw] p-0">
                 <Command>
-                    <CommandInput placeholder="Search products…" />
+                    <CommandInput placeholder="Search products…" value={search} onValueChange={setSearch} />
                     <CommandList>
-                        <CommandEmpty>No product found.</CommandEmpty>
+                        <CommandEmpty>
+                            <div className="flex flex-col items-center gap-2 py-2">
+                                <span>No product found.</span>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="gap-1.5"
+                                    onClick={() => { setOpen(false); setAddDialogOpen(true); }}
+                                >
+                                    <Plus className="h-3.5 w-3.5" /> Add New Product
+                                </Button>
+                            </div>
+                        </CommandEmpty>
                         <CommandGroup>
                             {products.map((p) => (
                                 <CommandItem
@@ -54,6 +70,20 @@ export default function ProductCombobox({ products, value, onChange, placeholder
                     </CommandList>
                 </Command>
             </PopoverContent>
+
+            <ProductDialog
+                open={addDialogOpen}
+                onOpenChange={setAddDialogOpen}
+                initialName={search}
+                onCreated={(created) => {
+                    // Passes the freshly created product along too -- the
+                    // parent's `products` list won't reflect it until its
+                    // next render, so a lookup by id alone would momentarily
+                    // miss it (e.g. for auto-filling a price field).
+                    onChange(created.id, created);
+                    setSearch('');
+                }}
+            />
         </Popover>
     );
 }
