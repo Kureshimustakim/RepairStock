@@ -41,6 +41,46 @@ class Database:
             logger.error(f"❌ MongoDB connection failed: {e}")
             raise e
 
+        await self._ensure_indexes()
+
+    async def _ensure_indexes(self):
+        """Every collection uses a custom UUID `id` field as its real primary
+        key (looked up via find_one({"id": ...}) everywhere) instead of
+        Mongo's own `_id` -- so without an explicit index here, every single
+        lookup by id, across every collection, was a full collection scan.
+        create_index is idempotent (safe to run on every startup). Each
+        index is attempted independently -- e.g. a pre-existing duplicate
+        that would violate a unique constraint only skips that one index,
+        not the rest, and never blocks the app from starting."""
+        specs = {
+            "users": [("id", {"unique": True}), ("username", {"unique": True})],
+            "customers": [("id", {"unique": True}), ("phone", {})],
+            "suppliers": [("id", {"unique": True}), ("phone", {})],
+            "products": [("id", {"unique": True}), ("sku", {}), ("category", {})],
+            "sales": [("id", {"unique": True}), ("customer_id", {}), ("created_at", {})],
+            "purchases": [("id", {"unique": True}), ("supplier_id", {}), ("created_at", {})],
+            "payments": [("id", {"unique": True}), ("entity_id", {}), ("created_at", {})],
+            "repair_jobs": [
+                ("id", {"unique": True}), ("job_id", {"unique": True}),
+                ("customer_id", {}), ("status", {}), ("created_at", {}),
+            ],
+            "orders": [("id", {"unique": True}), ("order_id", {"unique": True}), ("retailer_id", {})],
+            "retailer_payments": [("id", {"unique": True}), ("retailer_id", {})],
+            "product_price_history": [("product_id", {})],
+            "inventory_audit": [("product_id", {})],
+            "audit_log": [("created_at", {})],
+        }
+        ok, failed = 0, 0
+        for collection, fields in specs.items():
+            for field, opts in fields:
+                try:
+                    await self.db[collection].create_index(field, **opts)
+                    ok += 1
+                except Exception as e:
+                    failed += 1
+                    logger.error(f"Failed to create index on {collection}.{field}: {e}")
+        logger.info(f"✅ MongoDB indexes ensured ({ok} ok, {failed} failed)")
+
     async def close_database_connection(self):
         if self.client:
             self.client.close()
