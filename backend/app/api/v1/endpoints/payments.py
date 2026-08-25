@@ -1,6 +1,8 @@
-from typing import List
+from typing import List, Optional
+import re
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.api import deps
+from app.core import security
 from app.db.session import db_manager
 from app.models.payment import Payment, PaymentCreate, PaymentUpdate
 from app.models.user import User
@@ -214,12 +216,105 @@ async def create_payment(
         raise HTTPException(status_code=500, detail="Failed to record payment") from e
     return payment_obj
 
+def _build_payment_query(search: Optional[str], start_date: Optional[str], end_date: Optional[str]) -> dict:
+    query = {}
+    if search:
+        pattern = re.escape(security.sanitize_input(search, max_length=200))
+        query["entity_name"] = {"$regex": pattern, "$options": "i"}
+    if start_date or end_date:
+        date_query = {}
+        if start_date:
+            date_query["$gte"] = start_date
+        if end_date:
+            date_query["$lte"] = end_date
+        query["created_at"] = date_query
+    return query
+
+
 @router.get("/", response_model=List[Payment])
-async def get_payments(current_user: User = Depends(deps.get_current_user)):
+async def get_payments(
+    skip: int = 0,
+    limit: int = 1000,
+    search: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    current_user: User = Depends(deps.get_current_user),
+):
+    query = _build_payment_query(search, start_date, end_date)
     payments = (
-        await db_manager.db.payments.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+        await db_manager.db.payments.find(query, {"_id": 0})
+        .sort("created_at", -1)
+        .skip(skip)
+        .limit(limit)
+        .to_list(limit)
     )
     return payments
+
+
+@router.get("/summary")
+async def get_payments_summary(current_user: User = Depends(deps.get_current_user)):
+    """Received/paid/expense totals plus a top-5-per-type entity breakdown,
+    computed over the whole payments collection (not the search/date filter)
+    -- matches the stat cards' original behavior of staying constant while
+    only the visible list below them is filtered. Kept as one aggregation
+    instead of pulling every payment into Python to reduce()."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+
+    def _totals_branch(entity_type: str):
+        return [
+            {"$match": {"entity_type": entity_type}},
+            {"$group": {"_id": None, "total": {"$sum": "$amount"}}},
+        ]
+
+    def _top_branch(entity_type: str):
+        return [
+            {"$match": {"entity_type": entity_type}},
+            {"$group": {
+                "_id": "$entity_id",
+                "entity_name": {"$first": "$entity_name"},
+                "total": {"$sum": "$amount"},
+                "count": {"$sum": 1},
+            }},
+            {"$sort": {"total": -1}},
+            {"$limit": 5},
+        ]
+
+    pipeline = [
+        # Newest-first, so $first within each per-entity group below picks
+        # the most recent payment's entity_name -- same as the old frontend
+        # reduce() over an already newest-first list.
+        {"$sort": {"created_at": -1}},
+        {"$facet": {
+            "received_total": _totals_branch("customer"),
+            "paid_total": _totals_branch("supplier"),
+            "expenses_total": _totals_branch("expense"),
+            "top_customer": _top_branch("customer"),
+            "top_supplier": _top_branch("supplier"),
+            "top_expenses": _top_branch("expense"),
+        }},
+    ]
+    result = await db_manager.db.payments.aggregate(pipeline).to_list(1)
+    facets = result[0] if result else {}
+
+    def _total_of(key):
+        rows = facets.get(key) or []
+        return rows[0]["total"] if rows else 0
+
+    def _top_of(key):
+        return [{"entity_name": r.get("entity_name"), "total": r["total"], "count": r["count"]} for r in facets.get(key) or []]
+
+    return {
+        "received": _total_of("received_total"),
+        "paid": _total_of("paid_total"),
+        "expenses": _total_of("expenses_total"),
+        "top_customer": _top_of("top_customer"),
+        "top_supplier": _top_of("top_supplier"),
+        "top_expenses": _top_of("top_expenses"),
+    }
 
 
 @router.put("/{payment_id}", response_model=Payment)

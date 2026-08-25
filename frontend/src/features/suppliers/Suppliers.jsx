@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../App';
 import { Card, CardContent } from '../../components/ui/card';
 import StatTile from '../../components/StatTile';
+import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import ListSkeleton from '../../components/ListSkeleton';
 import {
@@ -11,6 +12,7 @@ import {
     Phone,
     TrendingUp,
     IndianRupee,
+    Loader2,
 } from 'lucide-react';
 import {
     AlertDialog,
@@ -34,9 +36,30 @@ export default function Suppliers() {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const queryClient = useQueryClient();
 
-    const { data: suppliers = [], isLoading } = useQuery({
-        queryKey: ['suppliers'],
-        queryFn: async () => (await axiosInstance.get('/suppliers')).data
+    const PAGE_SIZE = 50;
+    const {
+        data,
+        isLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
+        queryKey: ['suppliers', 'list', searchQuery],
+        queryFn: async ({ pageParam = 0 }) => {
+            const params = { skip: pageParam, limit: PAGE_SIZE };
+            if (searchQuery) params.search = searchQuery;
+            const res = await axiosInstance.get('/suppliers', { params });
+            return res.data;
+        },
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, allPages) =>
+            lastPage.length === PAGE_SIZE ? allPages.flat().length : undefined,
+    });
+    const suppliers = data?.pages.flat() ?? [];
+
+    const { data: summary = { total: 0, supplied: 0, outstanding: 0 } } = useQuery({
+        queryKey: ['suppliers', 'summary'],
+        queryFn: async () => (await axiosInstance.get('/suppliers/summary')).data
     });
 
     const deleteMutation = useMutation({
@@ -64,16 +87,8 @@ export default function Suppliers() {
         window.open(url, '_blank');
     };
 
-    const filteredSuppliers = suppliers.filter(s =>
-        (s.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (s.phone || '').includes(searchQuery)
-    );
-
-    const stats = {
-        total: suppliers.length,
-        supplied: suppliers.reduce((acc, s) => acc + (s.total_supplied || 0), 0),
-        outstanding: suppliers.reduce((acc, s) => acc + (s.outstanding_balance || 0), 0)
-    };
+    const filteredSuppliers = suppliers;
+    const stats = summary;
 
     if (isLoading) return <ListSkeleton />;
 
@@ -121,6 +136,11 @@ export default function Suppliers() {
                     <div className="col-span-full text-center py-10 text-muted-foreground">
                         No suppliers found.
                     </div>
+                )}
+                {hasNextPage && (
+                    <Button variant="outline" className="col-span-full w-full gap-2" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                        {isFetchingNextPage && <Loader2 className="w-4 h-4 animate-spin" />} Load More
+                    </Button>
                 )}
             </div>
 

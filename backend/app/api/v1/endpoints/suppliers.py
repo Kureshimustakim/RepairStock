@@ -1,12 +1,25 @@
-from typing import List
+from typing import List, Optional
+import re
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.api import deps
+from app.core import security
 from app.db.session import db_manager
 from app.models.supplier import Supplier, SupplierCreate
 from app.models.user import User
 
 router = APIRouter()
+
+
+def _build_supplier_query(search: Optional[str]) -> dict:
+    query = {}
+    if search:
+        pattern = re.escape(security.sanitize_input(search, max_length=200))
+        query["$or"] = [
+            {"name": {"$regex": pattern, "$options": "i"}},
+            {"phone": {"$regex": pattern, "$options": "i"}},
+        ]
+    return query
 
 @router.post("/", response_model=Supplier)
 async def create_supplier(
@@ -27,9 +40,49 @@ async def create_supplier(
     return supplier_obj
 
 @router.get("/", response_model=List[Supplier])
-async def get_suppliers(current_user: User = Depends(deps.get_current_user)):
-    suppliers = await db_manager.db.suppliers.find({}, {"_id": 0}).to_list(1000)
+async def get_suppliers(
+    skip: int = 0,
+    # Defaults to the same 1000-doc ceiling the unpaginated endpoint always
+    # had, so existing full-list callers (purchase supplier picker, payment
+    # picker, dashboard cards) that call this with no params keep getting
+    # the whole list unchanged. Only the paginated Parties page passes an
+    # explicit limit=50.
+    limit: int = 1000,
+    search: Optional[str] = None,
+    current_user: User = Depends(deps.get_current_user),
+):
+    query = _build_supplier_query(search)
+    suppliers = (
+        await db_manager.db.suppliers.find(query, {"_id": 0})
+        .sort([("name", 1), ("id", 1)])
+        .skip(skip)
+        .limit(limit)
+        .to_list(limit)
+    )
     return suppliers
+
+
+@router.get("/summary")
+async def get_suppliers_summary(current_user: User = Depends(deps.get_current_user)):
+    """Aggregate totals independent of pagination, so the Parties stat tiles
+    stay accurate once the list itself only loads a page at a time."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+    pipeline = [
+        {"$group": {
+            "_id": None,
+            "total": {"$sum": 1},
+            "supplied": {"$sum": "$total_supplied"},
+            "outstanding": {"$sum": "$outstanding_balance"},
+        }},
+    ]
+    result = await db_manager.db.suppliers.aggregate(pipeline).to_list(1)
+    if not result:
+        return {"total": 0, "supplied": 0, "outstanding": 0}
+    return {"total": result[0]["total"], "supplied": result[0]["supplied"], "outstanding": result[0]["outstanding"]}
 
 @router.get("/{supplier_id}", response_model=Supplier)
 async def get_supplier(

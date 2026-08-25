@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance } from '../../App';
 import { getErrorMessage } from '../../utils/errors';
 import { Card, CardContent } from '../../components/ui/card';
@@ -13,6 +13,7 @@ import {
     Phone,
     TrendingUp,
     IndianRupee,
+    Loader2,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import {
@@ -40,9 +41,35 @@ export default function Customers({ typeFilter = 'all' }) {
     const [portalPassword, setPortalPassword] = useState('');
     const queryClient = useQueryClient();
 
-    const { data: customers = [], isLoading } = useQuery({
-        queryKey: ['customers'],
-        queryFn: async () => (await axiosInstance.get('/customers')).data
+    const PAGE_SIZE = 50;
+    const {
+        data,
+        isLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
+        queryKey: ['customers', 'list', typeFilter, searchQuery],
+        queryFn: async ({ pageParam = 0 }) => {
+            const params = { skip: pageParam, limit: PAGE_SIZE };
+            if (searchQuery) params.search = searchQuery;
+            if (typeFilter !== 'all') params.customer_type = typeFilter;
+            const res = await axiosInstance.get('/customers', { params });
+            return res.data;
+        },
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, allPages) =>
+            lastPage.length === PAGE_SIZE ? allPages.flat().length : undefined,
+    });
+    const customers = data?.pages.flat() ?? [];
+
+    const { data: summary = { total: 0, purchases: 0, outstanding: 0 } } = useQuery({
+        queryKey: ['customers', 'summary', typeFilter],
+        queryFn: async () => {
+            const params = {};
+            if (typeFilter !== 'all') params.customer_type = typeFilter;
+            return (await axiosInstance.get('/customers/summary', { params })).data;
+        }
     });
 
     const deleteMutation = useMutation({
@@ -84,24 +111,9 @@ export default function Customers({ typeFilter = 'all' }) {
         window.open(url, '_blank');
     };
 
-    const typeFilteredCustomers = customers.filter(c => {
-        if (typeFilter === 'all') return true;
-        if (typeFilter === 'retailer') return c.customer_type === 'retailer';
-        return c.customer_type !== 'retailer';
-    });
-
-    const filteredCustomers = typeFilteredCustomers.filter(c =>
-        (c.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (c.phone || '').includes(searchQuery)
-    );
-
+    const filteredCustomers = customers;
     const isRetailerView = typeFilter === 'retailer';
-
-    const stats = {
-        total: typeFilteredCustomers.length,
-        purchases: typeFilteredCustomers.reduce((acc, c) => acc + (c.total_purchases || 0), 0),
-        outstanding: typeFilteredCustomers.reduce((acc, c) => acc + (c.outstanding_balance || 0), 0)
-    };
+    const stats = summary;
 
     if (isLoading) return <ListSkeleton />;
 
@@ -154,6 +166,11 @@ export default function Customers({ typeFilter = 'all' }) {
                     <div className="col-span-full text-center py-10 text-muted-foreground">
                         No customers found.
                     </div>
+                )}
+                {hasNextPage && (
+                    <Button variant="outline" className="col-span-full w-full gap-2" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                        {isFetchingNextPage && <Loader2 className="w-4 h-4 animate-spin" />} Load More
+                    </Button>
                 )}
             </div>
 

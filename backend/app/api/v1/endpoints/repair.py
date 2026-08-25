@@ -210,6 +210,48 @@ async def get_repair_status_counts(
     return counts
 
 
+@router.get("/notification-counts")
+async def get_repair_notification_counts(
+    current_user: User = Depends(deps.get_staff_or_admin_user)
+):
+    """Urgent-in-progress and overdue counts for the layout's notification
+    bell, computed server-side instead of pulling every job into the client
+    just to filter/count two booleans. Mirrors isInProgress/isOverdue in
+    frontend/src/features/repairs/utils/repairStatus.js exactly."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection not available",
+        )
+
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    not_finished = {"status": {"$nin": ["Delivered"] + TERMINAL_STATUSES}}
+
+    result = await db_manager.db.repair_jobs.aggregate([
+        {"$match": not_finished},
+        {"$facet": {
+            "urgent": [
+                {"$match": {"is_urgent": True}},
+                {"$count": "count"},
+            ],
+            "overdue": [
+                {"$match": {
+                    "expected_delivery": {"$nin": [None, ""]},
+                    "$expr": {"$lt": [{"$substrCP": ["$expected_delivery", 0, 10]}, today_str]},
+                }},
+                {"$count": "count"},
+            ],
+        }},
+    ]).to_list(1)
+
+    urgent_rows = result[0]["urgent"] if result else []
+    overdue_rows = result[0]["overdue"] if result else []
+    return {
+        "urgent_count": urgent_rows[0]["count"] if urgent_rows else 0,
+        "overdue_count": overdue_rows[0]["count"] if overdue_rows else 0,
+    }
+
+
 @router.get("/{job_id}", response_model=RepairJob)
 async def get_repair_job(
     job_id: str,

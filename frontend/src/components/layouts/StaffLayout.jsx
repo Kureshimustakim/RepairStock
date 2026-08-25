@@ -5,15 +5,15 @@
  * with a raised center "+" button that pops out Repairs/Sales/Payments/Purchases.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
     BarChart3, Users, Package, Wrench, ShoppingCart,
     CreditCard, Settings, UserCog, LogOut, Bell,
     Home, Truck, Plus, X, UserPlus, Store,
 } from 'lucide-react';
 import { axiosInstance } from '../../App';
-import { isInProgress, isOverdue } from '../../features/repairs/utils/repairStatus';
 
 /* ── Navigation ─────────────────────────────────────────────── */
 const DOCK_NAV = [
@@ -90,7 +90,6 @@ const StaffLayout = ({ user, children, onLogout }) => {
     const navigate = useNavigate();
     const [fabOpen, setFabOpen] = useState(false);
 
-    const [notifications, setNotifications] = useState([]);
     const [showNotifications, setShowNotifications] = useState(false);
     const [notificationsRead, setNotificationsRead] = useState(false);
     const [showProfile, setShowProfile] = useState(false);
@@ -100,56 +99,56 @@ const StaffLayout = ({ user, children, onLogout }) => {
         axiosInstance.get('/shop/profile').then(r => setShopProfile(r.data)).catch(() => { });
     }, []);
 
-    useEffect(() => {
-        const loadNotifications = async () => {
-            const notifs = [];
-            try {
-                const { data: stats } = await axiosInstance.get('/dashboard/stats');
-                if (stats?.low_stock_count > 0) {
-                    notifs.push({ id: 'low-stock', message: `${stats.low_stock_count} product(s) are low on stock`, type: 'warning' });
-                }
-                if (stats?.pending_credits > 0) {
-                    notifs.push({ id: 'pending-credits', message: `₹${stats.pending_credits.toLocaleString()} owed to suppliers`, type: 'info' });
-                }
-                if (stats?.pending_dues > 0) {
-                    notifs.push({ id: 'pending-dues', message: `₹${stats.pending_dues.toLocaleString()} in pending customer dues`, type: 'alert' });
-                }
-            } catch { /* best-effort */ }
+    // Shares the ['dashboardStats'] cache key with Dashboard.jsx so React
+    // Query dedupes the request instead of firing it twice on a fresh
+    // landing on Dashboard; the other three each hit a lightweight
+    // count/aggregate endpoint instead of pulling a full list just to count.
+    const { data: stats } = useQuery({
+        queryKey: ['dashboardStats'],
+        queryFn: async () => (await axiosInstance.get('/dashboard/stats')).data,
+        retry: false,
+    });
+    const { data: repairCounts } = useQuery({
+        queryKey: ['repairNotificationCounts'],
+        queryFn: async () => (await axiosInstance.get('/repair-jobs/notification-counts')).data,
+        retry: false,
+    });
+    const { data: purchaseSummary } = useQuery({
+        queryKey: ['purchasesSummary'],
+        queryFn: async () => (await axiosInstance.get('/purchases/summary')).data,
+        retry: false,
+    });
+    const { data: pendingOrders } = useQuery({
+        queryKey: ['pendingOrderCount'],
+        queryFn: async () => (await axiosInstance.get('/orders/pending-count')).data,
+        retry: false,
+    });
 
-            try {
-                const { data: jobs = [] } = await axiosInstance.get('/repair-jobs');
-                const urgentCount = jobs.filter(j => j.is_urgent && isInProgress(j.status)).length;
-                const overdueCount = jobs.filter(j => isOverdue(j)).length;
-                if (urgentCount > 0) {
-                    notifs.push({ id: 'urgent-repairs', message: `${urgentCount} urgent repair(s) still in progress`, type: 'alert' });
-                }
-                if (overdueCount > 0) {
-                    notifs.push({ id: 'overdue-repairs', message: `${overdueCount} repair(s) overdue for delivery`, type: 'alert' });
-                }
-            } catch { /* best-effort */ }
-
-            try {
-                const { data: purchases = [] } = await axiosInstance.get('/purchases');
-                const overdueInvoices = purchases.filter(p =>
-                    p.due_amount > 0 && p.due_date && new Date(p.due_date) < new Date().setHours(0, 0, 0, 0)
-                );
-                if (overdueInvoices.length > 0) {
-                    notifs.push({ id: 'overdue-invoices', message: `${overdueInvoices.length} supplier invoice(s) overdue`, type: 'warning' });
-                }
-            } catch { /* best-effort */ }
-
-            try {
-                const { data: orders = [] } = await axiosInstance.get('/orders/all');
-                const pendingOrders = orders.filter(o => o.status === 'Pending');
-                if (pendingOrders.length > 0) {
-                    notifs.push({ id: 'pending-orders', message: `${pendingOrders.length} retailer order(s) awaiting approval`, type: 'info' });
-                }
-            } catch { /* best-effort */ }
-
-            setNotifications(notifs);
-        };
-        loadNotifications();
-    }, []);
+    const notifications = useMemo(() => {
+        const notifs = [];
+        if (stats?.low_stock_count > 0) {
+            notifs.push({ id: 'low-stock', message: `${stats.low_stock_count} product(s) are low on stock`, type: 'warning' });
+        }
+        if (stats?.pending_credits > 0) {
+            notifs.push({ id: 'pending-credits', message: `₹${stats.pending_credits.toLocaleString()} owed to suppliers`, type: 'info' });
+        }
+        if (stats?.pending_dues > 0) {
+            notifs.push({ id: 'pending-dues', message: `₹${stats.pending_dues.toLocaleString()} in pending customer dues`, type: 'alert' });
+        }
+        if (repairCounts?.urgent_count > 0) {
+            notifs.push({ id: 'urgent-repairs', message: `${repairCounts.urgent_count} urgent repair(s) still in progress`, type: 'alert' });
+        }
+        if (repairCounts?.overdue_count > 0) {
+            notifs.push({ id: 'overdue-repairs', message: `${repairCounts.overdue_count} repair(s) overdue for delivery`, type: 'alert' });
+        }
+        if (purchaseSummary?.overdue_count > 0) {
+            notifs.push({ id: 'overdue-invoices', message: `${purchaseSummary.overdue_count} supplier invoice(s) overdue`, type: 'warning' });
+        }
+        if (pendingOrders?.pending_count > 0) {
+            notifs.push({ id: 'pending-orders', message: `${pendingOrders.pending_count} retailer order(s) awaiting approval`, type: 'info' });
+        }
+        return notifs;
+    }, [stats, repairCounts, purchaseSummary, pendingOrders]);
 
     // Close the FAB popout on route change
     useEffect(() => { setFabOpen(false); }, [location.pathname]);

@@ -210,14 +210,34 @@ async def get_purchases_summary(
     """Aggregate totals independent of pagination, so stat tiles stay accurate
     once the list itself only loads a page at a time."""
     query = _build_purchase_query(start_date, end_date, search)
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     pipeline = [
         {"$match": query},
-        {"$group": {"_id": None, "count": {"$sum": 1}, "total_value": {"$sum": "$total"}, "total_due": {"$sum": "$due_amount"}}},
+        {"$facet": {
+            "totals": [
+                {"$group": {"_id": None, "count": {"$sum": 1}, "total_value": {"$sum": "$total"}, "total_due": {"$sum": "$due_amount"}}},
+            ],
+            "overdue": [
+                {"$match": {
+                    "due_amount": {"$gt": 0},
+                    "due_date": {"$nin": [None, ""]},
+                    "$expr": {"$lt": [{"$substrCP": ["$due_date", 0, 10]}, today_str]},
+                }},
+                {"$count": "count"},
+            ],
+        }},
     ]
     result = await db_manager.db.purchases.aggregate(pipeline).to_list(1)
-    if not result:
-        return {"count": 0, "total_value": 0, "total_due": 0}
-    return {"count": result[0]["count"], "total_value": result[0]["total_value"], "total_due": result[0]["total_due"]}
+    totals_rows = result[0]["totals"] if result else []
+    overdue_rows = result[0]["overdue"] if result else []
+    if not totals_rows:
+        return {"count": 0, "total_value": 0, "total_due": 0, "overdue_count": overdue_rows[0]["count"] if overdue_rows else 0}
+    return {
+        "count": totals_rows[0]["count"],
+        "total_value": totals_rows[0]["total_value"],
+        "total_due": totals_rows[0]["total_due"],
+        "overdue_count": overdue_rows[0]["count"] if overdue_rows else 0,
+    }
 
 
 @router.get("/{purchase_id}", response_model=Purchase)

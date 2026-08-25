@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../App';
 import { TrendingUp, TrendingDown, IndianRupee, Download, Loader2 } from 'lucide-react';
@@ -37,57 +37,58 @@ export default function Payments() {
         }
     }, [location.state]);
 
-    const { data: payments = [], isLoading } = useQuery({
-        queryKey: ['payments'],
-        queryFn: async () => (await axiosInstance.get('/payments')).data
+    const PAGE_SIZE = 50;
+    const {
+        data,
+        isLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
+        queryKey: ['payments', 'list', searchQuery, dateRange.start_date, dateRange.end_date],
+        queryFn: async ({ pageParam = 0 }) => {
+            const params = { skip: pageParam, limit: PAGE_SIZE };
+            if (searchQuery) params.search = searchQuery;
+            if (dateRange.start_date) params.start_date = dateRange.start_date;
+            if (dateRange.end_date) params.end_date = dateRange.end_date;
+            const res = await axiosInstance.get('/payments', { params });
+            return res.data;
+        },
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, allPages) =>
+            lastPage.length === PAGE_SIZE ? allPages.flat().length : undefined,
     });
+    const filteredPayments = data?.pages.flat() ?? [];
 
-    const filteredPayments = payments.filter(p => {
-        if (searchQuery && !(p.entity_name || '').toLowerCase().includes(searchQuery.toLowerCase())) return false;
-        if (dateRange.start_date || dateRange.end_date) {
-            const created = new Date(p.created_at);
-            if (dateRange.start_date && created < new Date(`${dateRange.start_date}T00:00:00`)) return false;
-            if (dateRange.end_date && created > new Date(`${dateRange.end_date}T23:59:59`)) return false;
-        }
-        return true;
+    // Totals + top-5-per-type breakdown, computed server-side over the whole
+    // collection (not the search/date filter above) -- these stay constant
+    // while only the visible list is filtered, same as before pagination.
+    const { data: summary } = useQuery({
+        queryKey: ['payments', 'summary'],
+        queryFn: async () => (await axiosInstance.get('/payments/summary')).data
     });
 
     const stats = {
-        received: payments.filter(p => p.entity_type === 'customer').reduce((sum, p) => sum + p.amount, 0),
-        paid: payments.filter(p => p.entity_type === 'supplier').reduce((sum, p) => sum + p.amount, 0),
-        expenses: payments.filter(p => p.entity_type === 'expense').reduce((sum, p) => sum + p.amount, 0),
+        received: summary?.received ?? 0,
+        paid: summary?.paid ?? 0,
+        expenses: summary?.expenses ?? 0,
     };
-
-    // Group payments by entity for breakdown
-    const entityBreakdown = payments.reduce((acc, p) => {
-        const key = `${p.entity_type}:${p.entity_id}`;
-        if (!acc[key]) {
-            acc[key] = { entity_name: p.entity_name, entity_type: p.entity_type, total: 0, count: 0 };
-        }
-        acc[key].total += p.amount;
-        acc[key].count += 1;
-        return acc;
-    }, {});
-
-    const topCustomerPayments = Object.values(entityBreakdown)
-        .filter(e => e.entity_type === 'customer')
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 5);
-
-    const topSupplierPayments = Object.values(entityBreakdown)
-        .filter(e => e.entity_type === 'supplier')
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 5);
-
-    const topExpenses = Object.values(entityBreakdown)
-        .filter(e => e.entity_type === 'expense')
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 5);
+    const topCustomerPayments = summary?.top_customer ?? [];
+    const topSupplierPayments = summary?.top_supplier ?? [];
+    const topExpenses = summary?.top_expenses ?? [];
+    const hasAnyPayments = topCustomerPayments.length > 0 || topSupplierPayments.length > 0 || topExpenses.length > 0;
 
     const handleExport = async () => {
         setExporting(true);
         try {
-            const rows = filteredPayments.map((p) => [
+            // Exports everything matching the current filter, not just the
+            // page(s) loaded so far in the infinite-scroll list.
+            const params = { skip: 0, limit: 5000 };
+            if (searchQuery) params.search = searchQuery;
+            if (dateRange.start_date) params.start_date = dateRange.start_date;
+            if (dateRange.end_date) params.end_date = dateRange.end_date;
+            const res = await axiosInstance.get('/payments', { params });
+            const rows = res.data.map((p) => [
                 p.entity_type, p.entity_name, p.amount, p.payment_method,
                 p.notes, new Date(p.created_at).toLocaleString('en-IN'), p.created_by,
             ]);
@@ -124,7 +125,7 @@ export default function Payments() {
             </div>
 
             {/* Per-entity breakdown */}
-            {payments.length > 0 && (
+            {hasAnyPayments && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {topCustomerPayments.length > 0 && (
                         <Card>
@@ -188,7 +189,13 @@ export default function Payments() {
                 onDateRangeChange={setDateRange}
             />
 
-            <PaymentList payments={filteredPayments} loading={isLoading} />
+            <PaymentList
+                payments={filteredPayments}
+                loading={isLoading}
+                onLoadMore={fetchNextPage}
+                hasMore={hasNextPage}
+                loadingMore={isFetchingNextPage}
+            />
 
             <PaymentDialog
                 open={dialogOpen}

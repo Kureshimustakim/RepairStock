@@ -24,7 +24,7 @@ import ListSkeleton from '../../../components/ListSkeleton';
 
 const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
 
-export default function PaymentList({ payments, loading }) {
+export default function PaymentList({ payments, loading, onLoadMore, hasMore, loadingMore }) {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [editTarget, setEditTarget] = useState(null);
     const [editAmount, setEditAmount] = useState('');
@@ -134,6 +134,11 @@ export default function PaymentList({ payments, loading }) {
                         </CardContent>
                     </Card>
                 ))}
+                {hasMore && (
+                    <Button variant="outline" className="w-full gap-2" onClick={onLoadMore} disabled={loadingMore}>
+                        {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />} Load More
+                    </Button>
+                )}
             </div>
 
             <Dialog open={!!editTarget} onOpenChange={(open) => { if (!open) setEditTarget(null); }}>

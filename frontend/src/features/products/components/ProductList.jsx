@@ -18,14 +18,15 @@ import {
     CheckCircle2,
     XCircle,
     ImageIcon,
-    History
+    History,
+    Loader2
 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { axiosInstance, buildBackendAssetUrl } from '../../../App';
 import { toast } from 'sonner';
 
-export default function ProductList({ products, viewMode, onEdit, onAdjustStock, onViewHistory, loading }) {
+export default function ProductList({ products, viewMode, onEdit, onAdjustStock, onViewHistory, loading, onLoadMore, hasMore, loadingMore }) {
     const queryClient = useQueryClient();
     const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -189,6 +190,12 @@ export default function ProductList({ products, viewMode, onEdit, onAdjustStock,
                     </Card>
                 );
             })}
+
+            {hasMore && (
+                <Button variant="outline" className="col-span-full w-full gap-2" onClick={onLoadMore} disabled={loadingMore}>
+                    {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />} Load More
+                </Button>
+            )}
 
             <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
                 <AlertDialogContent>

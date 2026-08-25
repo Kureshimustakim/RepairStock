@@ -1,12 +1,29 @@
-from typing import List
+from typing import List, Optional
+import re
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.api import deps
+from app.core import security
 from app.db.session import db_manager
 from app.models.customer import Customer, CustomerCreate
 from app.models.user import User
 
 router = APIRouter()
+
+
+def _build_customer_query(search: Optional[str], customer_type: Optional[str]) -> dict:
+    query = {}
+    if search:
+        pattern = re.escape(security.sanitize_input(search, max_length=200))
+        query["$or"] = [
+            {"name": {"$regex": pattern, "$options": "i"}},
+            {"phone": {"$regex": pattern, "$options": "i"}},
+        ]
+    if customer_type == "retailer":
+        query["customer_type"] = "retailer"
+    elif customer_type == "walk_in":
+        query["customer_type"] = {"$ne": "retailer"}
+    return query
 
 @router.post("/", response_model=Customer)
 async def create_customer(
@@ -27,9 +44,58 @@ async def create_customer(
     return customer_obj
 
 @router.get("/", response_model=List[Customer])
-async def get_customers(current_user: User = Depends(deps.get_current_user)):
-    customers = await db_manager.db.customers.find({}, {"_id": 0}).to_list(1000)
+async def get_customers(
+    skip: int = 0,
+    # Defaults to the same 1000-doc ceiling the unpaginated endpoint always
+    # had, so existing full-list callers (POS/repair/payment customer
+    # pickers, dashboard cards) that call this with no params keep getting
+    # the whole list unchanged. Only the paginated Parties page passes an
+    # explicit limit=50.
+    limit: int = 1000,
+    search: Optional[str] = None,
+    customer_type: Optional[str] = None,
+    current_user: User = Depends(deps.get_current_user),
+):
+    query = _build_customer_query(search, customer_type)
+    customers = (
+        await db_manager.db.customers.find(query, {"_id": 0})
+        .sort([("name", 1), ("id", 1)])
+        .skip(skip)
+        .limit(limit)
+        .to_list(limit)
+    )
     return customers
+
+
+@router.get("/summary")
+async def get_customers_summary(
+    customer_type: Optional[str] = None,
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Aggregate totals independent of pagination, so the Parties stat tiles
+    stay accurate once the list itself only loads a page at a time. Filtered
+    by type only (not search), matching the stat cards' original behavior of
+    reflecting the whole walk-in/retailer set regardless of what's typed into
+    the search box."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+    query = _build_customer_query(None, customer_type)
+    pipeline = [
+        {"$match": query},
+        {"$group": {
+            "_id": None,
+            "total": {"$sum": 1},
+            "purchases": {"$sum": "$total_purchases"},
+            "outstanding": {"$sum": "$outstanding_balance"},
+        }},
+    ]
+    result = await db_manager.db.customers.aggregate(pipeline).to_list(1)
+    if not result:
+        return {"total": 0, "purchases": 0, "outstanding": 0}
+    return {"total": result[0]["total"], "purchases": result[0]["purchases"], "outstanding": result[0]["outstanding"]}
 
 @router.get("/{customer_id}", response_model=Customer)
 async def get_customer(

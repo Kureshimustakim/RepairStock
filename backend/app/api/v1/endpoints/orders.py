@@ -188,6 +188,20 @@ async def get_all_retailer_orders(
     orders = await db_manager.db.retailer_orders.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
     return orders
 
+@router.get("/pending-count")
+async def get_pending_order_count(
+    current_user: User = Depends(deps.get_staff_or_admin_user)
+):
+    """Count only, for the layout's notification bell -- avoids pulling every
+    retailer order into the client just to count pending ones."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+    count = await db_manager.db.retailer_orders.count_documents({"status": "Pending"})
+    return {"pending_count": count}
+
 @router.get("/{order_id}", response_model=RetailerOrder)
 async def get_retailer_order(
     order_id: str = Path(..., pattern=r"^(ORD|POS)-[A-Za-z0-9-]+$"),

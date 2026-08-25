@@ -21,72 +21,93 @@ async def get_dashboard_stats(
 
         today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
         month_start = today.replace(day=1)
+        today_iso = today.isoformat()
+        month_start_iso = month_start.isoformat()
 
-        all_sales = await db_manager.db.sales.find({}, {"_id": 0, "total": 1, "created_at": 1}).to_list(10000)
+        def _sum_facet(result, key):
+            rows = result[0][key] if result else []
+            return rows[0]["total"] if rows else 0
+
+        period_sum_facet = {
+            "today": [
+                {"$match": {"created_at": {"$gte": today_iso}}},
+                {"$group": {"_id": None, "total": {"$sum": "$total"}}},
+            ],
+            "month": [
+                {"$match": {"created_at": {"$gte": month_start_iso}}},
+                {"$group": {"_id": None, "total": {"$sum": "$total"}}},
+            ],
+        }
+
+        sales_result = await db_manager.db.sales.aggregate(
+            [{"$facet": period_sum_facet}]
+        ).to_list(1)
 
         # Also include retailer orders (approved/shipped/delivered)
-        all_retailer_orders = await db_manager.db.retailer_orders.find(
-            {"status": {"$in": ["Approved", "Shipped", "Delivered"]}},
-            {"_id": 0, "total": 1, "created_at": 1}
-        ).to_list(10000)
+        orders_result = await db_manager.db.retailer_orders.aggregate([
+            {"$match": {"status": {"$in": ["Approved", "Shipped", "Delivered"]}}},
+            {"$facet": period_sum_facet},
+        ]).to_list(1)
 
-        total_sales_today = sum(
-            s.get("total", 0) for s in all_sales
-            if s.get("created_at") and datetime.fromisoformat(s["created_at"]) >= today
-        ) + sum(
-            o.get("total", 0) for o in all_retailer_orders
-            if o.get("created_at") and datetime.fromisoformat(o["created_at"]) >= today
-        )
-        total_sales_month = sum(
-            s.get("total", 0) for s in all_sales
-            if s.get("created_at") and datetime.fromisoformat(s["created_at"]) >= month_start
-        ) + sum(
-            o.get("total", 0) for o in all_retailer_orders
-            if o.get("created_at") and datetime.fromisoformat(o["created_at"]) >= month_start
-        )
+        total_sales_today = _sum_facet(sales_result, "today") + _sum_facet(orders_result, "today")
+        total_sales_month = _sum_facet(sales_result, "month") + _sum_facet(orders_result, "month")
 
         # Repair revenue is tracked separately from product Sales, so it
         # doesn't get silently merged into (or double-count against) the
         # sales figures above -- counted at completion, since that's when
         # a repair's payment_status="Paid" actually means money was received.
-        paid_repairs = await db_manager.db.repair_jobs.find(
-            {"status": "Delivered", "payment_status": "Paid"},
-            {"_id": 0, "actual_cost": 1, "cost_estimate": 1, "completed_at": 1, "created_at": 1}
-        ).to_list(10000)
+        # _amount/_date mirror the old Python `actual_cost or cost_estimate`
+        # and `completed_at or created_at` fallbacks exactly (0/None both fall
+        # back, matching Python's `or` semantics -- $ifNull alone would not
+        # treat 0 as falsy).
+        repairs_result = await db_manager.db.repair_jobs.aggregate([
+            {"$match": {"status": "Delivered", "payment_status": "Paid"}},
+            {"$addFields": {
+                "_amount": {
+                    "$cond": [
+                        {"$and": [
+                            {"$ne": ["$actual_cost", None]},
+                            {"$ne": ["$actual_cost", 0]},
+                        ]},
+                        "$actual_cost",
+                        {"$ifNull": ["$cost_estimate", 0]},
+                    ]
+                },
+                "_date": {"$ifNull": ["$completed_at", "$created_at"]},
+            }},
+            {"$facet": {
+                "today": [
+                    {"$match": {"_date": {"$gte": today_iso}}},
+                    {"$group": {"_id": None, "total": {"$sum": "$_amount"}}},
+                ],
+                "month": [
+                    {"$match": {"_date": {"$gte": month_start_iso}}},
+                    {"$group": {"_id": None, "total": {"$sum": "$_amount"}}},
+                ],
+            }},
+        ]).to_list(1)
 
-        def _repair_amount(r):
-            return r.get("actual_cost") or r.get("cost_estimate", 0)
-
-        def _repair_date(r):
-            return r.get("completed_at") or r.get("created_at")
-
-        total_repair_revenue_today = sum(
-            _repair_amount(r) for r in paid_repairs
-            if _repair_date(r) and datetime.fromisoformat(_repair_date(r)) >= today
-        )
-        total_repair_revenue_month = sum(
-            _repair_amount(r) for r in paid_repairs
-            if _repair_date(r) and datetime.fromisoformat(_repair_date(r)) >= month_start
-        )
+        total_repair_revenue_today = _sum_facet(repairs_result, "today")
+        total_repair_revenue_month = _sum_facet(repairs_result, "month")
 
         total_customers = await db_manager.db.customers.count_documents({})
         total_products = await db_manager.db.products.count_documents({})
 
-        products = await db_manager.db.products.find({}, {"_id": 0, "current_stock": 1, "min_stock_level": 1}).to_list(10000)
-        low_stock_count = sum(
-            1 for p in products
-            if p.get("current_stock", 0) <= p.get("min_stock_level", 0)
+        low_stock_count = await db_manager.db.products.count_documents(
+            {"$expr": {"$lte": ["$current_stock", "$min_stock_level"]}}
         )
 
-        customers = await db_manager.db.customers.find(
-            {"outstanding_balance": {"$gt": 0}}, {"_id": 0, "outstanding_balance": 1}
-        ).to_list(10000)
-        pending_dues = sum(c.get("outstanding_balance", 0) for c in customers)
+        customers_due = await db_manager.db.customers.aggregate([
+            {"$match": {"outstanding_balance": {"$gt": 0}}},
+            {"$group": {"_id": None, "total": {"$sum": "$outstanding_balance"}}},
+        ]).to_list(1)
+        pending_dues = customers_due[0]["total"] if customers_due else 0
 
-        suppliers = await db_manager.db.suppliers.find(
-            {"outstanding_balance": {"$gt": 0}}, {"_id": 0, "outstanding_balance": 1}
-        ).to_list(10000)
-        pending_credits = sum(s.get("outstanding_balance", 0) for s in suppliers)
+        suppliers_due = await db_manager.db.suppliers.aggregate([
+            {"$match": {"outstanding_balance": {"$gt": 0}}},
+            {"$group": {"_id": None, "total": {"$sum": "$outstanding_balance"}}},
+        ]).to_list(1)
+        pending_credits = suppliers_due[0]["total"] if suppliers_due else 0
 
         return DashboardStats(
             total_sales_today=total_sales_today,

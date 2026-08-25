@@ -121,7 +121,11 @@ function generateClientId() {
 axiosInstance.interceptors.response.use(
   (response) => {
     if (response.config?.method === 'get') {
-      cacheResponse(response.config.url, response.data);
+      // getUri() bakes the serialized query string (skip/limit/search/...)
+      // into the key -- config.url alone is just the path, so two
+      // differently-paginated/filtered requests to the same endpoint would
+      // otherwise overwrite each other's cached response.
+      cacheResponse(axios.getUri(response.config), response.data);
     }
     return response;
   },
@@ -129,6 +133,7 @@ axiosInstance.interceptors.response.use(
     const config = error.config || {};
     const method = (config.method || 'get').toLowerCase();
     const requestUrl = config.url || '';
+    const cacheKey = axios.getUri(config);
     const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
     const isConnectivityFailure = !isAuthEndpoint && (
       error.code === 'ECONNABORTED' || error.message === 'Network Error' || !error.response ||
@@ -139,9 +144,9 @@ axiosInstance.interceptors.response.use(
     // on auth failures or on validation errors the backend actually answered.
     if (isConnectivityFailure && isOfflineCacheReady()) {
       if (method === 'get') {
-        const cached = await getCachedResponse(requestUrl);
+        const cached = await getCachedResponse(cacheKey);
         if (cached !== null) {
-          console.warn('Serving cached response for', requestUrl);
+          console.warn('Serving cached response for', cacheKey);
           return { data: cached, status: 200, statusText: 'OK (cached)', headers: {}, config };
         }
       } else if (['post', 'put', 'delete'].includes(method)) {
@@ -202,55 +207,62 @@ function App() {
   };
 
   useEffect(() => {
-    initOfflineCache();
+    (async () => {
+      // Awaited so the very first axiosInstance calls below (auto-login's
+      // /auth/me in particular) never race SQLite still opening/creating
+      // tables -- until this resolves, isOfflineCacheReady() is false and a
+      // connectivity failure on those early requests can't fall back to the
+      // cache/queue at all.
+      await initOfflineCache();
 
-    if (checkSessionTimeout()) {
-      removeToken();
-      setLoading(false);
-      return;
-    }
-
-    axios
-      .get(`${BACKEND_URL}/health`, { timeout: 5000 })
-      .then(() => {
-        console.log('✅ Backend connection successful at', BACKEND_URL);
-      })
-      .catch((error) => {
-        console.error('❌ Backend connection failed:', error.message);
-        console.error('Please ensure the backend server is running on', BACKEND_URL);
-        console.error('Start backend with: cd backend && python -m uvicorn app.main:app --reload');
-      });
-
-    const token = getSecureToken();
-    if (token) {
-      const proceedWithAutoLogin = () => {
-        axiosInstance
-          .get('/auth/me')
-          .then((res) => {
-            setUser(res.data);
-          })
-          .catch(() => {
-            removeToken();
-          })
-          .finally(() => {
-            setLoading(false);
-          });
-      };
-
-      if (isRememberedSession() && isBiometricEnabled()) {
-        verifyBiometric('Unlock RepairStock').then((verified) => {
-          if (verified) {
-            proceedWithAutoLogin();
-          } else {
-            setLoading(false);
-          }
-        });
-      } else {
-        proceedWithAutoLogin();
+      if (checkSessionTimeout()) {
+        removeToken();
+        setLoading(false);
+        return;
       }
-    } else {
-      setLoading(false);
-    }
+
+      axios
+        .get(`${BACKEND_URL}/health`, { timeout: 5000 })
+        .then(() => {
+          console.log('✅ Backend connection successful at', BACKEND_URL);
+        })
+        .catch((error) => {
+          console.error('❌ Backend connection failed:', error.message);
+          console.error('Please ensure the backend server is running on', BACKEND_URL);
+          console.error('Start backend with: cd backend && python -m uvicorn app.main:app --reload');
+        });
+
+      const token = getSecureToken();
+      if (token) {
+        const proceedWithAutoLogin = () => {
+          axiosInstance
+            .get('/auth/me')
+            .then((res) => {
+              setUser(res.data);
+            })
+            .catch(() => {
+              removeToken();
+            })
+            .finally(() => {
+              setLoading(false);
+            });
+        };
+
+        if (isRememberedSession() && isBiometricEnabled()) {
+          verifyBiometric('Unlock RepairStock').then((verified) => {
+            if (verified) {
+              proceedWithAutoLogin();
+            } else {
+              setLoading(false);
+            }
+          });
+        } else {
+          proceedWithAutoLogin();
+        }
+      } else {
+        setLoading(false);
+      }
+    })();
 
     const sessionCheckInterval = setInterval(() => {
       if (checkSessionTimeout()) {

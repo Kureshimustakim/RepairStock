@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
 from app.api import deps
 from app.db.session import db_manager
@@ -35,16 +35,68 @@ async def create_product(
     await db_manager.db.products.insert_one(doc)
     return product_obj
 
+def _build_product_query(search: Optional[str], category: Optional[str], stock_filter: Optional[str]) -> dict:
+    query = {}
+    if search:
+        # re.escape so metacharacters in a typed search (e.g. "iPhone 12+")
+        # match literally instead of being interpreted as regex syntax.
+        pattern = re.escape(security.sanitize_input(search, max_length=200))
+        query["$or"] = [
+            {"name": {"$regex": pattern, "$options": "i"}},
+            {"sku": {"$regex": pattern, "$options": "i"}},
+            {"serial_number": {"$regex": pattern, "$options": "i"}},
+            {"barcode": {"$regex": pattern, "$options": "i"}},
+        ]
+    if category and category != "all":
+        query["category"] = category
+    if stock_filter == "low":
+        query["$expr"] = {"$lte": ["$current_stock", "$min_stock_level"]}
+    elif stock_filter == "out":
+        query["current_stock"] = 0
+    return query
+
+
 @router.get("/", response_model=List[Product])
-async def get_products(current_user: User = Depends(deps.get_current_user)):
+async def get_products(
+    skip: int = 0,
+    # Defaults to the same 1000-doc ceiling the unpaginated endpoint always
+    # had, so existing full-catalog callers (POS product picker, repair parts
+    # picker, purchase item picker) that call this with no params keep
+    # getting the whole catalog unchanged. Only the paginated Products page
+    # passes an explicit limit=50.
+    limit: int = 1000,
+    search: Optional[str] = None,
+    category: Optional[str] = None,
+    stock_filter: Optional[str] = None,
+    current_user: User = Depends(deps.get_current_user),
+):
     if db_manager.db is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database connection not available",
         )
-    query = security.sanitize_mongodb_query({})
-    products = await db_manager.db.products.find(query, {"_id": 0}).to_list(1000)
+    query = _build_product_query(search, category, stock_filter)
+    products = (
+        await db_manager.db.products.find(query, {"_id": 0})
+        .sort([("name", 1), ("id", 1)])
+        .skip(skip)
+        .limit(limit)
+        .to_list(limit)
+    )
     return products
+
+
+@router.get("/categories")
+async def get_product_categories(current_user: User = Depends(deps.get_current_user)):
+    """Distinct category list for the filter dropdown -- kept in sync with
+    paginated products without needing the full catalog loaded client-side."""
+    if db_manager.db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection not available",
+        )
+    categories = await db_manager.db.products.distinct("category")
+    return sorted(c for c in categories if c)
 
 @router.get("/retailer", response_model=List[Product])
 async def get_retailer_products(current_user: User = Depends(deps.get_retailer_user)):

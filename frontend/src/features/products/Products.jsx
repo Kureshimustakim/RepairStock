@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { saveToDownloads } from '../../utils/saveFile';
@@ -29,13 +29,28 @@ export default function Products() {
     const [importOpen, setImportOpen] = useState(false);
     const [filtersOpen, setFiltersOpen] = useState(false);
 
-    const { data: products = [], isLoading } = useQuery({
-        queryKey: ['products'],
-        queryFn: async () => {
-            const res = await axiosInstance.get('/products');
+    const PAGE_SIZE = 50;
+    const {
+        data,
+        isLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
+        queryKey: ['products', 'list', searchQuery, categoryFilter, stockFilter],
+        queryFn: async ({ pageParam = 0 }) => {
+            const params = { skip: pageParam, limit: PAGE_SIZE };
+            if (searchQuery) params.search = searchQuery;
+            if (categoryFilter !== 'all') params.category = categoryFilter;
+            if (stockFilter !== 'all') params.stock_filter = stockFilter;
+            const res = await axiosInstance.get('/products', { params });
             return res.data;
-        }
+        },
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, allPages) =>
+            lastPage.length === PAGE_SIZE ? allPages.flat().length : undefined,
     });
+    const filteredProducts = data?.pages.flat() ?? [];
 
     const { data: suppliers = [] } = useQuery({
         queryKey: ['suppliers'],
@@ -43,22 +58,10 @@ export default function Products() {
     });
     const supplierNameById = Object.fromEntries(suppliers.map(s => [s.id, s.name]));
 
-    // Derived state for filtering
-    const filteredProducts = products.filter(product => {
-        const query = searchQuery.toLowerCase();
-        const matchesSearch = (product.name || '').toLowerCase().includes(query) ||
-            (product.sku || '').toLowerCase().includes(query) ||
-            (product.serial_number || '').toLowerCase().includes(query) ||
-            (product.barcode || '').toLowerCase().includes(query);
-        const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
-        const matchesStock = stockFilter === 'all' ||
-            (stockFilter === 'low' && product.current_stock <= product.min_stock_level) ||
-            (stockFilter === 'out' && product.current_stock === 0);
-
-        return matchesSearch && matchesCategory && matchesStock;
+    const { data: categories = [] } = useQuery({
+        queryKey: ['productCategories'],
+        queryFn: async () => (await axiosInstance.get('/products/categories')).data
     });
-
-    const categories = [...new Set(products.map(p => p.category))];
 
     const handleEdit = (product) => {
         setEditingProduct(product);
@@ -93,9 +96,24 @@ export default function Products() {
     };
 
     const handleExport = async () => {
+        // Exports everything matching the current filter, not just the
+        // page(s) loaded so far in the infinite-scroll list.
+        const params = { skip: 0, limit: 5000 };
+        if (searchQuery) params.search = searchQuery;
+        if (categoryFilter !== 'all') params.category = categoryFilter;
+        if (stockFilter !== 'all') params.stock_filter = stockFilter;
+        let exportRows;
+        try {
+            const res = await axiosInstance.get('/products', { params });
+            exportRows = res.data;
+        } catch (err) {
+            toast.error('Failed to export products');
+            return;
+        }
+
         const csvContent = [
             ['Name', 'SKU', 'Category', 'Quality', 'Cost Price', 'Retail Price', 'Wholesale Price', 'Stock', 'Min Stock Level', 'Supplier Name', 'Serial Number', 'Barcode', 'Description'],
-            ...filteredProducts.map(p => [
+            ...exportRows.map(p => [
                 p.name, p.sku, p.category, p.quality, p.cost_price, p.retail_price,
                 p.wholesale_price, p.current_stock, p.min_stock_level,
                 supplierNameById[p.supplier_id] || '', p.serial_number, p.barcode, p.description
@@ -202,6 +220,9 @@ export default function Products() {
                 onEdit={handleEdit}
                 onAdjustStock={(product) => setAdjustProduct(product)}
                 onViewHistory={(product) => setHistoryProduct(product)}
+                onLoadMore={fetchNextPage}
+                hasMore={hasNextPage}
+                loadingMore={isFetchingNextPage}
             />
 
             <ProductDialog
