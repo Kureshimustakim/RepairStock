@@ -6,6 +6,16 @@ import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Separator } from '../../components/ui/separator';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '../../components/ui/alert-dialog';
 import { ArrowLeft, Phone, Smartphone, Package, Pencil, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import StatusPill from './components/StatusPill';
@@ -27,6 +37,7 @@ export default function RepairDetail() {
     const [receiptOpen, setReceiptOpen] = useState(false);
     const [partsDialogOpen, setPartsDialogOpen] = useState(false);
     const [partsAdvanceStatus, setPartsAdvanceStatus] = useState(null);
+    const [partsPromptOpen, setPartsPromptOpen] = useState(false);
 
     const { data: job, isLoading } = useQuery({
         queryKey: ['repair-job', jobId],
@@ -66,16 +77,21 @@ export default function RepairDetail() {
             return;
         }
         if (statusId === 'Ready for Delivery' && !job.parts_used?.length) {
-            const usedParts = window.confirm(
-                'Were any parts used for this repair?\n\nTap OK to add them now, or Cancel to mark Ready for Delivery without parts.'
-            );
-            if (usedParts) {
-                setPartsAdvanceStatus('Ready for Delivery');
-                setPartsDialogOpen(true);
-                return;
-            }
+            setPartsPromptOpen(true);
+            return;
         }
         updateMutation.mutate({ status: statusId });
+    };
+
+    const handleSkipParts = () => {
+        setPartsPromptOpen(false);
+        updateMutation.mutate({ status: 'Ready for Delivery' });
+    };
+
+    const handleAddParts = () => {
+        setPartsPromptOpen(false);
+        setPartsAdvanceStatus('Ready for Delivery');
+        setPartsDialogOpen(true);
     };
 
     const handleTerminalTap = (statusId, label) => {
@@ -281,6 +297,21 @@ export default function RepairDetail() {
                     </Button>
                 )}
             </div>
+
+            <AlertDialog open={partsPromptOpen} onOpenChange={setPartsPromptOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Were any parts used?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Add them now so inventory and the final cost stay accurate, or skip and mark this job Ready for Delivery without parts.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={handleSkipParts}>Skip</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleAddParts}>Add Parts</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             <CompletePaymentSheet
                 job={job}

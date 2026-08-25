@@ -52,7 +52,7 @@ async def create_purchase(
         # keeps its own supplier + price regardless of this).
         for item in purchase_input.items:
             existing_product = await db_manager.db.products.find_one(
-                {"id": item.product_id}, {"_id": 0, "cost_price": 1, "name": 1}
+                {"id": item.product_id}, {"_id": 0, "cost_price": 1, "name": 1, "current_stock": 1}
             )
             if existing_product is None:
                 raise HTTPException(
@@ -70,6 +70,24 @@ async def create_purchase(
                 },
             )
             updated_stock.append(item)
+            old_stock = existing_product.get("current_stock", 0)
+            # Same inventory_audit collection the Stock History dialog reads,
+            # so a purchase shows up alongside manual adjustments in one
+            # timeline, and its brand tag (e.g. "Mercury"/"FLYCDI") rolls up
+            # into that product's per-brand totals.
+            await db_manager.db.inventory_audit.insert_one({
+                "event": "purchase",
+                "product_id": item.product_id,
+                "product_name": existing_product.get("name"),
+                "old_stock": old_stock,
+                "new_stock": old_stock + item.quantity,
+                "quantity": item.quantity,
+                "reason": f"Purchase from {purchase_input.supplier_name}",
+                "notes": None,
+                "brand": item.brand,
+                "created_by": current_user.username,
+                "created_at": doc["created_at"],
+            })
             if existing_product.get("cost_price") != item.price:
                 await db_manager.db.product_price_history.insert_one({
                     "id": str(uuid.uuid4()),

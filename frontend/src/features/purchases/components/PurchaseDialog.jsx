@@ -9,6 +9,7 @@ import { Label } from '../../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
 import { Card } from '../../../components/ui/card';
 import DatePicker from '../../../components/DatePicker';
+import ProductCombobox from '../../../components/ProductCombobox';
 import { Plus, X, Package, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -27,6 +28,7 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null, pr
     const [currentItemId, setCurrentItemId] = useState('');
     const [currentQty, setCurrentQty] = useState(1);
     const [currentPrice, setCurrentPrice] = useState('');
+    const [currentBrand, setCurrentBrand] = useState('');
 
     // Fetch Data
     const { data: suppliers = [] } = useQuery({ queryKey: ['suppliers'], queryFn: async () => (await axiosInstance.get('/suppliers')).data });
@@ -102,11 +104,13 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null, pr
             product_name: currentProduct.name,
             quantity: Number(currentQty),
             price: Number(currentPrice),
-            total: Number(currentQty) * Number(currentPrice)
+            total: Number(currentQty) * Number(currentPrice),
+            brand: currentBrand || null,
         }]);
         setCurrentItemId('');
         setCurrentQty(1);
         setCurrentPrice('');
+        setCurrentBrand('');
     };
 
     const removeItem = (index) => {
@@ -202,20 +206,16 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null, pr
                         <h4 className="font-semibold text-sm">Add Items</h4>
                         <div className="grid grid-cols-2 sm:grid-cols-12 gap-2">
                             <div className="col-span-2 sm:col-span-5">
-                                <Select value={currentItemId} onValueChange={id => {
-                                    setCurrentItemId(id);
-                                    const p = products.find(x => x.id === id);
-                                    if (p) setCurrentPrice(p.cost_price || '');
-                                }}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select Product" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {products.map(p => (
-                                            <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <ProductCombobox
+                                    products={products}
+                                    value={currentItemId}
+                                    onChange={id => {
+                                        setCurrentItemId(id);
+                                        const p = products.find(x => x.id === id);
+                                        if (p) setCurrentPrice(p.cost_price || '');
+                                    }}
+                                    placeholder="Select Product"
+                                />
                             </div>
                             <div className="col-span-1 sm:col-span-2">
                                 <Input type="number" placeholder="Qty" value={currentQty} onChange={e => setCurrentQty(e.target.value)} />
@@ -226,6 +226,9 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null, pr
                             <div className="col-span-2 sm:col-span-2">
                                 <Button onClick={addItem} className="w-full" variant="secondary">Add</Button>
                             </div>
+                            <div className="col-span-2 sm:col-span-5">
+                                <Input placeholder="Brand (optional, e.g. Mercury)" value={currentBrand} onChange={e => setCurrentBrand(e.target.value)} />
+                            </div>
                         </div>
 
                         {items.length > 0 && (
@@ -234,7 +237,10 @@ export default function PurchaseDialog({ open, onOpenChange, purchase = null, pr
                                     <div key={idx} className="flex items-center justify-between gap-2 bg-card p-2 rounded border text-sm">
                                         <div className="flex items-center gap-2 min-w-0">
                                             <Package className="w-4 h-4 text-primary shrink-0" />
-                                            <span className="truncate">{item.product_name}</span>
+                                            <span className="truncate">
+                                                {item.product_name}
+                                                {item.brand && <span className="text-muted-foreground"> ({item.brand})</span>}
+                                            </span>
                                         </div>
                                         <div className="flex items-center gap-4 shrink-0">
                                             <span className="whitespace-nowrap">{item.quantity} x ₹{item.price} = <b>₹{item.total}</b></span>

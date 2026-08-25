@@ -132,6 +132,7 @@ class StockAdjustment(BaseModel):
     quantity: int  # positive = add, negative = remove
     reason: str  # Damaged, Lost, Correction, Opening Stock, Found, Other
     notes: OptionalType[str] = None
+    brand: OptionalType[str] = None  # e.g. "Mercury", "FLYCDI" -- only meaningful when adding stock
 
 
 @router.post("/{product_id}/adjust-stock")
@@ -173,6 +174,7 @@ async def adjust_stock(
         "quantity": adjustment.quantity,
         "reason": adjustment.reason,
         "notes": adjustment.notes,
+        "brand": adjustment.brand,
         "created_by": current_user.username,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }

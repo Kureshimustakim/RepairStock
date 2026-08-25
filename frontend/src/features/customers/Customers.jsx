@@ -108,7 +108,7 @@ export default function Customers({ typeFilter = 'all' }) {
     return (
         <div className="space-y-6 animate-in fade-in-50">
             <div className="grid grid-cols-3 gap-2">
-                <StatTile compact label={isRetailerView ? 'Total Retailer' : 'Total Customers'} value={stats.total} icon={Users} color="primary" />
+                <StatTile compact label={isRetailerView ? 'Total Retailers' : 'Total Customers'} value={stats.total} icon={Users} color="primary" />
                 <StatTile compact label="Total Purchases" value={`₹${stats.purchases.toLocaleString('en-IN')}`} icon={TrendingUp} color="green" />
                 <StatTile compact label="Outstanding" value={`₹${stats.outstanding.toLocaleString('en-IN')}`} icon={IndianRupee} color="red" />
             </div>

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
-import { Pencil, Trash2, MessageCircle, Shield, Clock, Share2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
+import { Pencil, Trash2, MessageCircle, Shield, Clock, Share2, ChevronDown, ChevronUp, Loader2, X, Phone } from 'lucide-react';
 import { shareBinaryFile } from '../../../utils/shareFile';
 
 const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -56,7 +56,10 @@ export default function CustomerViewDialog({ open, onOpenChange, customer, onEdi
                                         <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-blue-100 text-blue-700 rounded-full shrink-0">Retailer</span>
                                     )}
                                 </div>
-                                <p className="text-sm text-muted-foreground truncate">{customer.phone}</p>
+                                <p className="flex items-center gap-1 text-sm text-muted-foreground truncate">
+                                    <Phone className="w-3.5 h-3.5 shrink-0" />
+                                    {customer.phone}
+                                </p>
                             </div>
                         </div>
                         <div className="flex items-center gap-0.5 shrink-0">

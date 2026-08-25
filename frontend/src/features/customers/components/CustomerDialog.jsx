@@ -19,7 +19,7 @@ const customerSchema = z.object({
     email: z.string().email().optional().or(z.literal('')),
     address: z.string().optional(),
     customer_type: z.enum(['walk_in', 'retailer']),
-    credit_limit: z.union([z.coerce.number().min(0), z.literal('')]).optional(),
+    credit_limit: z.union([z.literal(''), z.coerce.number().min(0)]).optional(),
 });
 
 export default function CustomerDialog({ open, onOpenChange, customer, defaultType = 'walk_in' }) {

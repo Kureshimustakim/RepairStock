@@ -15,7 +15,7 @@ const REASONS = ['Damaged', 'Lost', 'Correction', 'Opening Stock', 'Found', 'Ret
 export default function StockAdjustDialog({ open, onOpenChange, product }) {
     const queryClient = useQueryClient();
     const { register, handleSubmit, reset, setValue, watch } = useForm({
-        defaultValues: { quantity: '', reason: '', notes: '' }
+        defaultValues: { quantity: '', reason: '', notes: '', brand: '' }
     });
 
     const reason = watch('reason');
@@ -26,6 +26,7 @@ export default function StockAdjustDialog({ open, onOpenChange, product }) {
                 quantity: parseInt(data.quantity),
                 reason: data.reason,
                 notes: data.notes || null,
+                brand: data.brand || null,
             });
         },
         onSuccess: () => {
@@ -77,6 +78,11 @@ export default function StockAdjustDialog({ open, onOpenChange, product }) {
                                 ))}
                             </SelectContent>
                         </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Brand (optional, e.g. Mercury)</Label>
+                        <Input placeholder="Only relevant when adding stock" {...register('brand')} />
                     </div>
 
                     <div className="space-y-2">

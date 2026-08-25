@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
-import { Pencil, Trash2, MessageCircle, Clock, Share2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
+import { Pencil, Trash2, MessageCircle, Clock, Share2, ChevronDown, ChevronUp, Loader2, X, Phone } from 'lucide-react';
 import { shareBinaryFile } from '../../../utils/shareFile';
 
 const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -51,7 +51,10 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                             </div>
                             <div className="min-w-0">
                                 <DialogTitle className="truncate">{supplier.name}</DialogTitle>
-                                <p className="text-sm text-muted-foreground truncate">{supplier.phone}</p>
+                                <p className="flex items-center gap-1 text-sm text-muted-foreground truncate">
+                                    <Phone className="w-3.5 h-3.5 shrink-0" />
+                                    {supplier.phone}
+                                </p>
                             </div>
                         </div>
                         <div className="flex items-center gap-0.5 shrink-0">

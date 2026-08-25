@@ -9,6 +9,7 @@ class PurchaseItem(BaseModel):
     quantity: int = Field(gt=0)
     price: float = Field(ge=0)
     total: float = Field(ge=0)
+    brand: Optional[str] = None  # e.g. "Mercury", "FLYCDI" -- which maker this batch came from
 
 class Purchase(BaseModel):
     model_config = ConfigDict(extra="ignore")

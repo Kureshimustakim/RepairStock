@@ -8,7 +8,7 @@ import { Input } from '../../../components/ui/input';
 import { Label } from '../../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
 import { toast } from 'sonner';
-import { Loader2, Plus, Trash2, Package } from 'lucide-react';
+import { Loader2, Plus, Trash2, Package, AlertTriangle } from 'lucide-react';
 
 const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN')}`;
 
@@ -154,6 +154,14 @@ export default function PartsEditorDialog({ open, onOpenChange, job, advanceStat
                         ))}
                         {parts.length > 0 && (
                             <p className="text-xs text-right text-muted-foreground">Parts total: {fmt(partsTotal)}</p>
+                        )}
+                        {partsTotal > (job.cost_estimate || 0) && (
+                            <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 flex items-start gap-2">
+                                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                <p className="text-xs text-amber-700">
+                                    Parts cost ({fmt(partsTotal)}) is more than the original estimate ({fmt(job.cost_estimate)}) — you may want to adjust the Final Amount.
+                                </p>
+                            </div>
                         )}
                     </div>
                 </div>

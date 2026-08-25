@@ -18,6 +18,17 @@ export default function ProductHistoryDialog({ open, onOpenChange, product }) {
 
     const fmt = (val) => `₹${(val ?? 0).toLocaleString('en-IN')}`;
 
+    // Total ever brought in per brand (only counts stock-increase entries
+    // that were tagged with a brand) -- not a live "remaining by brand"
+    // count, since sales/repairs don't record which brand's units they used.
+    const brandTotals = stockHistory.reduce((acc, h) => {
+        if (h.quantity > 0 && h.brand) {
+            acc[h.brand] = (acc[h.brand] || 0) + h.quantity;
+        }
+        return acc;
+    }, {});
+    const brandEntries = Object.entries(brandTotals).sort((a, b) => b[1] - a[1]);
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
@@ -58,6 +69,19 @@ export default function ProductHistoryDialog({ open, onOpenChange, product }) {
                         )}
                     </div>
 
+                    {brandEntries.length > 0 && (
+                        <div>
+                            <h3 className="font-bold text-sm mb-2">By Brand (total ever purchased)</h3>
+                            <div className="flex flex-wrap gap-1.5">
+                                {brandEntries.map(([brand, qty]) => (
+                                    <span key={brand} className="text-xs font-semibold bg-muted px-2 py-1 rounded-full">
+                                        {brand} — {qty}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     <div>
                         <div className="flex items-center gap-2 mb-3">
                             <Package className="w-4 h-4 text-muted-foreground" />
@@ -70,6 +94,7 @@ export default function ProductHistoryDialog({ open, onOpenChange, product }) {
                                         <div className="min-w-0">
                                             <p className="font-medium">
                                                 {h.reason}
+                                                {h.brand ? <span className="text-muted-foreground"> · {h.brand}</span> : null}
                                                 {h.notes ? <span className="text-muted-foreground"> — {h.notes}</span> : null}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
