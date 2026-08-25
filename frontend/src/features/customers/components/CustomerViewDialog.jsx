@@ -56,10 +56,10 @@ export default function CustomerViewDialog({ open, onOpenChange, customer, onEdi
                                         <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-blue-100 text-blue-700 rounded-full shrink-0">Retailer</span>
                                     )}
                                 </div>
-                                <p className="flex items-center gap-1 text-sm text-muted-foreground truncate">
+                                <a href={`tel:${customer.phone}`} className="flex items-center gap-1 text-sm text-primary truncate w-fit" title="Call customer">
                                     <Phone className="w-3.5 h-3.5 shrink-0" />
                                     {customer.phone}
-                                </p>
+                                </a>
                             </div>
                         </div>
                         <div className="flex items-center gap-0.5 shrink-0">

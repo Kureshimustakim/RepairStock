@@ -51,10 +51,10 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                             </div>
                             <div className="min-w-0">
                                 <DialogTitle className="truncate">{supplier.name}</DialogTitle>
-                                <p className="flex items-center gap-1 text-sm text-muted-foreground truncate">
+                                <a href={`tel:${supplier.phone}`} className="flex items-center gap-1 text-sm text-primary truncate w-fit" title="Call supplier">
                                     <Phone className="w-3.5 h-3.5 shrink-0" />
                                     {supplier.phone}
-                                </p>
+                                </a>
                             </div>
                         </div>
                         <div className="flex items-center gap-0.5 shrink-0">
