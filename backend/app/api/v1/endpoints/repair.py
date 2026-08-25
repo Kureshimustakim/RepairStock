@@ -367,8 +367,12 @@ async def update_repair_job(
                 status_code=400,
                 detail="Parts used cannot be changed after a repair has been delivered",
             )
-        # Deduct inventory for new parts (compare with existing parts)
-        old_parts = job.get("parts_used", [])
+        # Deduct inventory for new parts (compare with existing parts).
+        # Must be `or []`, not `.get(key, [])` -- every job is created with
+        # parts_used explicitly stored as None (the model's default), so the
+        # dict-default form never kicks in and the first parts update on any
+        # job crashes iterating over None.
+        old_parts = job.get("parts_used") or []
         old_parts_map = {}
         for p in old_parts:
             pid = p.get("product_id") if isinstance(p, dict) else p.product_id
@@ -622,7 +626,7 @@ async def get_repair_receipt(
         "imei": job.get("imei"),
         "problem": job.get("problem"),
         "status": job.get("status"),
-        "parts_used": job.get("parts_used", []),
+        "parts_used": job.get("parts_used") or [],
         "parts_total": parts_total,
         "cost_estimate": job.get("cost_estimate", 0),
         "actual_cost": job.get("actual_cost"),
