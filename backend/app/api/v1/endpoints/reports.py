@@ -719,7 +719,8 @@ def _build_ledger_pdf(party: dict, ledger: dict, shop: ShopProfile, *, they_owe_
                 ("Phone", party.get("phone") or "-"),
             ]),
         ],
-        items_header=["Date", "Description", "You Gave", "You Got", "Balance"],
+        items_header=["Date", "Description", "You Gave", "You Got", "Balance"] if they_owe_us
+        else ["Date", "Description", "You Owe", "You Paid", "Balance"],
         items=items or [["-", "No transactions yet", "-", "-", "-"]],
         subtotal_rows=[],
         total_label="Closing Balance",

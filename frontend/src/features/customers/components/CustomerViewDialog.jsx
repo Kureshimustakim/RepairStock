@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
-import { Mail, MapPin, Pencil, Trash2, MessageCircle, Shield, Clock, Share2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
+import { Pencil, Trash2, MessageCircle, Shield, Clock, Share2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
 import { shareBinaryFile } from '../../../utils/shareFile';
 
 const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -83,15 +83,12 @@ export default function CustomerViewDialog({ open, onOpenChange, customer, onEdi
                 <div className="space-y-4 min-w-0">
                     {(customer.email || customer.address || customer.portal_user_id) && (
                         <div className="grid gap-2 text-sm">
-                            {customer.email && (
-                                <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                                    <Mail className="w-4 h-4 shrink-0" /> <span className="truncate">{customer.email}</span>
-                                </div>
-                            )}
-                            {customer.address && (
-                                <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                                    <MapPin className="w-4 h-4 shrink-0" /> <span className="truncate">{customer.address}</span>
-                                </div>
+                            {(customer.email || customer.address) && (
+                                <p className="text-muted-foreground truncate">
+                                    {customer.email}
+                                    {customer.email && customer.address && <span className="text-muted-foreground/40 mx-1.5">|</span>}
+                                    {customer.address}
+                                </p>
                             )}
                             {customer.portal_user_id && (
                                 <span className="text-[10px] font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full w-fit">Portal Active ✓</span>

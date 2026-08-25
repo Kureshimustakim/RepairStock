@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { axiosInstance } from '../../../App';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
-import { Mail, MapPin, Pencil, Trash2, MessageCircle, Clock, Share2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
+import { Pencil, Trash2, MessageCircle, Clock, Share2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
 import { shareBinaryFile } from '../../../utils/shareFile';
 
 const fmt = (val) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -73,16 +73,11 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                 <div className="space-y-4 min-w-0">
                     {(supplier.email || supplier.address) && (
                         <div className="grid gap-2 text-sm">
-                            {supplier.email && (
-                                <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                                    <Mail className="w-4 h-4 shrink-0" /> <span className="truncate">{supplier.email}</span>
-                                </div>
-                            )}
-                            {supplier.address && (
-                                <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                                    <MapPin className="w-4 h-4 shrink-0" /> <span className="truncate">{supplier.address}</span>
-                                </div>
-                            )}
+                            <p className="text-muted-foreground truncate">
+                                {supplier.email}
+                                {supplier.email && supplier.address && <span className="text-muted-foreground/40 mx-1.5">|</span>}
+                                {supplier.address}
+                            </p>
                         </div>
                     )}
 
@@ -133,8 +128,8 @@ export default function SupplierViewDialog({ open, onOpenChange, supplier, onEdi
                                         <tr className="text-muted-foreground">
                                             <th className="text-left font-semibold px-2 py-1.5 whitespace-nowrap">Date</th>
                                             <th className="text-left font-semibold px-2 py-1.5">Description</th>
-                                            <th className="text-right font-semibold px-2 py-1.5 whitespace-nowrap">You Gave (₹)</th>
-                                            <th className="text-right font-semibold px-2 py-1.5 whitespace-nowrap">You Got (₹)</th>
+                                            <th className="text-right font-semibold px-2 py-1.5 whitespace-nowrap">You Owe (₹)</th>
+                                            <th className="text-right font-semibold px-2 py-1.5 whitespace-nowrap">You Paid (₹)</th>
                                             <th className="text-right font-semibold px-2 py-1.5 whitespace-nowrap">Balance (₹)</th>
                                         </tr>
                                     </thead>
