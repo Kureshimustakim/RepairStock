@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.api.v1.api import api_router
 from app.core.config import settings
@@ -129,6 +130,9 @@ def create_application() -> FastAPI:
         allow_headers=["*"],
     )
     app.add_middleware(SecurityHeadersMiddleware)
+    # Compresses list-heavy JSON responses (Products, Customers, Sales, ...)
+    # before they go out over the wire -- meaningful on mobile data, free.
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     # Routes
     app.include_router(api_router, prefix=settings.API_V1_STR)
