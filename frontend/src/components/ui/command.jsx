@@ -50,7 +50,15 @@ CommandInput.displayName = CommandPrimitive.Input.displayName
 const CommandList = React.forwardRef(({ className, ...props }, ref) => (
   <CommandPrimitive.List
     ref={ref}
-    className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
+    className={cn(
+      // Clamped to whatever room Radix actually found for the popover
+      // (falls back to the old fixed 300px outside a Popover, e.g. inside
+      // CommandDialog) -- a plain 300px cap could run the list off the top
+      // of the screen when the trigger sits low enough that the popover
+      // flips upward with less than 300px of clearance above it.
+      "max-h-[min(300px,var(--radix-popover-content-available-height,300px))] overflow-y-auto overflow-x-hidden",
+      className
+    )}
     {...props} />
 ))
 
