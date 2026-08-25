@@ -31,6 +31,8 @@ import RepairDetail from './features/repairs/RepairDetail';
 import { Toaster } from './components/ui/sonner';
 import { getSecureToken, removeToken, checkSessionTimeout, isRememberedSession } from './utils/security';
 import { isBiometricEnabled, verifyBiometric } from './utils/biometric';
+import { initOfflineCache, isOfflineCacheReady, cacheResponse, getCachedResponse, enqueueOperation } from './utils/offlineCache';
+import { initSyncEngine, mapRequestToOperation } from './utils/syncEngine';
 import './App.css';
 
 // Create a client. Data fetched within the last minute is treated as fresh
@@ -111,12 +113,55 @@ axiosInstance.interceptors.request.use(
   }
 );
 
+function generateClientId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
 axiosInstance.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  (response) => {
+    if (response.config?.method === 'get') {
+      cacheResponse(response.config.url, response.data);
+    }
+    return response;
+  },
+  async (error) => {
     const config = error.config || {};
+    const method = (config.method || 'get').toLowerCase();
     const requestUrl = config.url || '';
     const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+    const isConnectivityFailure = !isAuthEndpoint && (
+      error.code === 'ECONNABORTED' || error.message === 'Network Error' || !error.response ||
+      [502, 503, 504].includes(error.response?.status)
+    );
+
+    // Fall back to cache/queue only on genuine connectivity failures — never
+    // on auth failures or on validation errors the backend actually answered.
+    if (isConnectivityFailure && isOfflineCacheReady()) {
+      if (method === 'get') {
+        const cached = await getCachedResponse(requestUrl);
+        if (cached !== null) {
+          console.warn('Serving cached response for', requestUrl);
+          return { data: cached, status: 200, statusText: 'OK (cached)', headers: {}, config };
+        }
+      } else if (['post', 'put', 'delete'].includes(method)) {
+        let payload = {};
+        try { payload = typeof config.data === 'string' ? JSON.parse(config.data) : (config.data || {}); } catch { payload = {}; }
+        const op = mapRequestToOperation(method, requestUrl, payload);
+        if (op) {
+          const opId = generateClientId();
+          if (op.action === 'create') {
+            payload = { ...payload, id: payload.id || generateClientId() };
+            op.payload = payload;
+          }
+          const queued = await enqueueOperation({ op_id: opId, ...op });
+          if (queued) {
+            console.warn('Queued offline operation:', op.entity, op.action);
+            return { data: { queued: true, op_id: opId, ...payload }, status: 202, statusText: 'Accepted (queued offline)', headers: {}, config };
+          }
+        }
+      }
+    }
 
     if (error.code === 'ECONNABORTED' || error.message === 'Network Error' || !error.response) {
       console.error('❌ Backend connection failed. Please ensure the backend server is running on', BACKEND_URL);
@@ -157,6 +202,8 @@ function App() {
   };
 
   useEffect(() => {
+    initOfflineCache();
+
     if (checkSessionTimeout()) {
       removeToken();
       setLoading(false);
@@ -217,6 +264,14 @@ function App() {
 
     return () => clearInterval(sessionCheckInterval);
   }, []);
+
+  // Runs once per authenticated session (full page reloads on logout reset
+  // this, so there's no risk of piling up duplicate network listeners).
+  useEffect(() => {
+    if (user) {
+      initSyncEngine(axiosInstance, queryClient);
+    }
+  }, [user]);
 
   if (loading) {
     return (

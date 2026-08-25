@@ -1,13 +1,24 @@
 import { useState, useEffect } from 'react';
-import { Fingerprint } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { useQueryClient } from '@tanstack/react-query';
+import { Fingerprint, RefreshCw, AlertTriangle, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card } from '../components/ui/card';
+import { Button } from '../components/ui/button';
+import { axiosInstance } from '../App';
 import { isRememberedSession } from '../utils/security';
 import { isBiometricAvailable, isBiometricEnabled, setBiometricEnabled, verifyBiometric } from '../utils/biometric';
+import { getConflictOperations, countPendingOperations, resetToPending, removePendingOperation } from '../utils/offlineCache';
+import { triggerSync } from '../utils/syncEngine';
 
 export default function Preferences() {
+    const queryClient = useQueryClient();
     const [biometricAvailable, setBiometricAvailable] = useState(false);
     const [biometricEnabled, setBiometricEnabledState] = useState(false);
+    const [pendingCount, setPendingCount] = useState(0);
+    const [conflicts, setConflicts] = useState([]);
+    const [syncing, setSyncing] = useState(false);
+    const isNative = Capacitor.isNativePlatform();
 
     useEffect(() => {
         if (isRememberedSession()) {
@@ -15,6 +26,36 @@ export default function Preferences() {
             setBiometricEnabledState(isBiometricEnabled());
         }
     }, []);
+
+    const refreshSyncState = async () => {
+        setPendingCount(await countPendingOperations());
+        setConflicts(await getConflictOperations());
+    };
+
+    useEffect(() => {
+        if (isNative) refreshSyncState();
+    }, [isNative]);
+
+    const handleSyncNow = async () => {
+        setSyncing(true);
+        try {
+            await triggerSync(axiosInstance, queryClient);
+            await refreshSyncState();
+        } finally {
+            setSyncing(false);
+        }
+    };
+
+    const handleRetry = async (op) => {
+        await resetToPending(op.op_id);
+        await handleSyncNow();
+    };
+
+    const handleDiscard = async (op) => {
+        await removePendingOperation(op.op_id);
+        await refreshSyncState();
+        toast.success('Discarded — this change will not be saved to the server');
+    };
 
     const handleToggleBiometric = async () => {
         if (biometricEnabled) {
@@ -61,6 +102,67 @@ export default function Preferences() {
                     >
                         {biometricEnabled ? 'Turn off' : 'Turn on'}
                     </button>
+                </Card>
+            )}
+
+            {isNative && (
+                <Card className="p-5 space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-sm font-semibold text-foreground">Offline Sync</h2>
+                            <p className="text-sm text-muted-foreground">
+                                {pendingCount > 0
+                                    ? `${pendingCount} change(s) waiting to sync to the server.`
+                                    : 'Everything on this device is synced.'}
+                            </p>
+                        </div>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleSyncNow}
+                            disabled={syncing}
+                            className="shrink-0"
+                        >
+                            <RefreshCw size={14} className={`mr-1.5 ${syncing ? 'animate-spin' : ''}`} />
+                            Sync now
+                        </Button>
+                    </div>
+
+                    {conflicts.length > 0 && (
+                        <div className="space-y-2 pt-2 border-t border-border">
+                            <div className="flex items-center gap-2 text-amber-600">
+                                <AlertTriangle size={16} />
+                                <h3 className="text-sm font-semibold">
+                                    {conflicts.length} change(s) couldn't be saved
+                                </h3>
+                            </div>
+                            <div className="space-y-2">
+                                {conflicts.map((op) => (
+                                    <div key={op.op_id} className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2">
+                                        <p className="text-sm font-medium text-foreground capitalize">
+                                            {op.action} {op.entity}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {op.conflict_reason || 'The server rejected this change.'}
+                                        </p>
+                                        <div className="flex gap-2">
+                                            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => handleRetry(op)}>
+                                                <RefreshCw size={12} className="mr-1" /> Retry
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="h-7 text-xs text-red-600 hover:text-red-700"
+                                                onClick={() => handleDiscard(op)}
+                                            >
+                                                <Trash2 size={12} className="mr-1" /> Discard
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </Card>
             )}
         </div>

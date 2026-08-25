@@ -16,6 +16,7 @@ from app.api.v1.endpoints import (
     upload,
     notifications,
     dashboard,
+    sync,
     shop,
     audit,
 )
@@ -41,6 +42,7 @@ api_router.include_router(upload.router, prefix="/upload", tags=["Upload"])
 api_router.include_router(
     notifications.router, prefix="/notifications", tags=["Notifications"]
 )
+api_router.include_router(sync.router, prefix="/sync", tags=["Sync"])
 api_router.include_router(shop.router, prefix="/shop", tags=["Shop"])
 api_router.include_router(audit.router, prefix="/audit-log", tags=["Audit Log"])
 
