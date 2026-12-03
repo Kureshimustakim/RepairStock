@@ -63,3 +63,10 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
 - [ ] Add the two signing secrets on GitHub (needs the owner's GitHub login)
 - [ ] Push to `main`, Render deploys
 - [ ] Install APK on phone over USB; owner checks one by one
+
+### Where things stand (2026-12-03)
+- All code committed locally on `main` (a5dec06), not pushed yet.
+- Waiting on the owner to add the two GitHub secrets (Settings > Secrets and variables > Actions).
+  Base64 text: AppData/Local/RepairStock/signing/keystore-base64.txt; password in keystore-password.txt.
+- adb ready at AppData/Local/RepairStock/tools/platform-tools; phone SM-N970F shows as connected.
+- Next: push main, wait for the "Build Android APK" run, download the artifact, uninstall the old app once, adb install.
