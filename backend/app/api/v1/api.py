@@ -1,100 +1,20 @@
-from typing import List
-from fastapi import APIRouter, Depends, Request, Query as FastAPIQuery
-from app.api import deps
+from fastapi import APIRouter
+
 from app.api.v1.endpoints import (
-    auth,
-    users,
-    products,
-    customers,
-    suppliers,
-    sales,
-    purchases,
-    payments,
-    repair,
-    orders,
-    reports,
-    upload,
-    notifications,
-    dashboard,
-    sync,
-    shop,
-    audit,
+    auth, bills, catalog, damaged, data, documents, money, parties, repairs, reports, shop,
 )
-from app.models.product import Product
-from app.models.orders import RetailerOrder, RetailerOrderCreate
-from app.models.retailer_payment import RetailerPayment, RetailerPaymentCreate
-from app.models.user import User
 
 api_router = APIRouter()
 api_router.include_router(auth.router, prefix="/auth", tags=["Auth"])
-api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
-api_router.include_router(users.router, prefix="/users", tags=["Users"])
-api_router.include_router(products.router, prefix="/products", tags=["Products"])
-api_router.include_router(customers.router, prefix="/customers", tags=["Customers"])
-api_router.include_router(suppliers.router, prefix="/suppliers", tags=["Suppliers"])
-api_router.include_router(sales.router, prefix="/sales", tags=["Sales"])
-api_router.include_router(purchases.router, prefix="/purchases", tags=["Purchases"])
-api_router.include_router(payments.router, prefix="/payments", tags=["Payments"])
-api_router.include_router(repair.router, prefix="/repair-jobs", tags=["Repair Jobs"])
-api_router.include_router(orders.router, prefix="/orders", tags=["Orders"])
-api_router.include_router(reports.router, prefix="/reports", tags=["Reports"])
-api_router.include_router(upload.router, prefix="/upload", tags=["Upload"])
-api_router.include_router(
-    notifications.router, prefix="/notifications", tags=["Notifications"]
-)
-api_router.include_router(sync.router, prefix="/sync", tags=["Sync"])
 api_router.include_router(shop.router, prefix="/shop", tags=["Shop"])
-api_router.include_router(audit.router, prefix="/audit-log", tags=["Audit Log"])
-
-# Legacy/compatibility routes (frontend still calling /v1/retailer/*)
-
-@api_router.get("/retailer/products", response_model=List[Product])
-async def retailer_products_alias(
-    current_user: User = Depends(deps.get_retailer_user)
-):
-    return await products.get_retailer_products(current_user)
-
-@api_router.get("/retailer/orders", response_model=List[RetailerOrder])
-async def retailer_orders_alias(
-    current_user: User = Depends(deps.get_retailer_user)
-):
-    return await orders.get_retailer_orders(current_user)
-
-@api_router.post("/retailer/orders", response_model=RetailerOrder)
-async def retailer_orders_create_alias(
-    order_input: RetailerOrderCreate,
-    current_user: User = Depends(deps.get_retailer_user)
-):
-    return await orders.create_retailer_order(order_input, current_user)
-
-@api_router.get("/retailer/credit-balance")
-async def retailer_credit_balance_alias(
-    current_user: User = Depends(deps.get_retailer_user)
-):
-    return await orders.get_retailer_credit_balance(current_user)
-
-@api_router.get("/retailer/ledger")
-async def retailer_ledger_alias(
-    current_user: User = Depends(deps.get_retailer_user)
-):
-    return await orders.get_retailer_ledger(current_user)
-
-@api_router.post("/retailer/payments", response_model=RetailerPayment)
-async def retailer_payments_alias(
-    payment_input: RetailerPaymentCreate,
-    current_user: User = Depends(deps.get_retailer_user)
-):
-    return await orders.create_retailer_payment(payment_input, current_user)
-
-
-# Legacy public repair tracking route (frontend calls /public/repair-tracking)
-
-@api_router.get("/public/repair-tracking")
-async def public_repair_tracking_alias(
-    request: Request,
-    job_id: str = FastAPIQuery(...),
-    phone_number: str = FastAPIQuery(...),
-):
-    return await repair.public_repair_tracking(
-        job_id=job_id, phone_number=phone_number, request=request
-    )
+api_router.include_router(catalog.router, prefix="/catalog", tags=["Stock and prices"])
+api_router.include_router(parties.retailers_router, prefix="/retailers", tags=["Retailers"])
+api_router.include_router(parties.suppliers_router, prefix="/suppliers", tags=["Suppliers"])
+api_router.include_router(bills.sales_router, prefix="/sales", tags=["Sales"])
+api_router.include_router(bills.purchases_router, prefix="/purchases", tags=["Purchases"])
+api_router.include_router(money.router, prefix="/payments", tags=["Money"])
+api_router.include_router(repairs.router, prefix="/repairs", tags=["Repairs"])
+api_router.include_router(damaged.router, prefix="/damaged", tags=["Damaged parts"])
+api_router.include_router(reports.router, prefix="/reports", tags=["Reports"])
+api_router.include_router(data.router, prefix="/data", tags=["Import and export"])
+api_router.include_router(documents.router, prefix="/documents", tags=["Slips and receipts"])

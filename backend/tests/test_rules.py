@@ -1,0 +1,238 @@
+"""The rules that keep stock and money correct, tested through the API the
+app uses. Amounts are paise (100 = Rs. 1)."""
+import io
+import zipfile
+
+import pytest
+
+from app.services.common import paise_to_rupees, rupees_to_paise
+
+R = 100  # one rupee in paise
+
+
+def test_money_helpers():
+    assert rupees_to_paise("1,250.50") == 125050
+    assert rupees_to_paise(700) == 70000
+    assert rupees_to_paise("") == 0
+    assert rupees_to_paise("0.005") == 1  # rounds half up
+    assert paise_to_rupees(125050) == "1250.50"
+    assert paise_to_rupees(-5) == "-0.05"
+    with pytest.raises(ValueError):
+        rupees_to_paise("abc")
+
+
+def test_login_is_owner_only(client, mongo):
+    mongo.users.insert_one({"id": "staff-1", "username": "staffer", "email": "s@example.com", "full_name": "S",
+                            "role": "staff", "hashed_password": "x"})
+    r = client.post("/api/v1/auth/login", data={"username": "staffer", "password": "whatever"})
+    assert r.status_code == 401
+    assert client.get("/api/v1/reports/home").status_code == 401
+    for gone in ("/api/v1/users", "/api/v1/sync/pull", "/api/v1/orders/all", "/api/v1/products", "/api/v1/auth/register"):
+        assert client.get(gone).status_code in (404, 405), gone
+
+
+@pytest.fixture(scope="module")
+def setup(api):
+    display = api.post("/catalog/stock", {"model_name": "Vivo Y200", "part_type": "display", "mark": "Mercury",
+                                          "quality": "AAA", "count": 2, "unit_cost": 600 * R, "low_limit": 1})
+    battery = api.post("/catalog/stock", {"model_name": "vivo y200", "part_type": "battery", "mark": "Ticon",
+                                          "quality": "ignored", "low_limit": 2})
+    api.put("/catalog/prices", {"model_name": "Vivo Y200", "part_type": "display", "quality": "AAA",
+                                "retailer": {"part": 700 * R, "fitting": 200 * R},
+                                "direct": {"part": 900 * R, "fitting": 300 * R}})
+    retailer = api.post("/retailers", {"name": "Shree Mobile", "mobile": "9876543210", "opening_balance": 1000 * R})
+    supplier = api.post("/suppliers", {"name": "Mercury Parts", "mobile": "9800000001"})
+    api.put("/payments/opening", {"cash": 5000 * R, "gpay": 2000 * R})
+    return {"display": display, "battery": battery, "retailer": retailer, "supplier": supplier}
+
+
+def stock_of(api, row):
+    return next(r for r in api.get("/catalog/stock") if r["id"] == row["id"])
+
+
+def balance_of(api, kind, party):
+    return api.get(f"/{kind}/{party['id']}")["balance"]
+
+
+def test_stock_structure(api, setup):
+    assert setup["display"]["label"] == "Vivo Y200 Display Mercury AAA"
+    assert setup["display"]["count"] == 2 and setup["display"]["avg_cost"] == 600 * R
+    # Battery has a mark only; the model name is matched case-insensitively.
+    assert setup["battery"]["quality"] == "" and setup["battery"]["model_name"] == "Vivo Y200"
+    assert len(api.get("/catalog/models")) == 1
+    low = api.get("/catalog/stock?low=true")
+    assert [r["id"] for r in low] == [setup["battery"]["id"]]  # 0 <= 2; display 2 > 1
+
+
+def test_purchase_average_cost_and_supplier_ledger(api, setup):
+    p = api.post("/purchases", {"supplier_id": setup["supplier"]["id"], "paid_now": 1000 * R, "mode": "gpay",
+                                "lines": [{"stock_id": setup["display"]["id"], "qty": 2, "cost": 700 * R},
+                                          {"stock_id": setup["battery"]["id"], "qty": 4, "cost": 300 * R}]})
+    assert p["total"] == 2600 * R and p["balance_after"] == 1600 * R
+    d = stock_of(api, setup["display"])
+    assert d["count"] == 4 and d["total_cost"] == 2600 * R and d["avg_cost"] == 650 * R
+    lines = api.get(f"/suppliers/{setup['supplier']['id']}/ledger")["lines"]
+    # Purchase and payment both show, newest first, with the balance after each.
+    assert [(l["kind"], l["amount"], l["balance_after"]) for l in lines] == [
+        ("payment", -1000 * R, 1600 * R), ("purchase", 2600 * R, 2600 * R)]
+
+
+def test_sale_updates_stock_ledger_and_cash(api, setup):
+    cash_before = api.get("/reports/home")["money"]
+    sale = api.post("/sales", {"retailer_id": setup["retailer"]["id"], "paid_now": 500 * R, "mode": "cash",
+                               "lines": [{"stock_id": setup["display"]["id"], "qty": 1, "rate": 900 * R},
+                                         {"stock_id": setup["battery"]["id"], "qty": 2, "rate": 400 * R}]})
+    assert sale["total"] == 1700 * R
+    assert sale["balance_before"] == 1000 * R and sale["balance_after"] == 2200 * R
+    assert sale["lines"][0]["cost"] == 650 * R  # cost saved on the bill (for a later profit report)
+    assert stock_of(api, setup["display"])["count"] == 3
+    assert api.get("/reports/home")["money"]["cash"] == cash_before["cash"] + 500 * R
+    setup["sale"] = sale
+
+
+def test_failed_sale_changes_nothing(api, setup, mongo):
+    before = (stock_of(api, setup["display"])["count"], balance_of(api, "retailers", setup["retailer"]),
+              mongo.payments.count_documents({}), mongo.ledger_lines.count_documents({}))
+    r = api.post("/sales", expect=400, json={
+        "retailer_id": setup["retailer"]["id"], "paid_now": 0,
+        "lines": [{"stock_id": setup["display"]["id"], "qty": 1, "rate": 900 * R},
+                  {"stock_id": setup["battery"]["id"], "qty": 99, "rate": 400 * R}]})
+    assert "Only" in r["detail"]
+    after = (stock_of(api, setup["display"])["count"], balance_of(api, "retailers", setup["retailer"]),
+             mongo.payments.count_documents({}), mongo.ledger_lines.count_documents({}))
+    assert before == after
+    api.post("/sales", expect=400, json={"retailer_id": setup["retailer"]["id"], "paid_now": 99999 * R, "mode": "cash",
+                                         "lines": [{"stock_id": setup["display"]["id"], "qty": 1, "rate": 1}]})
+
+
+def test_cancel_sale_reverses_everything(api, setup):
+    cash = api.get("/reports/home")["money"]["cash"]
+    count = stock_of(api, setup["display"])["count"]
+    api.post(f"/sales/{setup['sale']['id']}/cancel")
+    assert stock_of(api, setup["display"])["count"] == count + 1
+    assert stock_of(api, setup["display"])["avg_cost"] == 650 * R
+    assert balance_of(api, "retailers", setup["retailer"]) == 1000 * R
+    assert api.get("/reports/home")["money"]["cash"] == cash - 500 * R
+    api.post(f"/sales/{setup['sale']['id']}/cancel", expect=400)
+    # Nothing was deleted: the ledger shows the sale, the payment and both reversals.
+    kinds = [l["kind"] for l in api.get(f"/retailers/{setup['retailer']['id']}/ledger")["lines"]]
+    assert kinds.count("reversal") == 2 and "sale" in kinds
+
+
+def test_retailer_payment_any_amount_and_cancel(api, setup):
+    res = api.post("/payments/receive", {"party_id": setup["retailer"]["id"], "amount": 300 * R, "mode": "gpay"})
+    assert res["balance_before"] == 1000 * R and res["balance_after"] == 700 * R
+    api.post(f"/payments/{res['payment']['id']}/cancel")
+    assert balance_of(api, "retailers", setup["retailer"]) == 1000 * R
+    api.post("/payments/receive", expect=400, json={"party_id": setup["retailer"]["id"], "amount": 100, "mode": "card"})
+
+
+def test_direct_repair_flow(api, setup):
+    rep = api.post("/repairs", {"customer_type": "direct", "customer_name": "Ravi", "customer_phone": "9000000000",
+                                "phone_model": "Vivo Y200", "problem": "Display broken", "password": "1234"})
+    assert rep["status"] == "received" and rep["has_password"] and "password_enc" not in rep
+    assert api.get(f"/repairs/{rep['id']}/password")["password"] == "1234"
+    rep2 = api.post("/repairs", {"customer_name": "Asha", "phone_model": "X", "problem": "Battery"})
+    assert rep2["token"] == rep["token"] + 1
+
+    count = stock_of(api, setup["display"])["count"]
+    rep = api.post(f"/repairs/{rep['id']}/parts", {"stock_id": setup["display"]["id"], "qty": 1})
+    assert stock_of(api, setup["display"])["count"] == count - 1  # stock reduces when the part is added
+    assert rep["total"] == 1200 * R  # direct AAA 900 + 300
+    rep = api.patch(f"/repairs/{rep['id']}", {"status": "in_repair", "note": "Waiting for glue"})
+    rep = api.patch(f"/repairs/{rep['id']}", {"total": 1100 * R})  # discount
+    assert rep["total"] == 1100 * R and rep["total_edited"]
+    api.post(f"/repairs/{rep['id']}/deliver", expect=400, json={"paid_now": 500 * R, "mode": "cash"})
+    cash = api.get("/reports/home")["money"]["cash"]
+    rep = api.post(f"/repairs/{rep['id']}/deliver", {"paid_now": 1100 * R, "mode": "cash"})
+    assert rep["status"] == "delivered"
+    assert api.get("/reports/home")["money"]["cash"] == cash + 1100 * R
+    api.post(f"/repairs/{rep['id']}/parts", expect=400, json={"stock_id": setup["display"]["id"]})
+    assert api.get(f"/documents/repair/{rep['id']}/receipt").headers["content-type"] == "application/pdf"
+    assert api.get(f"/documents/repair/{rep['id']}/slip").content[:4] == b"%PDF"
+
+
+def test_retailer_repair_partial_payment_and_return(api, setup):
+    rep = api.post("/repairs", {"customer_type": "retailer", "retailer_id": setup["retailer"]["id"],
+                                "phone_model": "Vivo Y200", "problem": "Display"})
+    assert rep["customer_name"] == "Shree Mobile"
+    rep = api.post(f"/repairs/{rep['id']}/parts", {"stock_id": setup["display"]["id"]})
+    assert rep["total"] == 900 * R  # retailer AAA 700 + 200
+    rep = api.post(f"/repairs/{rep['id']}/deliver", {"paid_now": 400 * R, "mode": "gpay"})
+    assert rep["balance_before"] == 1000 * R and rep["balance_after"] == 1500 * R
+
+    count = stock_of(api, setup["display"])["count"]
+    rep = api.post("/repairs", {"customer_type": "retailer", "retailer_id": setup["retailer"]["id"],
+                                "phone_model": "Vivo Y200", "problem": "Dead"})
+    api.post(f"/repairs/{rep['id']}/parts", {"stock_id": setup["display"]["id"]})
+    rep = api.post(f"/repairs/{rep['id']}/return")
+    assert rep["status"] == "returned" and rep["total"] == 0
+    assert stock_of(api, setup["display"])["count"] == count  # parts went back
+    assert balance_of(api, "retailers", setup["retailer"]) == 1500 * R  # no charge
+
+
+def test_damaged_parts_and_loss_report(api, setup):
+    d = stock_of(api, setup["display"])
+    loss = api.post("/damaged", {"stock_id": d["id"], "qty": 1, "reason": "Cracked while fitting", "state": "loss"})
+    wait = api.post("/damaged", {"stock_id": d["id"], "qty": 1, "state": "waiting", "supplier_id": setup["supplier"]["id"]})
+    assert stock_of(api, setup["display"])["count"] == d["count"] - 2  # both leave stock at once
+    report = api.get("/reports/loss")
+    assert report["total_qty"] == 1 and report["total_amount"] == loss["cost"]  # waiting is not a loss yet
+    assert report["rows"][0]["mark"] == "Mercury" and len(report["waiting"]) == 1
+    api.post(f"/damaged/{wait['id']}/replaced")
+    assert stock_of(api, setup["display"])["count"] == d["count"] - 1
+    api.post(f"/damaged/{wait['id']}/loss", expect=400)
+
+
+def test_expenses_money_summary_and_reports(api, setup):
+    api.post("/payments/expense", {"category": "Electricity", "amount": 1200 * R, "mode": "cash", "note": "Bill"})
+    api.post("/payments/expense", expect=400, json={"category": "Party", "amount": 1, "mode": "cash"})
+    exp = api.get("/reports/expenses")
+    assert exp["categories"] == {"Electricity": 1200 * R}
+    summary = api.get("/payments/summary")
+    for mode in ("cash", "gpay"):
+        m = summary["modes"][mode]
+        assert m["balance"] == m["opening"] + m["in"] - m["out"]
+    home = api.get("/reports/home")
+    assert home["to_collect"]["total"] == 1500 * R and home["money"] == {
+        "cash": summary["modes"]["cash"]["balance"], "gpay": summary["modes"]["gpay"]["balance"]}
+    out = api.get("/reports/outstanding")
+    assert out["retailers_total"] == 1500 * R and out["suppliers_total"] == 1600 * R
+    value = api.get("/reports/stock-value")
+    assert value["total"] == sum(r["total_cost"] for r in api.get("/catalog/stock"))
+    assert value["part_types"][0]["marks"][0]["mark"] in ("Mercury", "Ticon")
+
+
+def test_history_explains_every_count(api, setup, mongo):
+    for row in api.get("/catalog/stock"):
+        lines = list(mongo.stock_history.find({"stock_id": row["id"]}))
+        assert sum(h["qty"] for h in lines) == row["count"]
+        assert sum(h["cost"] for h in lines) == row["total_cost"] or row["count"] == 0
+
+
+def test_csv_import_checks_every_row(api, mongo):
+    sample = api.get("/data/sample/stock").content.decode("utf-8-sig")
+    assert sample.startswith("phone_model,part_type,mark,quality,count,cost_price")
+    bad = "phone_model,part_type,mark,quality,count,cost_price\nRedmi 12,Display,Mercury,OLED,2,1100\nRedmi 12,Speaker,,,1,50\n"
+    res = api.post("/data/import/stock", files={"file": ("s.csv", bad, "text/csv")})
+    assert res["saved"] == 0 and "Speaker" in res["errors"][0]
+    assert mongo.phone_models.count_documents({"key": "redmi 12"}) == 0  # nothing saved
+    good = "phone_model,part_type,mark,quality,count,cost_price\nRedmi 12,Display,Mercury,OLED,2,1100.50\nRedmi 12,Charging port,x,y,3,40\n"
+    assert api.post("/data/import/stock", files={"file": ("s.csv", good, "text/csv")})["saved"] == 2
+    port = next(r for r in api.get("/catalog/stock?q=redmi port"))
+    assert port["mark"] == "" and port["count"] == 3 and port["total_cost"] == 120 * R
+    retailers = "shop_name,mobile,address,opening_balance\nOm Telecom,9123456780,Station Road,250.75\n"
+    assert api.post("/data/import/retailers", files={"file": ("r.csv", retailers, "text/csv")})["saved"] == 1
+    om = next(r for r in api.get("/retailers?q=om tel"))
+    assert om["balance"] == 25075
+    dup = api.post("/data/import/retailers", files={"file": ("r.csv", retailers, "text/csv")})
+    assert dup["saved"] == 0 and "already exists" in dup["errors"][0]
+
+
+def test_export_and_shop_profile(api):
+    profile = api.put("/shop/profile", {"shop_name": "Real Mobile Care", "upi_id": "shop@upi", "owner_name": "Owner"})
+    assert profile["upi_id"] == "shop@upi"
+    api.put("/shop/profile", expect=400, json={"shop_name": "X", "logo": "javascript:alert(1)"})
+    z = zipfile.ZipFile(io.BytesIO(api.get("/data/export").content))
+    assert {"retailers.csv", "ledgers.csv", "stock.csv", "expenses.csv", "cash_gpay_flow.csv"} <= set(z.namelist())
+    assert "Electricity" in z.read("expenses.csv").decode("utf-8-sig")

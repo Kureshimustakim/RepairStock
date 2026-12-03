@@ -2,12 +2,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from app.api.v1.api import api_router
 from app.core.config import settings
 from app.db.session import db_manager
 import logging
+import uuid
 from datetime import datetime, timezone
+
+from app.services.common import BusinessError
 
 # Setup logging
 logging.basicConfig(
@@ -58,51 +61,41 @@ class SecurityHeadersMiddleware:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
     await db_manager.connect_to_database()
-
-    # Optional bootstrap admin creation (disabled by default)
-    if settings.ALLOW_DEFAULT_ADMIN_BOOTSTRAP:
-        try:
-            admin = await db_manager.db.users.find_one(
-                {"username": settings.BOOTSTRAP_ADMIN_USERNAME}, {"_id": 0}
-            )
-            if not admin:
-                if not settings.BOOTSTRAP_ADMIN_PASSWORD:
-                    logger.warning(
-                        "Admin bootstrap is enabled but BOOTSTRAP_ADMIN_PASSWORD is empty; skipping admin creation."
-                    )
-                else:
-                    from app.core import security
-                    from app.models.user import UserPermissions
-                    import uuid
-
-                    hashed_pw = security.get_password_hash(
-                        settings.BOOTSTRAP_ADMIN_PASSWORD
-                    )
-                    admin_doc = {
-                        "id": str(uuid.uuid4()),
-                        "username": settings.BOOTSTRAP_ADMIN_USERNAME,
-                        "email": settings.BOOTSTRAP_ADMIN_EMAIL,
-                        "full_name": "System Administrator",
-                        "role": "admin",
-                        "permissions": UserPermissions(users=True).model_dump(),
-                        "hashed_password": hashed_pw,
-                        "created_at": datetime.now(timezone.utc).isoformat(),
-                        "failed_login_attempts": 0,
-                        "lockout_until": None,
-                    }
-                    await db_manager.db.users.insert_one(admin_doc)
-                    logger.warning(
-                        "Created bootstrap admin user from environment configuration."
-                    )
-        except Exception as e:
-            logger.error(f"Failed to check/create bootstrap admin: {e}")
-
+    await bootstrap_owner()
     yield
-
-    # Shutdown
     await db_manager.close_database_connection()
+
+
+async def bootstrap_owner():
+    """Create the owner from env settings when that username does not exist
+    yet (first deploy). Off unless ALLOW_DEFAULT_ADMIN_BOOTSTRAP=true."""
+    if not settings.ALLOW_DEFAULT_ADMIN_BOOTSTRAP:
+        return
+    try:
+        users = db_manager.db.users
+        if await users.find_one({"username": settings.BOOTSTRAP_ADMIN_USERNAME}, {"_id": 1}):
+            return
+        if not settings.BOOTSTRAP_ADMIN_PASSWORD:
+            logger.warning("Owner bootstrap is on but BOOTSTRAP_ADMIN_PASSWORD is empty; skipped.")
+            return
+        from app.core import security
+
+        await users.insert_one({
+            "id": str(uuid.uuid4()),
+            "username": settings.BOOTSTRAP_ADMIN_USERNAME,
+            "email": settings.BOOTSTRAP_ADMIN_EMAIL,
+            "full_name": "Shop Owner",
+            "role": "admin",
+            "hashed_password": security.get_password_hash(settings.BOOTSTRAP_ADMIN_PASSWORD),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "failed_login_attempts": 0,
+            "lockout_until": None,
+        })
+        logger.warning("Created the owner account from environment settings.")
+    except Exception as e:
+        logger.error(f"Failed to check/create the owner account: {e}")
+
 
 def create_application() -> FastAPI:
     app = FastAPI(
@@ -130,26 +123,24 @@ def create_application() -> FastAPI:
         allow_headers=["*"],
     )
     app.add_middleware(SecurityHeadersMiddleware)
-    # Compresses list-heavy JSON responses (Products, Customers, Sales, ...)
+    # Compresses list-heavy JSON responses
     # before they go out over the wire -- meaningful on mobile data, free.
     app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+    @app.exception_handler(BusinessError)
+    async def business_error_handler(request, exc: BusinessError):
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
     # Routes
     app.include_router(api_router, prefix=settings.API_V1_STR)
 
-    # Static Files
-    # Ensure upload directory exists
-    if not settings.UPLOAD_DIR.exists():
-        settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    
-    app.mount("/api/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
     @app.get("/")
     async def root():
         return {
-            "message": "RealRepair API is running",
+            "message": "RepairStock API is running",
             "status": "healthy",
-            "version": "2.0.0",
+            "version": settings.VERSION,
             "docs": "/docs"
         }
 
@@ -158,7 +149,7 @@ def create_application() -> FastAPI:
         return {
             "status": "healthy",
             "service": settings.PROJECT_NAME,
-            "version": "2.0.0"
+            "version": settings.VERSION
         }
 
     return app

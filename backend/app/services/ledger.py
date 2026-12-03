@@ -1,0 +1,68 @@
+"""Ledger service: one ledger per retailer and per supplier.
+
+amount > 0 means the balance goes up: the retailer owes the shop more, or
+the shop owes the supplier more. Payments are negative lines. Every line
+stores the balance after it.
+"""
+from pymongo import ReturnDocument
+
+from app.services.common import BusinessError, new_id, now_iso, today
+
+PARTY_COLLECTIONS = {"retailer": "retailers", "supplier": "suppliers"}
+
+
+def party_collection(db, party_type: str):
+    if party_type not in PARTY_COLLECTIONS:
+        raise BusinessError("Unknown party type")
+    return db[PARTY_COLLECTIONS[party_type]]
+
+
+async def get_party(db, party_type: str, party_id: str, session=None) -> dict:
+    party = await party_collection(db, party_type).find_one({"id": party_id}, {"_id": 0}, session=session)
+    if not party:
+        raise BusinessError(f"{party_type.title()} not found", 404)
+    return party
+
+
+async def add_line(
+    db,
+    party_type: str,
+    party_id: str,
+    amount: int,
+    *,
+    kind: str,
+    ref_type: str = None,
+    ref_id: str = None,
+    note: str = None,
+    mode: str = None,
+    reversal: bool = False,
+    session=None,
+) -> dict:
+    party = await party_collection(db, party_type).find_one_and_update(
+        {"id": party_id},
+        {"$inc": {"balance": amount}},
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+        session=session,
+    )
+    if not party:
+        raise BusinessError(f"{party_type.title()} not found", 404)
+    line = {
+        "id": new_id(),
+        "party_type": party_type,
+        "party_id": party_id,
+        "party_name": party.get("name"),
+        "amount": amount,
+        "balance_after": party["balance"],
+        "kind": kind,  # opening, sale, repair, purchase, payment, reversal
+        "mode": mode,
+        "ref_type": ref_type,
+        "ref_id": ref_id,
+        "note": note,
+        "reversal": reversal,
+        "reversed": False,
+        "date": today(),
+        "created_at": now_iso(),
+    }
+    await db.ledger_lines.insert_one(dict(line), session=session)
+    return line

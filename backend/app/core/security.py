@@ -2,7 +2,6 @@
 Security utilities for RealRepair application
 """
 import re
-import secrets
 from collections import OrderedDict
 from typing import Optional, Tuple
 from datetime import datetime, timezone, timedelta
