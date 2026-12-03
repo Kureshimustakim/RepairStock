@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { MessageCircle } from 'lucide-react';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import { AmountInput, Card, Field, ModeToggle, PageHeader } from '../../components/common';
+import { PartyPicker } from '../../components/Pickers';
+import { get, post } from '../../lib/api';
+import { rupee, toPaise } from '../../lib/format';
+import { useSave, useShop } from '../../lib/queries';
+import { accountMessage, openWhatsApp } from '../../lib/whatsapp';
+
+/** Retailer pays any amount (part or full), or the owner pays a supplier. */
+export default function ReceivePayment({ type }) {
+    const navigate = useNavigate();
+    const [params] = useSearchParams();
+    const { data: shop } = useShop();
+    const [party, setParty] = useState(null);
+    const [picker, setPicker] = useState(false);
+    const [amount, setAmount] = useState('');
+    const [mode, setMode] = useState('cash');
+    const [note, setNote] = useState('');
+    const [done, setDone] = useState(null);
+    const isRetailer = type === 'retailer';
+
+    useEffect(() => {
+        const id = params.get('party');
+        if (id) get(`${isRetailer ? '/retailers' : '/suppliers'}/${id}`).then(setParty).catch(() => {});
+        else setPicker(true);
+    }, [params, isRetailer]);
+
+    const save = useSave(() => post(isRetailer ? '/payments/receive' : '/payments/pay-supplier', { party_id: party.id, amount: toPaise(amount), mode, note }), {
+        success: 'Payment saved', onDone: setDone,
+    });
+    const paise = toPaise(amount);
+
+    if (done) {
+        return (
+            <div className="max-w-md">
+                <PageHeader title="Payment saved" back />
+                <Card>
+                    <p className="text-lg"><b>{rupee(done.payment.amount)}</b> {isRetailer ? 'received from' : 'paid to'} <b>{done.party.name}</b> by {mode === 'gpay' ? 'GPay' : 'Cash'}.</p>
+                    <p className="text-sm text-muted-foreground mt-1">Balance: {rupee(done.balance_before)} → <b>{rupee(done.balance_after)}</b></p>
+                    <div className="grid gap-2 mt-4">
+                        {isRetailer && (
+                            <Button disabled={!done.party.mobile} onClick={() => openWhatsApp(done.party.mobile, accountMessage({
+                                retailerName: done.party.name, title: 'Payment received', shop,
+                                entries: [], paidNow: done.payment.amount, previous: done.balance_before, outstanding: done.balance_after,
+                            }))}><MessageCircle className="w-4 h-4 mr-1" /> Send on WhatsApp</Button>
+                        )}
+                        <Button variant="outline" onClick={() => navigate(`${isRetailer ? '/retailers' : '/suppliers'}/${done.party.id}`, { replace: true })}>Open ledger</Button>
+                    </div>
+                </Card>
+            </div>
+        );
+    }
+
+    return (
+        <div className="max-w-md">
+            <PageHeader title={isRetailer ? 'Receive payment' : 'Pay supplier'} back />
+            <Card>
+                <div className="space-y-4">
+                    <Field label={isRetailer ? 'Retailer' : 'Supplier'}>
+                        <button type="button" onClick={() => setPicker(true)} className="w-full h-11 px-3 text-left rounded-md border border-input bg-background flex justify-between items-center">
+                            {party ? <><span className="font-semibold">{party.name}</span><span className="text-sm text-muted-foreground">Balance {rupee(party.balance)}</span></> : <span className="text-muted-foreground">Choose</span>}
+                        </button>
+                    </Field>
+                    <Field label="Amount">
+                        <AmountInput value={amount} onChange={setAmount} autoFocus />
+                        {party && party.balance > 0 && (
+                            <button type="button" className="text-xs text-primary font-semibold mt-1" onClick={() => setAmount(String(party.balance / 100))}>Full balance {rupee(party.balance)}</button>
+                        )}
+                    </Field>
+                    <ModeToggle value={mode} onChange={setMode} />
+                    <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} className="h-11" /></Field>
+                    <Button className="w-full h-12 text-base" disabled={!party || !(paise > 0) || save.isPending} onClick={() => save.mutate()}>
+                        Save {paise > 0 ? rupee(paise) : ''}
+                    </Button>
+                </div>
+            </Card>
+            <PartyPicker open={picker} onOpenChange={setPicker} type={type} onPick={setParty} />
+        </div>
+    );
+}

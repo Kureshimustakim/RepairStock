@@ -184,6 +184,11 @@ async def add_stock(body: StockIn):
     return stock_service.with_avg(await stock_service.get_row(db, row["id"]))
 
 
+@router.get("/stock/{stock_id}")
+async def get_stock(stock_id: str):
+    return stock_service.with_avg(await stock_service.get_row(db_manager.db, stock_id))
+
+
 @router.put("/stock/{stock_id}")
 async def update_stock(stock_id: str, body: StockUpdate):
     db = db_manager.db

@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Chip, Empty, Field, Loading, SearchBox, selectClass, useDebounced } from './common';
+import { get, post } from '../lib/api';
+import { rupee } from '../lib/format';
+import { useMeta, useSave } from '../lib/queries';
+
+/** Pick a retailer or supplier, or add a new one on the spot. */
+export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
+    const [q, setQ] = useState('');
+    const [adding, setAdding] = useState(false);
+    const [form, setForm] = useState({ name: '', mobile: '' });
+    const dq = useDebounced(q);
+    const path = type === 'retailer' ? '/retailers' : '/suppliers';
+    const { data = [], isLoading } = useQuery({ queryKey: [path, dq], queryFn: () => get(path, { q: dq }), enabled: open });
+    const save = useSave(() => post(path, form), {
+        onDone: (party) => { setAdding(false); setForm({ name: '', mobile: '' }); onPick(party); onOpenChange(false); },
+    });
+    const label = type === 'retailer' ? 'retailer' : 'supplier';
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-md max-h-[85dvh] flex flex-col">
+                <DialogHeader><DialogTitle>Choose {label}</DialogTitle></DialogHeader>
+                {adding ? (
+                    <div className="space-y-3">
+                        <Field label={type === 'retailer' ? 'Shop name' : 'Name'}>
+                            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus className="h-11" />
+                        </Field>
+                        <Field label="Mobile">
+                            <Input value={form.mobile} inputMode="tel" onChange={(e) => setForm({ ...form, mobile: e.target.value })} className="h-11" />
+                        </Field>
+                        <div className="flex gap-2">
+                            <Button variant="outline" className="flex-1" onClick={() => setAdding(false)}>Back</Button>
+                            <Button className="flex-1" disabled={!form.name.trim() || save.isPending} onClick={() => save.mutate()}>Save {label}</Button>
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        <SearchBox value={q} onChange={setQ} placeholder={`Search ${label}s`} autoFocus />
+                        <div className="overflow-y-auto -mx-1 px-1 flex-1 min-h-[120px]">
+                            {isLoading ? <Loading /> : data.length === 0 ? <Empty text={`No ${label}s found`} /> : data.map((p) => (
+                                <button key={p.id} onClick={() => { onPick(p); onOpenChange(false); }}
+                                    className="w-full flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted text-left border-b border-border last:border-0">
+                                    <span>
+                                        <span className="block font-semibold">{p.name}</span>
+                                        <span className="text-xs text-muted-foreground">{p.mobile}</span>
+                                    </span>
+                                    <span className="text-sm tabular-nums text-muted-foreground">{rupee(p.balance)}</span>
+                                </button>
+                            ))}
+                        </div>
+                        <Button variant="outline" onClick={() => { setAdding(true); setForm({ name: q, mobile: '' }); }}>
+                            <Plus className="w-4 h-4 mr-1" /> New {label}
+                        </Button>
+                    </>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** New stock row form (model, part type, mark, quality). Used by the
+ * picker and the Stock screen. */
+export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = false }) {
+    const { data: meta } = useMeta();
+    const [f, setF] = useState({ model_name: initialModel, part_type: 'display', mark: '', quality: '', low_limit: '', count: '', unit_cost: '' });
+    const spec = meta?.part_types?.find((p) => p.key === f.part_type) || {};
+    const save = useSave(() => post('/catalog/stock', {
+        model_name: f.model_name, part_type: f.part_type, mark: f.mark, quality: f.quality,
+        low_limit: Number(f.low_limit || 0), count: Number(f.count || 0), unit_cost: Math.round(Number(f.unit_cost || 0) * 100),
+    }), { success: 'Part saved', onDone: onSaved });
+    const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+    return (
+        <div className="space-y-3">
+            <Field label="Phone model"><Input value={f.model_name} onChange={set('model_name')} placeholder="e.g. Vivo Y200" className="h-11" autoFocus /></Field>
+            <Field label="Part type">
+                <select className={selectClass} value={f.part_type} onChange={set('part_type')}>
+                    {meta?.part_types?.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+                </select>
+            </Field>
+            {spec.has_mark && (
+                <Field label="Mark">
+                    <Input value={f.mark} onChange={set('mark')} list="marks-list" placeholder="e.g. Mercury" className="h-11" />
+                    <datalist id="marks-list">{meta?.marks?.map((m) => <option key={m} value={m} />)}</datalist>
+                </Field>
+            )}
+            {spec.has_quality && (
+                <Field label="Quality">
+                    <Input value={f.quality} onChange={set('quality')} list="qualities-list" placeholder="e.g. AAA, OLED" className="h-11" />
+                    <datalist id="qualities-list">{meta?.qualities?.map((m) => <option key={m} value={m} />)}</datalist>
+                </Field>
+            )}
+            <div className="grid grid-cols-3 gap-2">
+                <Field label="Low limit"><Input value={f.low_limit} onChange={set('low_limit')} inputMode="numeric" placeholder="0" className="h-11" /></Field>
+                {withCount && <Field label="Count now"><Input value={f.count} onChange={set('count')} inputMode="numeric" placeholder="0" className="h-11" /></Field>}
+                {withCount && <Field label="Cost / piece ₹"><Input value={f.unit_cost} onChange={set('unit_cost')} inputMode="decimal" placeholder="0" className="h-11" /></Field>}
+            </div>
+            <div className="flex gap-2">
+                {onCancel && <Button variant="outline" className="flex-1" onClick={onCancel}>Back</Button>}
+                <Button className="flex-1" disabled={!f.model_name.trim() || save.isPending} onClick={() => save.mutate()}>Save part</Button>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Easy part picking: search, filter by part type, then tap the row.
+ * inStockOnly hides empty rows (sales, repairs, damaged).
+ * customerType shows the price for retailer or direct.
+ */
+export function PartPicker({ open, onOpenChange, onPick, inStockOnly = false, allowNew = false, title = 'Choose part' }) {
+    const { data: meta } = useMeta();
+    const [q, setQ] = useState('');
+    const [partType, setPartType] = useState('');
+    const [adding, setAdding] = useState(false);
+    const dq = useDebounced(q);
+    const { data = [], isLoading } = useQuery({
+        queryKey: ['/catalog/stock', 'picker', dq, partType, inStockOnly],
+        queryFn: () => get('/catalog/stock', { q: dq, part_type: partType, in_stock: inStockOnly, limit: 200 }),
+        enabled: open,
+    });
+
+    return (
+        <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setAdding(false); }}>
+            <DialogContent className="max-w-lg max-h-[90dvh] flex flex-col">
+                <DialogHeader><DialogTitle>{adding ? 'New part' : title}</DialogTitle></DialogHeader>
+                {adding ? (
+                    <div className="overflow-y-auto"><NewPartForm initialModel={q} onCancel={() => setAdding(false)} onSaved={(row) => { setAdding(false); onPick(row); onOpenChange(false); }} /></div>
+                ) : (
+                    <>
+                        <SearchBox value={q} onChange={setQ} placeholder="Model, mark or quality (e.g. y200 oled)" autoFocus />
+                        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+                            <Chip active={!partType} onClick={() => setPartType('')}>All</Chip>
+                            {meta?.part_types?.map((p) => <Chip key={p.key} active={partType === p.key} onClick={() => setPartType(p.key)}>{p.label}</Chip>)}
+                        </div>
+                        <div className="overflow-y-auto flex-1 min-h-[160px] -mx-1 px-1">
+                            {isLoading ? <Loading /> : data.length === 0 ? (
+                                <Empty text={inStockOnly ? 'No matching part in stock' : 'No matching part'} />
+                            ) : data.map((row) => (
+                                <button key={row.id} onClick={() => { onPick(row); onOpenChange(false); }}
+                                    className="w-full flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted text-left border-b border-border last:border-0">
+                                    <span className="min-w-0">
+                                        <span className="block font-semibold truncate">{row.label}</span>
+                                        <span className="text-xs text-muted-foreground">Avg cost {rupee(row.avg_cost)}</span>
+                                    </span>
+                                    <span className={`text-sm font-bold tabular-nums ${row.count === 0 ? 'text-red-500' : ''}`}>{row.count} pcs</span>
+                                </button>
+                            ))}
+                        </div>
+                        {allowNew && <Button variant="outline" onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> New part</Button>}
+                    </>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}

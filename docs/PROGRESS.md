@@ -14,7 +14,7 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
 **Resume rule:** if a session ends, the next one reads this file, runs `git log --oneline -5` and continues at the first unticked line.
 
 ## Phase 1 - Clean-up and foundation
-- [ ] Remove offline mode, retailer portal, staff/users, signup, old pages and unused backend endpoints/models (backend done; frontend next)
+- [x] Remove offline mode, retailer portal, staff/users, signup, old pages and unused backend endpoints/models
 - [x] Owner-only login (admin role), keep forgot/reset password and env bootstrap of the first admin
 - [x] Backend tests set up (pytest, throwaway DB)
 
@@ -24,43 +24,42 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
 - [x] Indexes
 - [x] Service tests
 
-**Backend for phases 3-7 is written and tested (tests/test_rules.py, 15 tests). Frontend screens are next.**
-
 ## Phase 3 - Shop profile
-- [ ] Shop name, owner name, mobile, address, email, UPI ID, logo
+- [x] Shop name, owner name, mobile, address, email, UPI ID, logo
 
 ## Phase 4 - Stock, prices, import
-- [ ] Phone models, part types, stock tree (Display: mark+quality, Battery: mark, others: count), low-stock limit
-- [ ] Price list (Retailer/Direct, part price + fitting)
-- [ ] CSV import with sample files (retailers, stock), opening setup (supplier balances, opening Cash/GPay)
+- [x] Phone models, part types, stock tree (Display: mark+quality, Battery: mark, others: count), low-stock limit
+- [x] Price list (Retailer/Direct, part price + fitting)
+- [x] CSV import with sample files (retailers, stock), opening setup (supplier balances, opening Cash/GPay)
 
 ## Phase 5 - Retailers, suppliers, money
-- [ ] Retailers + ledger + receive payment
-- [ ] Suppliers + ledger + pay supplier
-- [ ] Sales bill (retailers only, many parts, paid now Cash/GPay)
-- [ ] Purchase bill (many parts, cost per piece, paid now)
-- [ ] Expenses by category; Cash and GPay screen
-- [ ] Cancel (reversal) for sale, purchase, payment
+- [x] Retailers + ledger + receive payment
+- [x] Suppliers + ledger + pay supplier
+- [x] Sales bill (retailers only, many parts, paid now Cash/GPay)
+- [x] Purchase bill (many parts, cost per piece, paid now)
+- [x] Expenses by category; Cash and GPay screen
+- [x] Cancel (reversal) for sale, purchase, payment
 
 ## Phase 6 - Repairs
-- [ ] Intake (direct or retailer), token, hidden encrypted password, slip
-- [ ] Statuses Received / In Repair (note) / Ready / Delivered / Returned without repair
-- [ ] Parts from stock, total from price list (editable), deliver with payment, return puts parts back
-- [ ] Receipt; Share/Print; WhatsApp token / ready buttons
+- [x] Intake (direct or retailer), token, hidden encrypted password, slip
+- [x] Statuses Received / In Repair (note) / Ready / Delivered / Returned without repair
+- [x] Parts from stock, total from price list (editable), deliver with payment, return puts parts back
+- [x] Receipt; Share/Print; WhatsApp token / ready buttons
 
 ## Phase 7 - Damaged parts, home, reports, export
-- [ ] Damaged parts: Loss / Waiting for replacement / Replaced
-- [ ] Home: 4 cards in client order; + button order
-- [ ] Reports: ledgers, Cash/GPay flow, stock list, outstanding, stock value, loss, expenses
-- [ ] Retailer WhatsApp account message
-- [ ] Export my data (CSV)
+- [x] Damaged parts: Loss / Waiting for replacement / Replaced
+- [x] Home: 4 cards in client order; + button order
+- [x] Reports: ledgers, Cash/GPay flow, stock list, outstanding, stock value, loss, expenses
+- [x] Retailer WhatsApp account message
+- [x] Export my data (CSV)
 
 ## Phase 8 - Web, responsive, speed, security
-- [ ] Side menu on tablet/laptop, bottom bar on mobile
-- [ ] Wake server on open + "Starting up" message, home summary in one request, paged lists
-- [ ] Security check (CORS, rate limit, secrets)
+- [x] Side menu on tablet/laptop, bottom bar on mobile
+- [x] Wake server on open + "Starting up" message, home summary in one request, paged lists
+- [x] Security check (CORS, rate limit, secrets)
 
 ## Phase 9 - Ship
-- [ ] GitHub Actions APK build with a permanent signing key
+- [x] GitHub Actions APK build with a permanent signing key (key in AppData/Local/RepairStock/signing, outside the repo)
+- [ ] Add the two signing secrets on GitHub (needs the owner's GitHub login)
 - [ ] Push to `main`, Render deploys
 - [ ] Install APK on phone over USB; owner checks one by one

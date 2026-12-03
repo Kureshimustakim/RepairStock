@@ -1,0 +1,78 @@
+import { Capacitor } from '@capacitor/core';
+import { toast } from 'sonner';
+import { axiosInstance } from './api';
+import { shareBinaryFile } from '../utils/shareFile';
+import { openFile, saveToDownloads } from '../utils/saveFile';
+import { getErrorMessage } from '../utils/errors';
+
+async function fetchBinary(path) {
+    const res = await axiosInstance.get(path, { responseType: 'arraybuffer' });
+    return res.data;
+}
+
+function browserDownload(data, fileName, mimeType) {
+    const url = URL.createObjectURL(new Blob([data], { type: mimeType }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/** Share a slip, receipt or bill PDF (WhatsApp, Drive...). */
+export async function sharePdf(path, fileName, title) {
+    try {
+        const data = await fetchBinary(path);
+        await shareBinaryFile(data, fileName, { title, dialogTitle: title });
+    } catch (e) {
+        if (!String(e?.message || '').toLowerCase().includes('cancel')) toast.error(getErrorMessage(e, 'Could not share'));
+    }
+}
+
+/** Open the PDF so it can be printed (Android PDF viewer or browser tab). */
+export async function printPdf(path, fileName) {
+    try {
+        const data = await fetchBinary(path);
+        if (Capacitor.isNativePlatform()) {
+            await openFile(data, fileName);
+        } else {
+            const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+            const win = window.open(url, '_blank');
+            if (win) win.addEventListener('load', () => win.print());
+        }
+    } catch (e) {
+        toast.error(getErrorMessage(e, 'Could not open for printing'));
+    }
+}
+
+/** Download a CSV sample file. */
+export async function downloadCsv(path, fileName) {
+    try {
+        const data = await fetchBinary(path);
+        if (Capacitor.isNativePlatform()) {
+            const text = new TextDecoder('utf-8').decode(data);
+            await saveToDownloads(fileName, text, 'text/csv');
+            toast.success(`Saved ${fileName} to Downloads`);
+        } else {
+            browserDownload(data, fileName, 'text/csv');
+        }
+    } catch (e) {
+        toast.error(getErrorMessage(e, 'Download failed'));
+    }
+}
+
+/** Export my data: a zip of CSV files. */
+export async function downloadZip(path, fileName) {
+    try {
+        const data = await fetchBinary(path);
+        if (Capacitor.isNativePlatform()) {
+            await shareBinaryFile(data, fileName, { title: 'RepairStock data', dialogTitle: 'Save your data', mimeType: 'application/zip' });
+        } else {
+            browserDownload(data, fileName, 'application/zip');
+        }
+    } catch (e) {
+        toast.error(getErrorMessage(e, 'Export failed'));
+    }
+}

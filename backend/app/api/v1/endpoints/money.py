@@ -148,7 +148,8 @@ async def money_summary(date_from: str = "", date_to: str = ""):
     db = db_manager.db
     date_to = date_to or today()
     date_from = date_from or date_to[:8] + "01"
-    match = {"date": {"$gte": date_from, "$lte": date_to}, "purpose": {"$ne": "opening"}}
+    match = {"date": {"$gte": date_from, "$lte": date_to}, "purpose": {"$ne": "opening"},
+             "direction": {"$in": ["in", "out"]}, "mode": {"$in": list(MODES)}}
     days = {}
     totals = {m: {"in": 0, "out": 0} for m in MODES}
     pipeline = [

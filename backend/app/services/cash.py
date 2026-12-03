@@ -57,7 +57,10 @@ async def record(
 
 async def balances(db, date_to: str = None) -> dict:
     """{'cash': paise, 'gpay': paise} up to and including date_to."""
-    match = {"date": {"$lte": date_to}} if date_to else {}
+    # Only rows written by this app (old-format rows have no direction).
+    match = {"direction": {"$in": ["in", "out"]}, "mode": {"$in": list(MODES)}}
+    if date_to:
+        match["date"] = {"$lte": date_to}
     out = {m: 0 for m in MODES}
     pipeline = [
         {"$match": match},

@@ -1,9 +1,5 @@
-export default function AuthLayout({ children, portalType = 'staff' }) {
-    const isRetailer = portalType === 'retailer';
-
-    const features = isRetailer
-        ? ['Wholesale pricing & bulk ordering', 'Real-time order tracking', 'Khata / ledger management', 'RMA & return requests']
-        : ['Repair job tracking & Kanban board', 'Inventory & stock management', 'Sales, purchases & payments', 'Reports & business analytics'];
+export default function AuthLayout({ children }) {
+    const features = ['Repairs with token, slip and WhatsApp', 'Stock by model, mark and quality', 'Retailer and supplier ledgers', 'Cash and GPay, expenses and reports'];
 
     return (
         <div className="min-h-screen flex bg-background relative overflow-hidden">
@@ -45,16 +41,14 @@ export default function AuthLayout({ children, portalType = 'staff' }) {
                             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/10">
                                 <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
                                 <span className="text-white/80 text-xs font-semibold uppercase tracking-wider">
-                                    {isRetailer ? 'Retailer Portal' : 'Staff Portal'}
+                                    Owner login
                                 </span>
                             </div>
                             <h1 className="text-white text-5xl font-bold leading-tight tracking-tight">
                                 Your business,<br />simplified<br />with us.
                             </h1>
                             <p className="text-white/50 text-base leading-relaxed max-w-[280px]">
-                                {isRetailer
-                                    ? 'Browse catalog, place orders, and track your ledger.'
-                                    : 'Repairs, inventory, sales, customers and reports — all in one place.'}
+                                Repairs, stock, retailers and money, all in one place.
                             </p>
                         </div>
 

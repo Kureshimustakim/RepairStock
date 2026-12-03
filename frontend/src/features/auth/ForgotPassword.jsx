@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthLayout from './AuthLayout';
-import { axiosInstance } from '../../App';
+import { axiosInstance } from '../../lib/api';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -31,7 +31,7 @@ export default function ForgotPassword() {
     };
 
     return (
-        <AuthLayout portalType="staff">
+        <AuthLayout>
             <div className="mb-10">
                 <h2 className="text-4xl font-bold text-neutral-900 mb-3">Forgot Password</h2>
                 <p className="text-neutral-500 text-base">

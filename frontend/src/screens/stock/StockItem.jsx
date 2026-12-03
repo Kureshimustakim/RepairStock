@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { Chip, Field } from '../../components/common';
+import { PartyPicker } from '../../components/Pickers';
+import { get, post, put } from '../../lib/api';
+import { dateTime, rupee } from '../../lib/format';
+import { useSave } from '../../lib/queries';
+
+const REASON = {
+    opening: 'Opening stock', import: 'CSV import', purchase: 'Purchase', sale: 'Sold', repair: 'Used in repair',
+    repair_return: 'Back from repair', damaged: 'Damaged', replaced: 'Replacement received', correction: 'Count correction', reversal: 'Cancelled entry',
+};
+
+/** One stock row: low limit, count correction, damaged entry and history. */
+export default function StockItem({ row, onClose }) {
+    const [view, setView] = useState('info');
+    const [low, setLow] = useState('');
+    const [adj, setAdj] = useState({ qty: '', note: '' });
+    const [dmg, setDmg] = useState({ qty: '1', reason: '', state: 'loss' });
+    const [supplier, setSupplier] = useState(null);
+    const [picker, setPicker] = useState(false);
+    useEffect(() => {
+        if (row) { setView('info'); setLow(String(row.low_limit || '')); setAdj({ qty: '', note: '' }); setDmg({ qty: '1', reason: '', state: 'loss' }); setSupplier(null); }
+    }, [row]);
+    const { data: current } = useQuery({ queryKey: ['/catalog/stock', 'one', row?.id], queryFn: () => get(`/catalog/stock/${row.id}`), enabled: !!row });
+    const { data: history = [] } = useQuery({ queryKey: ['/catalog/stock', row?.id, 'history'], queryFn: () => get(`/catalog/stock/${row.id}/history`), enabled: !!row && view === 'history' });
+    const r = current || row;
+
+    const saveLow = useSave(() => put(`/catalog/stock/${row.id}`, { low_limit: Number(low || 0) }), { success: 'Low-stock limit saved' });
+    const adjust = useSave(() => post(`/catalog/stock/${row.id}/adjust`, { qty: Number(adj.qty), note: adj.note }), { success: 'Count corrected', onDone: () => setAdj({ qty: '', note: '' }) });
+    const damage = useSave(() => post('/damaged', { stock_id: row.id, qty: Number(dmg.qty), reason: dmg.reason, state: dmg.state, supplier_id: supplier?.id }), {
+        success: 'Damaged part recorded', onDone: () => setView('info'),
+    });
+
+    return (
+        <Dialog open={!!row} onOpenChange={(v) => !v && onClose()}>
+            {row && (
+                <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
+                    <DialogHeader><DialogTitle>{r.label}</DialogTitle></DialogHeader>
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">In stock</p><p className="text-xl font-extrabold">{r.count}</p></div>
+                        <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">Avg cost</p><p className="font-bold">{rupee(r.avg_cost)}</p></div>
+                        <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">Value</p><p className="font-bold">{rupee(r.total_cost)}</p></div>
+                    </div>
+                    <div className="flex gap-1.5 overflow-x-auto">
+                        {[['info', 'Limit'], ['adjust', 'Correct count'], ['damaged', 'Damaged'], ['history', 'History']].map(([k, label]) => <Chip key={k} active={view === k} onClick={() => setView(k)}>{label}</Chip>)}
+                    </div>
+
+                    {view === 'info' && (
+                        <Field label="Low-stock limit" hint="Warn when the count is at or below this. 0 = no warning.">
+                            <div className="flex gap-2"><Input value={low} onChange={(e) => setLow(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="h-11" />
+                                <Button variant="outline" className="h-11" onClick={() => saveLow.mutate()} disabled={saveLow.isPending}>Save</Button></div>
+                        </Field>
+                    )}
+                    {view === 'adjust' && (
+                        <div className="space-y-3">
+                            <Field label="Change" hint="Use + to add found pieces, - to remove (e.g. -1). Purchases and sales change stock by themselves.">
+                                <Input value={adj.qty} onChange={(e) => setAdj({ ...adj, qty: e.target.value.replace(/[^\d-]/g, '') })} placeholder="+2 or -1" className="h-11" />
+                            </Field>
+                            <Field label="Reason"><Input value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} className="h-11" /></Field>
+                            <Button className="w-full" disabled={!Number(adj.qty) || adjust.isPending} onClick={() => adjust.mutate()}>Save correction</Button>
+                        </div>
+                    )}
+                    {view === 'damaged' && (
+                        <div className="space-y-3">
+                            <div className="grid grid-cols-2 gap-2">
+                                <Chip active={dmg.state === 'loss'} onClick={() => setDmg({ ...dmg, state: 'loss' })}>Loss</Chip>
+                                <Chip active={dmg.state === 'waiting'} onClick={() => setDmg({ ...dmg, state: 'waiting' })}>Waiting for replacement</Chip>
+                            </div>
+                            <Field label="Quantity"><Input value={dmg.qty} onChange={(e) => setDmg({ ...dmg, qty: e.target.value.replace(/\D/g, '') })} inputMode="numeric" className="h-11" /></Field>
+                            <Field label="Reason"><Input value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} placeholder="e.g. Broke while fitting" className="h-11" /></Field>
+                            {dmg.state === 'waiting' && (
+                                <Field label="Supplier who will replace it">
+                                    <button type="button" onClick={() => setPicker(true)} className="w-full h-11 px-3 text-left rounded-md border border-input bg-background">
+                                        {supplier ? supplier.name : <span className="text-muted-foreground">Choose supplier</span>}
+                                    </button>
+                                </Field>
+                            )}
+                            <p className="text-xs text-muted-foreground">The pieces leave stock now{dmg.state === 'waiting' ? ' and come back when the replacement is received.' : ' and count as a loss.'}</p>
+                            <Button className="w-full" disabled={!(Number(dmg.qty) > 0) || Number(dmg.qty) > r.count || (dmg.state === 'waiting' && !supplier) || damage.isPending} onClick={() => damage.mutate()}>Save</Button>
+                        </div>
+                    )}
+                    {view === 'history' && (
+                        <div className="divide-y divide-border text-sm">
+                            {history.length === 0 ? <p className="text-muted-foreground">No history.</p> : history.map((h) => (
+                                <div key={h.id} className="py-2 flex justify-between gap-2">
+                                    <div className="min-w-0"><p className="font-medium">{REASON[h.reason] || h.reason}</p><p className="text-xs text-muted-foreground truncate">{dateTime(h.created_at)}{h.note ? ` · ${h.note}` : ''}</p></div>
+                                    <div className="text-right"><p className={`font-bold tabular-nums ${h.qty > 0 ? 'text-green-600' : 'text-red-600'}`}>{h.qty > 0 ? '+' : ''}{h.qty}</p><p className="text-xs text-muted-foreground">= {h.count_after}</p></div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    <PartyPicker open={picker} onOpenChange={setPicker} type="supplier" onPick={setSupplier} />
+                </DialogContent>
+            )}
+        </Dialog>
+    );
+}

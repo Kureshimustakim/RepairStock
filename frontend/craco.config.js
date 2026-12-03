@@ -10,7 +10,7 @@ module.exports = {
       '@': path.resolve(__dirname, 'src'),
     },
     configure: (webpackConfig) => {
-      // Some ESM packages (e.g. @aparajita/capacitor-biometric-auth) ship
+      // Some ESM packages ship
       // extensionless relative imports, which webpack 5 rejects under strict
       // ESM resolution ("fully specified"). Relax that for .js/.mjs files.
       webpackConfig.module.rules.push({

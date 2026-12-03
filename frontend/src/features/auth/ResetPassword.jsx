@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AuthLayout from './AuthLayout';
-import { axiosInstance } from '../../App';
+import { axiosInstance } from '../../lib/api';
 import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -44,7 +44,7 @@ export default function ResetPassword() {
     };
 
     return (
-        <AuthLayout portalType="staff">
+        <AuthLayout>
             <div className="mb-10">
                 <h2 className="text-4xl font-bold text-neutral-900 mb-3">Set New Password</h2>
                 <p className="text-neutral-500 text-base">Enter and confirm your new password below.</p>

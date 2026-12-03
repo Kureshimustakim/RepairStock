@@ -236,3 +236,27 @@ def test_export_and_shop_profile(api):
     z = zipfile.ZipFile(io.BytesIO(api.get("/data/export").content))
     assert {"retailers.csv", "ledgers.csv", "stock.csv", "expenses.csv", "cash_gpay_flow.csv"} <= set(z.namelist())
     assert "Electricity" in z.read("expenses.csv").decode("utf-8-sig")
+
+
+def test_screen_endpoints(api, setup):
+    meta = api.get("/catalog/meta")
+    assert [p["key"] for p in meta["part_types"]][:2] == ["display", "battery"] and "Mercury" in meta["marks"]
+    assert "School fee" in meta["expense_categories"]
+    row = api.get(f"/catalog/stock/{setup['display']['id']}")
+    assert row["label"] == setup["display"]["label"]
+    price = api.get(f"/catalog/stock/{setup['display']['id']}/price?customer_type=retailer")
+    assert price == {"total": 900 * R, "part": 700 * R}
+    assert api.get(f"/catalog/stock/{setup['battery']['id']}/price")["total"] is None  # no price for battery yet
+    assert api.get(f"/catalog/stock/{setup['display']['id']}/history")[0]["count_after"] == row["count"]
+    assert api.get("/catalog/models?q=y200")[0]["name"] == "Vivo Y200"
+    assert api.get("/payments/opening") == {"cash": 5000 * R, "gpay": 2000 * R}
+    counts = api.get("/repairs/counts")
+    assert counts["delivered"] >= 2 and counts["returned"] == 1
+    assert len(api.get("/repairs?status=open")) == counts["received"] + counts["in_repair"] + counts["ready"]
+    assert api.get("/repairs?q=Ravi")[0]["customer_name"] == "Ravi"
+    assert isinstance(api.get("/reports/low-stock"), list)
+    assert api.get(f"/sales?retailer_id={setup['retailer']['id']}")[0]["status"] == "cancelled"
+    assert api.get("/purchases")[0]["supplier_name"] == "Mercury Parts"
+    bill = api.get(f"/documents/sale/{setup['sale']['id']}")
+    assert bill.content[:4] == b"%PDF"
+    assert api.post("/auth/change-password", expect=400, json={"current_password": "wrong", "new_password": "x"})
