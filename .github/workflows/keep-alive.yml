@@ -10,4 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping health endpoint
-        run: curl -fsS --max-time 60 https://repairstock-backend-z890.onrender.com/health
+        run: curl -fsS --max-time 120 --retry 3 --retry-delay 20 --retry-all-errors https://repairstock-backend-z890.onrender.com/health
