@@ -24,6 +24,8 @@ import Prices from './screens/stock/Prices';
 import Reports from './screens/Reports';
 import Settings from './screens/settings/Settings';
 import { Toaster } from './components/ui/sonner';
+import WhatsAppChooser from './components/WhatsAppChooser';
+import { useAndroidBack } from './lib/backNav';
 import { axiosInstance, wakeServer } from './lib/api';
 import { checkSessionTimeout, getSecureToken, removeToken } from './utils/security';
 import './App.css';
@@ -31,6 +33,11 @@ import './App.css';
 const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
 });
+
+function BackButton() {
+    useAndroidBack();
+    return null;
+}
 
 function StartingUp({ slow }) {
     return (
@@ -88,6 +95,8 @@ export default function App() {
         <div className="App">
             <QueryClientProvider client={queryClient}>
                 <BrowserRouter>
+                    <BackButton />
+                    <WhatsAppChooser />
                     <Routes>
                         <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login setUser={setUser} />} />
                         <Route path="/forgot-password" element={<ForgotPassword />} />

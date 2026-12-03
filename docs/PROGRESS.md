@@ -71,3 +71,13 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
 - adb ready at AppData/Local/RepairStock/tools/platform-tools; phone SM-N970F shows as connected.
 - Next: push main, wait for the "Build Android APK" run, download the artifact, uninstall the old app once, adb install.
 - 2026-12-03: APK 1.0.1 (build #1) installed on the phone over USB; old app backed up to AppData/Local/RepairStock/old-app-backup. Owner is now testing screen by screen.
+
+## Round 2 - Repair changes (agreed and built 2026-12-03; waiting for APK #3 test)
+- [x] WhatsApp choice: normal / Business, asked once with "Remember on this device", changeable in Settings; used by all WhatsApp buttons
+- [x] Estimated amount on New repair; printed on slip and in token message; not counted in money
+- [x] Android back goes to the parent screen; never back into a saved form; Home asks "Press back again to exit"
+- [x] Delivery: Total box removed; Final amount prefilled (estimate, else parts price-list total), editable; direct pays it (lower = discount); retailer pays any, rest to account; Cash/GPay
+- [x] Price list as suggestion: part picker shows price; missing price hint
+- [x] Receipt/slip share opens the customer's WhatsApp chat with the PDF attached (jid intent), share sheet fallback
+- [x] Settings: Samsung-style shop profile card (logo/initials), tap to expand read-only details, pen to edit; missing UPI/mobile hint; other sections as icon rows
+- Sales, purchases, stock, reports unchanged.

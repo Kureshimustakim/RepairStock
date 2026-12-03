@@ -151,6 +151,7 @@ async def list_stock(
     part_type: str = "",
     low: bool = False,
     in_stock: bool = False,
+    price_for_type: str = Query("", alias="price_for"),  # direct or retailer: add each row's price
     skip: int = Query(0, ge=0),
     limit: int = Query(500, ge=1, le=2000),
 ):
@@ -167,7 +168,15 @@ async def list_stock(
         words = [w for w in norm_key(q).split() if w]
         query["$and"] = [{"label": {"$regex": re.escape(w), "$options": "i"}} for w in words]
     cursor = db_manager.db.stock.find(query, {"_id": 0}).sort([("model_name", 1), ("part_type", 1), ("mark", 1), ("quality", 1)])
-    return [stock_service.with_avg(r) async for r in cursor.skip(skip).limit(limit)]
+    rows = [stock_service.with_avg(r) async for r in cursor.skip(skip).limit(limit)]
+    if price_for_type in ("direct", "retailer") and rows:
+        keys = {price_key(r["model_key"], r["part_type"], r.get("quality", "")) for r in rows}
+        prices = {d["key"]: d async for d in db_manager.db.prices.find({"key": {"$in": list(keys)}}, {"_id": 0})}
+        for r in rows:
+            doc = prices.get(price_key(r["model_key"], r["part_type"], r.get("quality", "")))
+            side = (doc or {}).get(price_for_type) or {}
+            r["price"] = int(side.get("part", 0)) + int(side.get("fitting", 0)) if doc else None
+    return rows
 
 
 @router.post("/stock")

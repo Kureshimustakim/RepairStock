@@ -45,7 +45,7 @@ export default function Repairs() {
                             <p className="font-semibold mt-1 truncate">{r.phone_model} <span className="text-muted-foreground font-normal">· {r.problem}</span></p>
                             <div className="flex justify-between text-sm text-muted-foreground mt-1">
                                 <span className="truncate">{r.retailer_name ? `🏪 ${r.retailer_name}` : r.customer_name}</span>
-                                <span>{r.total ? rupee(r.total) : shortDate(r.created_at)}</span>
+                                <span>{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : shortDate(r.created_at)}</span>
                             </div>
                             {r.note && r.status === 'in_repair' && <p className="text-xs text-amber-600 mt-1 truncate">Note: {r.note}</p>}
                         </button>

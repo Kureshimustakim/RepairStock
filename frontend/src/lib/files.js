@@ -4,6 +4,7 @@ import { axiosInstance } from './api';
 import { shareBinaryFile } from '../utils/shareFile';
 import { openFile, saveToDownloads } from '../utils/saveFile';
 import { getErrorMessage } from '../utils/errors';
+import { sendFileOnWhatsApp } from './whatsapp';
 
 async function fetchBinary(path) {
     const res = await axiosInstance.get(path, { responseType: 'arraybuffer' });
@@ -21,10 +22,18 @@ function browserDownload(data, fileName, mimeType) {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-/** Share a slip, receipt or bill PDF (WhatsApp, Drive...). */
-export async function sharePdf(path, fileName, title) {
+/**
+ * Share a slip, receipt or bill PDF. With a phone number it opens that
+ * customer's WhatsApp chat with the PDF attached; otherwise (or if that is
+ * not possible) the normal share list (WhatsApp, Drive...).
+ */
+export async function sharePdf(path, fileName, title, phone = '') {
     try {
         const data = await fetchBinary(path);
+        if (phone) {
+            const sent = await sendFileOnWhatsApp(phone, data, fileName);
+            if (sent === true || sent === 'cancelled') return;
+        }
         await shareBinaryFile(data, fileName, { title, dialogTitle: title });
     } catch (e) {
         if (!String(e?.message || '').toLowerCase().includes('cancel')) toast.error(getErrorMessage(e, 'Could not share'));

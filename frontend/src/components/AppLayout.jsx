@@ -52,7 +52,7 @@ export default function AppLayout({ children, onLogout }) {
     const navList = (
         <nav className="space-y-0.5">
             {NAV.map(({ name, href, Icon }) => (
-                <NavLink key={href} to={href} end={href === '/'}
+                <NavLink key={href} to={href} replace end={href === '/'}
                     className={cn('flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium transition-colors',
                         isActive(location.pathname, href) ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
                     <Icon size={18} /> {name}
@@ -68,7 +68,7 @@ export default function AppLayout({ children, onLogout }) {
         <div className="flex h-dvh bg-background overflow-hidden">
             {/* Side menu (tablet / laptop) */}
             <aside className="hidden lg:flex w-64 flex-col border-r border-border bg-card p-4 gap-4 overflow-y-auto">
-                <Link to="/" className="px-2">
+                <Link to="/" replace className="px-2">
                     <span className="block text-xl font-extrabold tracking-tight">RepairStock</span>
                     <span className="block text-xs text-muted-foreground truncate">{shop?.shop_name}</span>
                 </Link>
@@ -87,11 +87,11 @@ export default function AppLayout({ children, onLogout }) {
             <div className="flex-1 flex flex-col min-w-0">
                 {/* Top bar (mobile) */}
                 <header className="lg:hidden flex items-center justify-between h-14 px-4 bg-card border-b border-border flex-shrink-0 z-30">
-                    <Link to="/" className="min-w-0">
+                    <Link to="/" replace className="min-w-0">
                         <span className="text-lg font-extrabold tracking-tight">RepairStock</span>
                     </Link>
                     <div className="flex items-center gap-1">
-                        <Link to="/repairs" aria-label="Repairs" className={cn('w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted', isActive(location.pathname, '/repairs') ? 'text-primary' : 'text-muted-foreground')}>
+                        <Link to="/repairs" replace aria-label="Repairs" className={cn('w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted', isActive(location.pathname, '/repairs') ? 'text-primary' : 'text-muted-foreground')}>
                             <Wrench size={20} />
                         </Link>
                         <button aria-label="Menu" onClick={() => setMenuOpen(true)} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted text-muted-foreground">
@@ -128,13 +128,13 @@ export default function AppLayout({ children, onLogout }) {
                 )}
                 <div className="relative flex items-center justify-between h-16 px-6 rounded-full bg-card shadow-xl border border-border">
                     {DOCK.slice(0, 2).map(({ name, href, Icon }) => (
-                        <Link key={href} to={href} className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-[#7c3aed]' : 'text-muted-foreground')}>
+                        <Link key={href} to={href} replace className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-[#7c3aed]' : 'text-muted-foreground')}>
                             <Icon size={20} /><span className="text-[10px] font-medium">{name}</span>
                         </Link>
                     ))}
                     <div className="w-14 flex-shrink-0" />
                     {DOCK.slice(2).map(({ name, href, Icon }) => (
-                        <Link key={href} to={href} className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-[#7c3aed]' : 'text-muted-foreground')}>
+                        <Link key={href} to={href} replace className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-[#7c3aed]' : 'text-muted-foreground')}>
                             <Icon size={20} /><span className="text-[10px] font-medium">{name}</span>
                         </Link>
                     ))}

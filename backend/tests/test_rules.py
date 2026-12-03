@@ -129,7 +129,9 @@ def test_retailer_payment_any_amount_and_cancel(api, setup):
 
 def test_direct_repair_flow(api, setup):
     rep = api.post("/repairs", {"customer_type": "direct", "customer_name": "Ravi", "customer_phone": "9000000000",
-                                "phone_model": "Vivo Y200", "problem": "Display broken", "password": "1234"})
+                                "phone_model": "Vivo Y200", "problem": "Display broken", "password": "1234",
+                                "estimate": 1500 * R})
+    assert rep["estimate"] == 1500 * R and rep["suggested_amount"] == 1500 * R
     assert rep["status"] == "received" and rep["has_password"] and "password_enc" not in rep
     assert api.get(f"/repairs/{rep['id']}/password")["password"] == "1234"
     rep2 = api.post("/repairs", {"customer_name": "Asha", "phone_model": "X", "problem": "Battery"})
@@ -138,14 +140,15 @@ def test_direct_repair_flow(api, setup):
     count = stock_of(api, setup["display"])["count"]
     rep = api.post(f"/repairs/{rep['id']}/parts", {"stock_id": setup["display"]["id"], "qty": 1})
     assert stock_of(api, setup["display"])["count"] == count - 1  # stock reduces when the part is added
-    assert rep["total"] == 1200 * R  # direct AAA 900 + 300
-    rep = api.patch(f"/repairs/{rep['id']}", {"status": "in_repair", "note": "Waiting for glue"})
-    rep = api.patch(f"/repairs/{rep['id']}", {"total": 1100 * R})  # discount
-    assert rep["total"] == 1100 * R and rep["total_edited"]
-    api.post(f"/repairs/{rep['id']}/deliver", expect=400, json={"paid_now": 500 * R, "mode": "cash"})
+    assert rep["parts_price"] == 1200 * R and rep["total"] == 0  # direct AAA 900 + 300; final only at delivery
+    assert rep["suggested_amount"] == 1500 * R  # the estimate wins over the parts price
+    rep = api.patch(f"/repairs/{rep['id']}", {"status": "in_repair", "note": "Waiting for glue", "estimate": 0})
+    assert rep["suggested_amount"] == 1200 * R  # no estimate: parts price
+    assert api.get("/catalog/stock", params={"price_for": "direct", "q": "display"})[0]["price"] == 900 * R + 300 * R
+    api.post(f"/repairs/{rep['id']}/deliver", expect=400, json={"final_amount": 1100 * R, "paid_now": 500 * R, "mode": "cash"})
     cash = api.get("/reports/home")["money"]["cash"]
-    rep = api.post(f"/repairs/{rep['id']}/deliver", {"paid_now": 1100 * R, "mode": "cash"})
-    assert rep["status"] == "delivered"
+    rep = api.post(f"/repairs/{rep['id']}/deliver", {"final_amount": 1100 * R, "paid_now": 1100 * R, "mode": "cash"})  # discount
+    assert rep["status"] == "delivered" and rep["total"] == 1100 * R
     assert api.get("/reports/home")["money"]["cash"] == cash + 1100 * R
     api.post(f"/repairs/{rep['id']}/parts", expect=400, json={"stock_id": setup["display"]["id"]})
     assert api.get(f"/documents/repair/{rep['id']}/receipt").headers["content-type"] == "application/pdf"
@@ -157,8 +160,9 @@ def test_retailer_repair_partial_payment_and_return(api, setup):
                                 "phone_model": "Vivo Y200", "problem": "Display"})
     assert rep["customer_name"] == "Shree Mobile"
     rep = api.post(f"/repairs/{rep['id']}/parts", {"stock_id": setup["display"]["id"]})
-    assert rep["total"] == 900 * R  # retailer AAA 700 + 200
-    rep = api.post(f"/repairs/{rep['id']}/deliver", {"paid_now": 400 * R, "mode": "gpay"})
+    assert rep["parts_price"] == 900 * R  # retailer AAA 700 + 200
+    rep = api.post(f"/repairs/{rep['id']}/deliver", {"paid_now": 400 * R, "mode": "gpay"})  # final = suggestion
+    assert rep["total"] == 900 * R
     assert rep["balance_before"] == 1000 * R and rep["balance_after"] == 1500 * R
 
     count = stock_of(api, setup["display"])["count"]

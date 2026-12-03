@@ -143,6 +143,10 @@ def repair_slip(repair: dict, shop: dict) -> bytes:
         doc.pair("Phone", repair["customer_phone"])
     doc.pair("Model", repair["phone_model"])
     doc.text(f"Problem: {repair['problem']}", 9)
+    if repair.get("estimate"):
+        doc.rule()
+        doc.pair("Estimated amount", rupees(repair["estimate"]), 10, True)
+        doc.text("Final amount is confirmed at delivery.", 7, align="center")
     doc.gap()
     doc.text("Please bring this slip when you collect the phone.", 8, align="center")
     _footer(doc, shop)

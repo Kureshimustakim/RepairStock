@@ -114,15 +114,15 @@ export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = 
  * inStockOnly hides empty rows (sales, repairs, damaged).
  * customerType shows the price for retailer or direct.
  */
-export function PartPicker({ open, onOpenChange, onPick, inStockOnly = false, allowNew = false, title = 'Choose part' }) {
+export function PartPicker({ open, onOpenChange, onPick, inStockOnly = false, allowNew = false, title = 'Choose part', priceFor = '' }) {
     const { data: meta } = useMeta();
     const [q, setQ] = useState('');
     const [partType, setPartType] = useState('');
     const [adding, setAdding] = useState(false);
     const dq = useDebounced(q);
     const { data = [], isLoading } = useQuery({
-        queryKey: ['/catalog/stock', 'picker', dq, partType, inStockOnly],
-        queryFn: () => get('/catalog/stock', { q: dq, part_type: partType, in_stock: inStockOnly, limit: 200 }),
+        queryKey: ['/catalog/stock', 'picker', dq, partType, inStockOnly, priceFor],
+        queryFn: () => get('/catalog/stock', { q: dq, part_type: partType, in_stock: inStockOnly, limit: 200, ...(priceFor ? { price_for: priceFor } : {}) }),
         enabled: open,
     });
 
@@ -147,7 +147,11 @@ export function PartPicker({ open, onOpenChange, onPick, inStockOnly = false, al
                                     className="w-full flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted text-left border-b border-border last:border-0">
                                     <span className="min-w-0">
                                         <span className="block font-semibold truncate">{row.label}</span>
-                                        <span className="text-xs text-muted-foreground">Avg cost {rupee(row.avg_cost)}</span>
+                                        {priceFor ? (
+                                            <span className={`text-xs ${row.price ? 'text-muted-foreground' : 'text-amber-600'}`}>
+                                                {row.price ? `Price ${rupee(row.price)}` : 'No price set (add in Prices)'}
+                                            </span>
+                                        ) : <span className="text-xs text-muted-foreground">Avg cost {rupee(row.avg_cost)}</span>}
                                     </span>
                                     <span className={`text-sm font-bold tabular-nums ${row.count === 0 ? 'text-red-500' : ''}`}>{row.count} pcs</span>
                                 </button>

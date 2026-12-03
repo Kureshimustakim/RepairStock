@@ -3,24 +3,25 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Textarea } from '../../components/ui/textarea';
-import { Card, Field, PageHeader } from '../../components/common';
+import { AmountInput, Card, Field, PageHeader } from '../../components/common';
 import { PartyPicker } from '../../components/Pickers';
 import { cn } from '../../lib/utils';
 import { post } from '../../lib/api';
 import { useSave } from '../../lib/queries';
+import { toPaise } from '../../lib/format';
 
 export default function NewRepair() {
     const navigate = useNavigate();
     const [type, setType] = useState('direct');
     const [retailer, setRetailer] = useState(null);
     const [picker, setPicker] = useState(false);
-    const [f, setF] = useState({ customer_name: '', customer_phone: '', phone_model: '', problem: '', password: '' });
+    const [f, setF] = useState({ customer_name: '', customer_phone: '', phone_model: '', problem: '', password: '', estimate: '' });
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-    const save = useSave(() => post('/repairs', { ...f, customer_type: type, retailer_id: retailer?.id }), {
+    const save = useSave(() => post('/repairs', { ...f, estimate: toPaise(f.estimate) || 0, customer_type: type, retailer_id: retailer?.id }), {
         success: (r) => `Token #${r.token} created`,
         onDone: (r) => navigate(`/repairs/${r.id}?new=1`, { replace: true }),
     });
-    const ready = f.phone_model.trim() && f.problem.trim() && (type === 'retailer' ? retailer : f.customer_name.trim());
+    const ready = f.phone_model.trim() && f.problem.trim() && (type === 'retailer' ? retailer : f.customer_name.trim()) && !Number.isNaN(toPaise(f.estimate));
 
     return (
         <div className="max-w-xl">
@@ -52,6 +53,9 @@ export default function NewRepair() {
                     </div>
                     <Field label="Phone model"><Input value={f.phone_model} onChange={set('phone_model')} placeholder="e.g. Vivo Y200" className="h-11" /></Field>
                     <Field label="Problem"><Textarea value={f.problem} onChange={set('problem')} rows={2} placeholder="e.g. Display broken" /></Field>
+                    <Field label="Estimated amount (optional)" hint="What you told the customer. Printed on the slip. Final amount is decided at delivery.">
+                        <AmountInput value={f.estimate} onChange={(v) => setF((x) => ({ ...x, estimate: v }))} />
+                    </Field>
                     <Field label="Phone password (optional)" hint="Kept hidden. Never printed or sent.">
                         <Input value={f.password} onChange={set('password')} autoComplete="off" className="h-11" />
                     </Field>

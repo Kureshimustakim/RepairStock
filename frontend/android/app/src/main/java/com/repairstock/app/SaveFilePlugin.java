@@ -1,9 +1,11 @@
 package com.repairstock.app;
 
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -99,6 +101,97 @@ public class SaveFilePlugin extends Plugin {
             call.resolve();
         } catch (Exception ex) {
             call.reject("Failed to open file: " + ex.getMessage(), ex);
+        }
+    }
+
+    // Which WhatsApp apps are installed: { whatsapp: bool, business: bool }.
+    @PluginMethod
+    public void whatsappApps(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("whatsapp", isInstalled(WHATSAPP));
+        ret.put("business", isInstalled(WHATSAPP_BUSINESS));
+        call.resolve(ret);
+    }
+
+    // Opens a chat with the number in the chosen WhatsApp app, with the
+    // message typed in. The owner taps Send.
+    @PluginMethod
+    public void whatsappText(PluginCall call) {
+        String pkg = whatsappPackage(call);
+        String phone = call.getString("phone", "");
+        String text = call.getString("text", "");
+        try {
+            String url = "https://api.whatsapp.com/send?phone=" + Uri.encode(phone) + "&text=" + Uri.encode(text);
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.setPackage(pkg);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getActivity().startActivity(intent);
+            call.resolve();
+        } catch (ActivityNotFoundException ex) {
+            call.reject("WhatsApp is not installed", "NOT_INSTALLED");
+        }
+    }
+
+    // Opens the customer's chat in the chosen WhatsApp app with a file (PDF)
+    // attached. Uses WhatsApp's "jid" extra; without a number WhatsApp asks
+    // which chat to send to.
+    @PluginMethod
+    public void whatsappFile(PluginCall call) {
+        String pkg = whatsappPackage(call);
+        String phone = call.getString("phone", "");
+        String fileName = call.getString("fileName");
+        String data = call.getString("data");
+        String mimeType = call.getString("mimeType", "application/pdf");
+        String text = call.getString("text", "");
+        if (fileName == null || data == null) {
+            call.reject("fileName and data are required");
+            return;
+        }
+        try {
+            Context context = getContext();
+            File dir = new File(context.getCacheDir(), "receipts");
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+            File file = new File(dir, fileName);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(Base64.decode(data, Base64.DEFAULT));
+            }
+            Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", file);
+
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType(mimeType);
+            intent.putExtra(Intent.EXTRA_STREAM, uri);
+            if (!text.isEmpty()) {
+                intent.putExtra(Intent.EXTRA_TEXT, text);
+            }
+            if (!phone.isEmpty()) {
+                intent.putExtra("jid", phone + "@s.whatsapp.net");
+            }
+            intent.setPackage(pkg);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(intent);
+            call.resolve();
+        } catch (ActivityNotFoundException ex) {
+            call.reject("WhatsApp is not installed", "NOT_INSTALLED");
+        } catch (Exception ex) {
+            call.reject("Could not open WhatsApp: " + ex.getMessage(), ex);
+        }
+    }
+
+    private static final String WHATSAPP = "com.whatsapp";
+    private static final String WHATSAPP_BUSINESS = "com.whatsapp.w4b";
+
+    private String whatsappPackage(PluginCall call) {
+        return "business".equals(call.getString("app")) ? WHATSAPP_BUSINESS : WHATSAPP;
+    }
+
+    private boolean isInstalled(String pkg) {
+        try {
+            getContext().getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException ex) {
+            return false;
         }
     }
 

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Download, LogOut, Upload } from 'lucide-react';
+import { ChevronDown, Download, KeyRound, LogOut, MessageCircle, Pencil, Upload, Wallet } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
-import { AmountInput, Card, Field, PageHeader } from '../../components/common';
+import { AmountInput, Field, PageHeader } from '../../components/common';
+import { cn } from '../../lib/utils';
+import { getWhatsAppPref, setWhatsAppPref } from '../../lib/whatsapp';
 import { axiosInstance, get, post, put } from '../../lib/api';
 import { paiseToInput, toPaise, todayISO } from '../../lib/format';
 import { useSave, useShop } from '../../lib/queries';
@@ -29,39 +31,135 @@ function resizeImage(file) {
     });
 }
 
+const PROFILE_FIELDS = [
+    ['owner_name', 'Owner name'],
+    ['phone', 'Mobile number', 'tel'],
+    ['upi_id', 'UPI ID', '', 'name@okaxis'],
+    ['email', 'Email ID', 'email'],
+    ['address', 'Address'],
+    ['receipt_footer', 'Line at the bottom of receipts', '', 'Thank you, visit again'],
+];
+
+function initials(name) {
+    const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+    return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || 'RS').slice(0, 2)).toUpperCase();
+}
+
+function Logo({ src, name, size = 'w-16 h-16 text-xl' }) {
+    return src
+        ? <img src={src} alt="Logo" className={cn(size, 'rounded-full object-cover border border-border bg-white flex-shrink-0')} />
+        : <div className={cn(size, 'rounded-full bg-gradient-to-br from-[#7c3aed] to-[#4f46e5] text-white font-bold flex items-center justify-center flex-shrink-0')}>{initials(name)}</div>;
+}
+
+/** Shop profile like a phone's account card: tap to see details, pen to edit. */
 function ShopProfileCard() {
     const { data: shop } = useShop();
-    const [f, setF] = useState(null);
-    useEffect(() => { if (shop && !f) setF(shop); }, [shop, f]);
+    const [open, setOpen] = useState(false);
+    const [f, setF] = useState(null); // the edit form; null = read-only
+    const logoInput = useRef(null);
     const save = useSave(() => put('/shop/profile', {
         shop_name: f.shop_name, owner_name: f.owner_name, phone: f.phone, email: f.email, address: f.address,
         upi_id: f.upi_id, receipt_footer: f.receipt_footer, logo: f.logo,
-    }), { success: 'Shop profile saved' });
-    if (!f) return null;
+    }), { success: 'Shop profile saved', onDone: () => setF(null) });
+    if (!shop) return null;
+
+    const missing = [!shop.phone && 'mobile number', !shop.upi_id && 'UPI ID'].filter(Boolean);
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
     const pickLogo = async (e) => {
         const file = e.target.files?.[0];
+        e.target.value = '';
         if (file) setF({ ...f, logo: await resizeImage(file) });
     };
+    const startEdit = (e) => { e.stopPropagation(); setOpen(true); setF({ ...shop }); };
+
     return (
-        <Card title="Shop profile">
-            <p className="text-xs text-muted-foreground mb-3">Shown on the slip, the receipt and the WhatsApp messages.</p>
-            <div className="grid sm:grid-cols-2 gap-3">
-                <Field label="Shop name"><Input value={f.shop_name || ''} onChange={set('shop_name')} className="h-11" /></Field>
-                <Field label="Owner name"><Input value={f.owner_name || ''} onChange={set('owner_name')} className="h-11" /></Field>
-                <Field label="Mobile"><Input value={f.phone || ''} onChange={set('phone')} inputMode="tel" className="h-11" /></Field>
-                <Field label="UPI ID"><Input value={f.upi_id || ''} onChange={set('upi_id')} placeholder="name@okaxis" className="h-11" /></Field>
-                <Field label="Email"><Input value={f.email || ''} onChange={set('email')} className="h-11" /></Field>
-                <Field label="Address"><Input value={f.address || ''} onChange={set('address')} className="h-11" /></Field>
-                <Field label="Line at the bottom of receipts" className="sm:col-span-2"><Input value={f.receipt_footer || ''} onChange={set('receipt_footer')} placeholder="Thank you!" className="h-11" /></Field>
-            </div>
-            <div className="flex items-center gap-3 mt-3">
-                {f.logo ? <img src={f.logo} alt="Logo" className="w-14 h-14 rounded-lg object-contain border border-border" /> : <div className="w-14 h-14 rounded-lg border border-dashed border-border" />}
-                <label className="text-sm font-semibold text-primary cursor-pointer">{f.logo ? 'Change logo' : 'Add logo (optional)'}<input type="file" accept="image/*" className="hidden" onChange={pickLogo} /></label>
-                {f.logo && <button className="text-sm text-muted-foreground" onClick={() => setF({ ...f, logo: null })}>Remove</button>}
-            </div>
-            <Button className="w-full mt-4" disabled={!f.shop_name?.trim() || save.isPending} onClick={() => save.mutate()}>Save profile</Button>
-        </Card>
+        <div className="rounded-3xl bg-card border border-border shadow-sm overflow-hidden">
+            <button type="button" onClick={() => { if (!f) setOpen(!open); }} className="w-full flex items-center justify-between gap-4 p-5 text-left">
+                <div className="min-w-0">
+                    <p className="text-xl font-bold truncate">{shop.shop_name || 'Your shop'}</p>
+                    <p className="text-sm text-muted-foreground truncate">Shop profile{shop.owner_name ? ` · ${shop.owner_name}` : ''}</p>
+                    {missing.length > 0 && <p className="text-xs text-amber-600 mt-1">Add {missing.join(' and ')}</p>}
+                </div>
+                <Logo src={shop.logo} name={shop.shop_name} />
+            </button>
+
+            {open && !f && (
+                <div className="px-5 pb-5 border-t border-border">
+                    <div className="flex justify-between items-center pt-3 pb-1">
+                        <p className="text-xs text-muted-foreground">Shown on the slip, the receipt and WhatsApp messages.</p>
+                        <button type="button" aria-label="Edit shop profile" onClick={startEdit} className="w-9 h-9 rounded-full hover:bg-muted flex items-center justify-center text-primary">
+                            <Pencil size={18} />
+                        </button>
+                    </div>
+                    {PROFILE_FIELDS.map(([key, label]) => (
+                        <div key={key} className="py-2 border-b border-border last:border-0 grid grid-cols-[9rem_1fr] gap-2 text-sm">
+                            <span className="text-muted-foreground">{label}</span>
+                            <span className={shop[key] ? 'font-medium break-words' : 'text-muted-foreground italic'}>{shop[key] || 'Not set'}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {f && (
+                <div className="px-5 pb-5 border-t border-border space-y-3 pt-4">
+                    <div className="flex items-center gap-3">
+                        <button type="button" onClick={() => logoInput.current?.click()} className="relative" aria-label="Change logo">
+                            <Logo src={f.logo} name={f.shop_name} />
+                            <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center border-2 border-card"><Pencil size={12} /></span>
+                        </button>
+                        <input ref={logoInput} type="file" accept="image/*" className="hidden" onChange={pickLogo} />
+                        <div className="text-sm">
+                            <button type="button" className="font-semibold text-primary block" onClick={() => logoInput.current?.click()}>{f.logo ? 'Change logo' : 'Add logo'}</button>
+                            {f.logo && <button type="button" className="text-muted-foreground" onClick={() => setF({ ...f, logo: null })}>Remove logo</button>}
+                        </div>
+                    </div>
+                    <Field label="Shop name"><Input value={f.shop_name || ''} onChange={set('shop_name')} className="h-11" /></Field>
+                    {PROFILE_FIELDS.map(([key, label, inputMode, placeholder]) => (
+                        <Field key={key} label={label}>
+                            <Input value={f[key] || ''} onChange={set(key)} inputMode={inputMode || undefined} placeholder={placeholder} className="h-11" />
+                        </Field>
+                    ))}
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                        <Button variant="outline" onClick={() => setF(null)}>Cancel</Button>
+                        <Button disabled={!f.shop_name?.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** A settings row with an icon; tap to open its content below. */
+function Section({ icon: Icon, title, subtitle, children }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <div className="border-b border-border last:border-0">
+            <button type="button" onClick={() => setOpen(!open)} className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/50">
+                <span className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center flex-shrink-0"><Icon size={18} /></span>
+                <span className="flex-1 min-w-0">
+                    <span className="block font-semibold">{title}</span>
+                    {subtitle && <span className="block text-xs text-muted-foreground truncate">{subtitle}</span>}
+                </span>
+                <ChevronDown size={18} className={cn('text-muted-foreground transition-transform', open && 'rotate-180')} />
+            </button>
+            {open && <div className="px-4 pb-4">{children}</div>}
+        </div>
+    );
+}
+
+function WhatsAppSetting() {
+    const [pref, setPref] = useState(getWhatsAppPref());
+    const options = [['whatsapp', 'WhatsApp'], ['business', 'WhatsApp Business'], ['', 'Ask every time']];
+    return (
+        <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">Which app opens for tokens, receipts and account messages on this device.</p>
+            {options.map(([value, label]) => (
+                <button key={label} type="button" onClick={() => { setWhatsAppPref(value); setPref(value); toast.success(`WhatsApp: ${label}`); }}
+                    className={cn('w-full h-11 px-3 rounded-xl border text-sm font-semibold text-left', pref === value ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted')}>
+                    {label}
+                </button>
+            ))}
+        </div>
     );
 }
 
@@ -115,7 +213,7 @@ function OpeningCard() {
     const save = useSave(() => put('/payments/opening', { cash: toPaise(f.cash), gpay: toPaise(f.gpay) }), { success: 'Opening balances saved' });
     if (!f) return null;
     return (
-        <Card title="Opening setup">
+        <div>
             <p className="text-xs text-muted-foreground mb-3">Money in hand on the day you start using the app. Supplier balances go in when you add each supplier (Suppliers → Add → Opening balance), or by importing the suppliers file above.</p>
             <div className="grid grid-cols-2 gap-3">
                 <Field label="Opening Cash"><AmountInput value={f.cash} onChange={(v) => setF({ ...f, cash: v })} /></Field>
@@ -123,7 +221,7 @@ function OpeningCard() {
             </div>
             <Button className="w-full mt-4" variant="outline" disabled={Number.isNaN(toPaise(f.cash)) || Number.isNaN(toPaise(f.gpay)) || save.isPending} onClick={() => save.mutate()}>Save opening balances</Button>
             <Link to="/suppliers" className="block text-center text-sm text-primary font-semibold mt-3">Open suppliers</Link>
-        </Card>
+        </div>
     );
 }
 
@@ -131,13 +229,13 @@ function PasswordCard() {
     const [f, setF] = useState({ current_password: '', new_password: '' });
     const save = useSave(() => post('/auth/change-password', f), { success: 'Password changed', onDone: () => setF({ current_password: '', new_password: '' }) });
     return (
-        <Card title="Change password">
+        <div>
             <div className="grid sm:grid-cols-2 gap-3">
                 <Field label="Current password"><Input type="password" value={f.current_password} onChange={(e) => setF({ ...f, current_password: e.target.value })} className="h-11" autoComplete="current-password" /></Field>
                 <Field label="New password" hint="At least 8 characters with upper and lower case, a number and a symbol."><Input type="password" value={f.new_password} onChange={(e) => setF({ ...f, new_password: e.target.value })} className="h-11" autoComplete="new-password" /></Field>
             </div>
             <Button className="w-full mt-3" variant="outline" disabled={!f.current_password || !f.new_password || save.isPending} onClick={() => save.mutate()}>Change password</Button>
-        </Card>
+        </div>
     );
 }
 
@@ -146,19 +244,31 @@ export default function Settings({ onLogout }) {
         <div className="max-w-3xl space-y-4">
             <PageHeader title="Settings" />
             <ShopProfileCard />
-            <Card title="Import from CSV">
-                <p className="text-xs text-muted-foreground mb-1">Download the sample, fill it in Excel or Google Sheets, save as CSV and import. Every row is checked first; if any row is wrong, nothing is saved.</p>
-                <ImportRow kind="retailers" label="Retailers" />
-                <ImportRow kind="suppliers" label="Suppliers" />
-                <ImportRow kind="stock" label="Stock" />
-            </Card>
-            <OpeningCard />
-            <Card title="Export my data">
-                <p className="text-xs text-muted-foreground mb-3">Downloads ledgers, stock, expenses, the Cash and GPay flow and more as CSV files (open in Excel).</p>
-                <Button className="w-full" variant="outline" onClick={() => downloadZip('/data/export', `repairstock-data-${todayISO()}.zip`)}><Download className="w-4 h-4 mr-1" /> Export my data</Button>
-            </Card>
-            <PasswordCard />
-            <Button variant="outline" className="w-full text-destructive" onClick={onLogout}><LogOut className="w-4 h-4 mr-1" /> Logout</Button>
+            <div className="rounded-3xl bg-card border border-border shadow-sm overflow-hidden">
+                <Section icon={MessageCircle} title="WhatsApp" subtitle="Normal WhatsApp or WhatsApp Business">
+                    <WhatsAppSetting />
+                </Section>
+                <Section icon={Upload} title="Import from CSV" subtitle="Retailers, suppliers and stock">
+                    <p className="text-xs text-muted-foreground mb-1">Download the sample, fill it in Excel or Google Sheets, save as CSV and import. Every row is checked first; if any row is wrong, nothing is saved.</p>
+                    <ImportRow kind="retailers" label="Retailers" />
+                    <ImportRow kind="suppliers" label="Suppliers" />
+                    <ImportRow kind="stock" label="Stock" />
+                </Section>
+                <Section icon={Wallet} title="Opening setup" subtitle="Cash and GPay in hand when you started">
+                    <OpeningCard />
+                </Section>
+                <Section icon={Download} title="Export my data" subtitle="All records as CSV files">
+                    <p className="text-xs text-muted-foreground mb-3">Downloads ledgers, stock, expenses, the Cash and GPay flow and more as CSV files (open in Excel).</p>
+                    <Button className="w-full" variant="outline" onClick={() => downloadZip('/data/export', `repairstock-data-${todayISO()}.zip`)}><Download className="w-4 h-4 mr-1" /> Export my data</Button>
+                </Section>
+                <Section icon={KeyRound} title="Change password">
+                    <PasswordCard />
+                </Section>
+                <button type="button" onClick={onLogout} className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/50 text-destructive">
+                    <span className="w-9 h-9 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0"><LogOut size={18} /></span>
+                    <span className="font-semibold">Logout</span>
+                </button>
+            </div>
         </div>
     );
 }

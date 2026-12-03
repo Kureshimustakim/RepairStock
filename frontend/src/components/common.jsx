@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader2, Search } from 'lucide-react';
 import { Input } from './ui/input';
 import { cn } from '../lib/utils';
 import { rupee } from '../lib/format';
+import { goBack } from '../lib/backNav';
 
 export function PageHeader({ title, subtitle, back, actions }) {
     const navigate = useNavigate();
+    const location = useLocation();
     return (
         <div className="flex items-start justify-between gap-3 mb-5">
             <div className="flex items-start gap-2 min-w-0">
                 {back && (
                     <button
                         aria-label="Back"
-                        onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}
+                        onClick={() => (typeof back === 'string' ? navigate(back, { replace: true }) : goBack(navigate, location.pathname))}
                         className="mt-0.5 -ml-1 w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted flex-shrink-0"
                     >
                         <ArrowLeft size={20} />

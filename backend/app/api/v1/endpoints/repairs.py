@@ -1,9 +1,14 @@
-"""Repairs: intake with token, statuses, parts from stock, total from the
-price list, delivery with payment, and return without repair.
+"""Repairs: intake with token and estimate, statuses, parts from stock,
+delivery with the final amount and payment, and return without repair.
 
 Statuses: received -> in_repair (optional note) -> ready -> delivered,
 or returned (without repair: zero charge, parts go back to stock).
-Direct customers are not saved and always pay in full at delivery.
+
+Amounts: `estimate` is what the owner told the customer at intake (for
+information only). `parts_price` is the price-list total of the parts used,
+kept as a suggestion. `total` is the final amount, set at delivery.
+Direct customers are not saved and pay the final amount at delivery; a
+lower final amount is a discount.
 """
 import re
 from typing import Optional
@@ -34,13 +39,13 @@ class RepairIn(BaseModel):
     phone_model: str = Field(min_length=1, max_length=80)
     problem: str = Field(min_length=1, max_length=300)
     password: str = Field(default="", max_length=60)
+    estimate: int = Field(default=0, ge=0)
 
 
 class RepairUpdate(BaseModel):
     status: Optional[str] = None  # received, in_repair, ready
     note: Optional[str] = Field(default=None, max_length=300)
-    total: Optional[int] = Field(default=None, ge=0)  # owner's own total (discount)
-    reset_total: bool = False  # go back to the price-list total
+    estimate: Optional[int] = Field(default=None, ge=0)
     problem: Optional[str] = Field(default=None, max_length=300)
 
 
@@ -50,6 +55,7 @@ class PartIn(BaseModel):
 
 
 class DeliverIn(BaseModel):
+    final_amount: Optional[int] = Field(default=None, ge=0)  # empty: the suggested amount
     paid_now: int = Field(default=0, ge=0)
     mode: str = "cash"
 
@@ -58,6 +64,10 @@ def public(repair: dict) -> dict:
     repair = dict(repair)
     repair["has_password"] = bool(repair.pop("password_enc", None))
     repair["status_label"] = STATUS_LABELS.get(repair["status"], repair["status"])
+    repair.setdefault("estimate", 0)
+    repair["parts_price"] = parts_price(repair.get("parts", []))
+    repair["price_missing"] = any(p.get("price_missing") for p in repair.get("parts", []))
+    repair["suggested_amount"] = repair["estimate"] or repair["parts_price"]
     return repair
 
 
@@ -77,7 +87,7 @@ def history_entry(text: str) -> dict:
     return {"at": now_iso(), "text": text}
 
 
-def auto_total(parts) -> int:
+def parts_price(parts) -> int:
     return sum(p["price"] * p["qty"] for p in parts)
 
 
@@ -104,7 +114,7 @@ async def create_repair(body: RepairIn):
             "customer_phone": clean(body.customer_phone) or (retailer.get("mobile", "") if retailer else ""),
             "phone_model": clean(body.phone_model), "problem": clean(body.problem),
             "password_enc": crypto.encrypt(body.password) if body.password else None,
-            "status": "received", "note": None, "parts": [], "total": 0, "total_edited": False,
+            "status": "received", "note": None, "parts": [], "estimate": body.estimate, "total": 0,
             "paid_now": 0, "mode": None, "date": today(), "created_at": now_iso(),
             "delivered_at": None, "history": [history_entry("Received")],
         }
@@ -174,13 +184,9 @@ async def update_repair(repair_id: str, body: RepairUpdate):
             notes.append(f"Note: {changes['note']}")
     if body.problem is not None and clean(body.problem):
         changes["problem"] = clean(body.problem)
-    if body.reset_total:
-        changes["total"] = auto_total(repair["parts"])
-        changes["total_edited"] = False
-    elif body.total is not None and body.total != repair["total"]:
-        changes["total"] = body.total
-        changes["total_edited"] = True
-        notes.append("Total changed")
+    if body.estimate is not None and body.estimate != repair.get("estimate", 0):
+        changes["estimate"] = body.estimate
+        notes.append("Estimate changed")
     if changes:
         update = {"$set": changes}
         if notes:
@@ -204,12 +210,8 @@ async def add_part(repair_id: str, body: PartIn):
                                      ref_id=part_id, note=f"Token #{repair['token']}", session=s)
         part = {"id": part_id, "stock_id": body.stock_id, "label": row["label"], "qty": body.qty,
                 "cost": -h["cost"], "price": price, "price_missing": price == 0}
-        parts = repair["parts"] + [part]
-        changes = {"parts": parts}
-        if not repair["total_edited"]:
-            changes["total"] = auto_total(parts)
         await db.repairs.update_one(
-            {"id": repair_id}, {"$set": changes, "$push": {"history": history_entry(f"Part added: {row['label']}")}}, session=s,
+            {"id": repair_id}, {"$push": {"parts": part, "history": history_entry(f"Part added: {row['label']}")}}, session=s,
         )
     return public(await load(db, repair_id))
 
@@ -225,12 +227,8 @@ async def remove_part(repair_id: str, part_id: str):
         raise BusinessError("Part not found on this repair", 404)
     async with transaction() as s:
         await _return_part(db, repair, part, "Part removed", s)
-        parts = [p for p in repair["parts"] if p["id"] != part_id]
-        changes = {"parts": parts}
-        if not repair["total_edited"]:
-            changes["total"] = auto_total(parts)
         await db.repairs.update_one(
-            {"id": repair_id}, {"$set": changes, "$push": {"history": history_entry(f"Part removed: {part['label']}")}}, session=s,
+            {"id": repair_id}, {"$pull": {"parts": {"id": part_id}}, "$push": {"history": history_entry(f"Part removed: {part['label']}")}}, session=s,
         )
     return public(await load(db, repair_id))
 
@@ -245,11 +243,11 @@ async def deliver(repair_id: str, body: DeliverIn):
     db = db_manager.db
     repair = await load(db, repair_id)
     require_open(repair)
-    total = repair["total"]
+    total = body.final_amount if body.final_amount is not None else public(repair)["suggested_amount"]
     if body.paid_now > total:
-        raise BusinessError("Paid now is more than the total")
+        raise BusinessError("Paid now is more than the final amount")
     if repair["customer_type"] == "direct" and body.paid_now != total:
-        raise BusinessError("Direct customers pay the full amount at delivery")
+        raise BusinessError("Direct customers pay the final amount at delivery. For a discount, lower the final amount.")
     if body.paid_now:
         cash.check_mode(body.mode)
 
@@ -273,7 +271,7 @@ async def deliver(repair_id: str, body: DeliverIn):
                               ref_type="repair", ref_id=repair_id, note=f"Repair token #{repair['token']}", session=s)
         await db.repairs.update_one(
             {"id": repair_id},
-            {"$set": {"status": "delivered", "paid_now": body.paid_now, "mode": body.mode if body.paid_now else None,
+            {"$set": {"status": "delivered", "total": total, "paid_now": body.paid_now, "mode": body.mode if body.paid_now else None,
                       "delivered_at": now_iso(), "delivered_date": today()},
              "$push": {"history": history_entry("Delivered")}},
             session=s,
