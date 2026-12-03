@@ -60,8 +60,8 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
 
 ## Phase 9 - Ship
 - [x] GitHub Actions APK build with a permanent signing key (key in AppData/Local/RepairStock/signing, outside the repo)
-- [ ] Add the two signing secrets on GitHub (needs the owner's GitHub login)
-- [ ] Push to `main`, Render deploys
+- [x] Add the two signing secrets on GitHub (needs the owner's GitHub login)
+- [x] Push to `main`, Render deploys
 - [ ] Install APK on phone over USB; owner checks one by one
 
 ### Where things stand (2026-12-03)
@@ -70,3 +70,4 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
   Base64 text: AppData/Local/RepairStock/signing/keystore-base64.txt; password in keystore-password.txt.
 - adb ready at AppData/Local/RepairStock/tools/platform-tools; phone SM-N970F shows as connected.
 - Next: push main, wait for the "Build Android APK" run, download the artifact, uninstall the old app once, adb install.
+- 2026-12-03: APK 1.0.1 (build #1) installed on the phone over USB; old app backed up to AppData/Local/RepairStock/old-app-backup. Owner is now testing screen by screen.
