@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-    BarChart3, Boxes, Home, IndianRupee, LogOut, Menu, Plus, Receipt, Settings, ShoppingCart,
+    BarChart3, Boxes, Home, IndianRupee, LogOut, Menu, Plus, ReceiptIndianRupee, Settings, ShoppingCart,
     Store, Tags, Truck, Wallet, Wrench, X,
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
@@ -19,7 +19,7 @@ export const QUICK_ACTIONS = [
     { name: 'New sale', href: '/sales/new', Icon: ShoppingCart },
     { name: 'New purchase', href: '/purchases/new', Icon: Truck },
     { name: 'Receive payment', href: '/payments/receive', Icon: IndianRupee },
-    { name: 'Add expense', href: '/expenses/new', Icon: Receipt },
+    { name: 'Add expense', href: '/expenses/new', Icon: ReceiptIndianRupee },
 ];
 
 const NAV = [

@@ -1,5 +1,8 @@
 {
   "appId": "com.repairstock.app",
   "appName": "RepairStock",
-  "webDir": "build"
+  "webDir": "build",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  }
 }

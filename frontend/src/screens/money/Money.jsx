@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Receipt, Truck, X } from 'lucide-react';
+import { ReceiptIndianRupee, Truck, X } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Card, Chip, Empty, Loading, PageHeader } from '../../components/common';
@@ -30,7 +30,7 @@ export default function Money() {
         <div className="space-y-4">
             <PageHeader title="Cash and GPay" actions={<>
                 <Button variant="outline" onClick={() => navigate('/payments/pay-supplier')}><Truck className="w-4 h-4 mr-1" /> Pay supplier</Button>
-                <Button onClick={() => navigate('/expenses/new')}><Receipt className="w-4 h-4 mr-1" /> Expense</Button>
+                <Button onClick={() => navigate('/expenses/new')}><ReceiptIndianRupee className="w-4 h-4 mr-1" /> Expense</Button>
             </>} />
             <div className="flex gap-2 items-end">
                 <label className="flex-1 text-xs text-muted-foreground">From<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 mt-1" /></label>
