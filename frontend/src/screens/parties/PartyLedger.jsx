@@ -9,6 +9,7 @@ import { LEDGER_KIND, MODE_LABEL, rupee, shortDate } from '../../lib/format';
 import { useSave, useShop } from '../../lib/queries';
 import { accountMessage, openWhatsApp } from '../../lib/whatsapp';
 import PartyForm from './PartyForm';
+import { askConfirm } from '../../lib/confirm';
 
 export default function PartyLedger({ type }) {
     const { id } = useParams();
@@ -67,11 +68,11 @@ export default function PartyLedger({ type }) {
                                     <p className="text-xs text-muted-foreground truncate">{shortDate(l.date)}{l.note ? ` · ${l.note}` : ''}</p>
                                 </button>
                                 <div className="text-right flex-shrink-0">
-                                    <p className={`font-bold tabular-nums ${l.amount < 0 ? 'text-green-600' : ''}`}>{l.amount < 0 ? '-' : '+'}{rupee(Math.abs(l.amount))}</p>
+                                    <p className={`font-bold tabular-nums ${l.amount < 0 ? 'text-green-700' : ''}`}>{l.amount < 0 ? '-' : '+'}{rupee(Math.abs(l.amount))}</p>
                                     <p className="text-xs text-muted-foreground tabular-nums">Bal {rupee(l.balance_after)}</p>
                                     {l.ref_type === 'payment' && l.kind === 'payment' && !l.reversed && (
                                         <button className="text-xs text-destructive font-semibold inline-flex items-center gap-0.5 mt-1"
-                                            onClick={() => window.confirm('Cancel this payment? A reversing entry will be added.') && cancelPayment.mutate(l.ref_id)}>
+                                            onClick={async () => (await askConfirm({ title: 'Cancel this payment?', message: 'A reversing entry will be added to the ledger and to Cash/GPay. The original stays in history.', confirmText: 'Cancel payment' })) && cancelPayment.mutate(l.ref_id)}>
                                             <X size={12} /> Cancel
                                         </button>
                                     )}

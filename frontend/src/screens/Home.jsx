@@ -50,7 +50,7 @@ export default function Home() {
                             {data.low_stock.items.map((r) => (
                                 <div key={r.id} className="flex justify-between text-sm">
                                     <span className="truncate">{r.label}</span>
-                                    <span className={`tabular-nums font-semibold ${r.count === 0 ? 'text-red-500' : 'text-amber-600'}`}>{r.count} left</span>
+                                    <span className={`tabular-nums font-semibold ${r.count === 0 ? 'text-red-700' : 'text-amber-700'}`}>{r.count} left</span>
                                 </div>
                             ))}
                             {data.low_stock.count === 0 && <p className="text-sm text-muted-foreground">All parts are above their limit.</p>}
@@ -71,7 +71,7 @@ export default function Home() {
                     </Card>
 
                     {/* 4. Cash and GPay balance */}
-                    <Card title={<span className="flex items-center gap-2"><Wallet size={18} className="text-green-600" /> Cash and GPay</span>}
+                    <Card title={<span className="flex items-center gap-2"><Wallet size={18} className="text-green-700" /> Cash and GPay</span>}
                         action={<CardLink to="/money">Details</CardLink>}>
                         <div className="grid grid-cols-2 gap-2">
                             {[['cash', 'Cash'], ['gpay', 'GPay']].map(([key, label]) => (

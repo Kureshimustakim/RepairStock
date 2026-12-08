@@ -38,7 +38,7 @@ export default function Parties({ type }) {
                                 <span className="block font-semibold truncate">{p.name}</span>
                                 <span className="text-xs text-muted-foreground">{p.mobile}</span>
                             </span>
-                            <span className={`font-bold tabular-nums ${p.balance > 0 ? 'text-red-600 dark:text-red-400' : p.balance < 0 ? 'text-green-600' : 'text-muted-foreground'}`}>{rupee(p.balance)}</span>
+                            <span className={`font-bold tabular-nums ${p.balance > 0 ? 'text-red-700' : p.balance < 0 ? 'text-green-700' : 'text-muted-foreground'}`}>{rupee(p.balance)}</span>
                         </button>
                     ))}
                 </div>

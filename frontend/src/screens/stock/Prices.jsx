@@ -9,6 +9,7 @@ import { del, get, put } from '../../lib/api';
 import { paiseToInput, rupee, toPaise } from '../../lib/format';
 import { partTypeLabel, useMeta, useSave } from '../../lib/queries';
 import { CompanyModelFields } from '../../components/Pickers';
+import { askConfirm } from '../../lib/confirm';
 
 const empty = { company: '', model_name: '', part_type: 'display', quality: '', rp: '', rf: '', dp: '', df: '' };
 
@@ -81,7 +82,7 @@ export default function Prices() {
                             <p className="font-semibold text-sm pt-1">Direct customer</p>
                             <div className="grid grid-cols-2 gap-2"><Field label="Part price"><AmountInput value={form.dp} onChange={set('dp')} /></Field><Field label="Fitting"><AmountInput value={form.df} onChange={set('df')} /></Field></div>
                             <div className="flex gap-2 pt-1">
-                                {form.id && <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Delete" onClick={() => window.confirm('Remove this price?') && remove.mutate(form.id)}><Trash2 className="w-4 h-4" /></Button>}
+                                {form.id && <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Delete" onClick={async () => (await askConfirm({ title: 'Remove this price?', confirmText: 'Remove' })) && remove.mutate(form.id)}><Trash2 className="w-4 h-4" /></Button>}
                                 <Button className="flex-1 h-11" disabled={!form.company.trim() || !form.model_name.trim() || bad || save.isPending} onClick={() => save.mutate()}>Save price</Button>
                             </div>
                         </div>

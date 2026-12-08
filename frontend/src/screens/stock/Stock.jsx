@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, LayoutList, Plus, Table2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, LayoutList, Plus, Table2 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { Chip, Empty, Loading, PageHeader, SearchBox, selectClass, useDebounced } from '../../components/common';
 import { NewPartForm } from '../../components/Pickers';
 import { cn } from '../../lib/utils';
 import { get } from '../../lib/api';
-import { rupee, rupeeShort } from '../../lib/format';
+import { rupee, rupeeShort, todayISO } from '../../lib/format';
+import { saveCsvText } from '../../lib/files';
 import { partTypeLabel, useMeta } from '../../lib/queries';
 import StockItem from './StockItem';
 import Damaged from './Damaged';
@@ -20,8 +21,8 @@ const SORT_OPTIONS = [
 ];
 
 function countClass(row) {
-    if (row.count === 0) return 'text-red-500';
-    if (row.low_limit > 0 && row.count <= row.low_limit) return 'text-amber-600';
+    if (row.count === 0) return 'text-red-700';
+    if (row.low_limit > 0 && row.count <= row.low_limit) return 'text-amber-700';
     return '';
 }
 
@@ -65,6 +66,15 @@ export default function Stock() {
     }, [data, sort, order]);
 
     const totalValue = data.reduce((s, r) => s + r.total_cost, 0);
+    const totalCount = data.reduce((s, r) => s + r.count, 0);
+    const exportCsv = () => {
+        const cell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+        const lines = [['Category', 'Company', 'Model', 'Mark', 'Quality', 'Count', 'Avg cost', 'Value']];
+        rows.forEach((r) => lines.push([partTypeLabel(meta, r.part_type), r.company || '', r.model_name, r.mark || '', r.quality || '',
+            r.count, (r.avg_cost / 100).toFixed(2), (r.total_cost / 100).toFixed(2)]));
+        lines.push(['Total', '', '', '', '', totalCount, '', (totalValue / 100).toFixed(2)]);
+        saveCsvText(`stock-${todayISO()}.csv`, lines.map((l) => l.map(cell).join(',')).join('\n') + '\n');
+    };
     const pickSort = (by) => setSort((s) => ({ by, desc: s.by === by ? !s.desc : false }));
     const SortMark = ({ by }) => (sort.by === by ? (sort.desc ? <ArrowDown size={12} /> : <ArrowUp size={12} />) : null);
     const th = (by, label, right = false) => (
@@ -75,7 +85,7 @@ export default function Stock() {
 
     return (
         <div className="space-y-4">
-            <PageHeader title="Stock" subtitle={tab === 'stock' ? `${data.reduce((s, r) => s + r.count, 0)} pieces · ${rupeeShort(totalValue)} at cost` : 'Damaged parts'}
+            <PageHeader title="Stock" subtitle={tab === 'stock' ? `${totalCount} pieces · ${rupeeShort(totalValue)} at cost` : 'Damaged parts'}
                 actions={tab === 'stock' && <Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Part</Button>} />
             <div className="flex items-center justify-between gap-2">
                 <div className="flex gap-1.5">
@@ -114,6 +124,14 @@ export default function Stock() {
                         </select>
                     </div>
 
+                    {rows.length > 0 && (
+                        <div className="flex items-center justify-between text-sm text-muted-foreground">
+                            <span>{rows.length} items</span>
+                            <button onClick={exportCsv} className="inline-flex items-center gap-1 font-semibold text-primary px-2 h-8 rounded-lg hover:bg-muted">
+                                <Download size={15} aria-hidden="true" /> Export CSV
+                            </button>
+                        </div>
+                    )}
                     {isLoading ? <Loading /> : rows.length === 0 ? (
                         <Empty text={low ? 'No part is below its low-stock limit.' : 'No stock yet. Add parts here, or import a CSV file in Settings.'} />
                     ) : view === 'list' ? (
@@ -153,6 +171,14 @@ export default function Stock() {
                                         </tr>
                                     ))}
                                 </tbody>
+                                <tfoot className="bg-muted/50 font-semibold">
+                                    <tr className="border-t border-border">
+                                        <td className="p-2.5" colSpan={5}>Total</td>
+                                        <td className="p-2.5 text-right tabular-nums">{rows.reduce((s, r) => s + r.count, 0)}</td>
+                                        <td className="p-2.5" />
+                                        <td className="p-2.5 text-right tabular-nums">{rupee(rows.reduce((s, r) => s + r.total_cost, 0))}</td>
+                                    </tr>
+                                </tfoot>
                             </table>
                         </div>
                     )}

@@ -85,3 +85,17 @@ export async function downloadZip(path, fileName) {
         toast.error(getErrorMessage(e, 'Export failed'));
     }
 }
+
+/** Save CSV text made in the app (Downloads on the phone). */
+export async function saveCsvText(fileName, text) {
+    try {
+        if (Capacitor.isNativePlatform()) {
+            await saveToDownloads(fileName, text, 'text/csv');
+            toast.success(`Saved ${fileName} to Downloads`);
+        } else {
+            browserDownload(new TextEncoder().encode(text), fileName, 'text/csv');
+        }
+    } catch (e) {
+        toast.error(getErrorMessage(e, 'Could not save the file'));
+    }
+}

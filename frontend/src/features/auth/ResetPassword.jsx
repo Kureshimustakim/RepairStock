@@ -53,7 +53,7 @@ export default function ResetPassword() {
             {done ? (
                 <div className="text-center py-8 space-y-4">
                     <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-                        <CheckCircle className="w-8 h-8 text-green-600" />
+                        <CheckCircle className="w-8 h-8 text-green-700" />
                     </div>
                     <h3 className="text-xl font-bold text-neutral-900">Password Reset!</h3>
                     <p className="text-neutral-500 text-sm">Your password has been updated. You can now log in.</p>
@@ -67,7 +67,7 @@ export default function ResetPassword() {
             ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {!token && (
-                        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600 font-medium">
+                        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium">
                             No reset token found. Please use the link from your email.
                         </div>
                     )}
@@ -87,7 +87,7 @@ export default function ResetPassword() {
                                 placeholder="Enter new password"
                                 className="pl-11 pr-12 h-14 text-base bg-neutral-50 border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-400 focus:ring-indigo-400/20 rounded-xl"
                             />
-                            <button
+                            <button aria-label={showPassword ? "Hide password" : "Show password"}
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
                                 className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 transition-colors"
@@ -114,7 +114,7 @@ export default function ResetPassword() {
                             />
                         </div>
                         {confirmPassword && password !== confirmPassword && (
-                            <p className="text-xs text-red-500 font-medium">Passwords do not match</p>
+                            <p className="text-xs text-red-700 font-medium">Passwords do not match</p>
                         )}
                     </div>
 

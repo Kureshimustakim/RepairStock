@@ -11,6 +11,7 @@ import { balanceClass, confirmBalance } from '../../lib/money';
 import { get, post } from '../../lib/api';
 import { MODE_LABEL, monthStartISO, rupee, shortDate, toPaise, todayISO } from '../../lib/format';
 import { useSave } from '../../lib/queries';
+import { askConfirm } from '../../lib/confirm';
 
 const PURPOSE = {
     repair: 'Repair', sale: 'Parts bill', retailer_payment: 'Retailer payment', purchase: 'Purchase',
@@ -118,8 +119,8 @@ export default function Money() {
                             <Card key={m} title={MODE_LABEL[m]}>
                                 <div className="grid grid-cols-2 gap-y-1 text-sm">
                                     <span className="text-muted-foreground">Opening</span><span className={cn('text-right tabular-nums', balanceClass(s.opening))}>{rupee(s.opening)}</span>
-                                    <span className="text-muted-foreground">Money in</span><span className="text-right tabular-nums text-green-600">+{rupee(s.in)}</span>
-                                    <span className="text-muted-foreground">Money out</span><span className="text-right tabular-nums text-red-600">-{rupee(s.out)}</span>
+                                    <span className="text-muted-foreground">Money in</span><span className="text-right tabular-nums text-green-700">+{rupee(s.in)}</span>
+                                    <span className="text-muted-foreground">Money out</span><span className="text-right tabular-nums text-red-700">-{rupee(s.out)}</span>
                                     <span className="font-bold pt-1 border-t border-border">Balance</span><span className={cn('text-right font-extrabold tabular-nums pt-1 border-t border-border', balanceClass(s.balance))}>{rupee(s.balance)}</span>
                                 </div>
                             </Card>
@@ -136,8 +137,8 @@ export default function Money() {
                                 {summary.days.map((d) => (
                                     <tr key={d.date} className="border-t border-border tabular-nums">
                                         <td className="py-1.5">{shortDate(d.date)}</td>
-                                        <td className="text-right text-green-600">{rupee(d.cash.in)}</td><td className="text-right text-red-600">{rupee(d.cash.out)}</td>
-                                        <td className="text-right text-green-600">{rupee(d.gpay.in)}</td><td className="text-right text-red-600">{rupee(d.gpay.out)}</td>
+                                        <td className="text-right text-green-700">{rupee(d.cash.in)}</td><td className="text-right text-red-700">{rupee(d.cash.out)}</td>
+                                        <td className="text-right text-green-700">{rupee(d.gpay.in)}</td><td className="text-right text-red-700">{rupee(d.gpay.out)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -155,10 +156,10 @@ export default function Money() {
                                     <p className="text-xs text-muted-foreground truncate">{shortDate(p.date)} · {MODE_LABEL[p.mode]}{p.note ? ` · ${p.note}` : ''}</p>
                                 </div>
                                 <div className="text-right flex-shrink-0">
-                                    <p className={`font-bold tabular-nums ${p.direction === 'in' ? 'text-green-600' : 'text-red-600'}`}>{p.direction === 'in' ? '+' : '-'}{rupee(p.amount)}</p>
+                                    <p className={`font-bold tabular-nums ${p.direction === 'in' ? 'text-green-700' : 'text-red-700'}`}>{p.direction === 'in' ? '+' : '-'}{rupee(p.amount)}</p>
                                     {p.ref_type === 'payment' && !p.reversed && !p.reversal_of && (
                                         <button className="text-xs text-destructive font-semibold inline-flex items-center gap-0.5"
-                                            onClick={() => window.confirm('Cancel this entry? A reversing entry will be added.') && cancel.mutate(p.id)}><X size={12} /> Cancel</button>
+                                            onClick={async () => (await askConfirm({ title: 'Cancel this entry?', message: 'A reversing entry will be added and the balance goes back. The original stays in history.', confirmText: 'Cancel entry' })) && cancel.mutate(p.id)}><X size={12} /> Cancel</button>
                                     )}
                                 </div>
                             </div>

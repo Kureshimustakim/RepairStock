@@ -25,6 +25,8 @@ import Reports from './screens/Reports';
 import Settings from './screens/settings/Settings';
 import { Toaster } from './components/ui/sonner';
 import WhatsAppChooser from './components/WhatsAppChooser';
+import ConfirmDialog from './components/ConfirmDialog';
+import WakingBanner from './components/WakingBanner';
 import { useAndroidBack } from './lib/backNav';
 import { axiosInstance, wakeServer } from './lib/api';
 import { checkSessionTimeout, getSecureToken, removeToken } from './utils/security';
@@ -96,6 +98,8 @@ export default function App() {
                 <BrowserRouter>
                     <BackButton />
                     <WhatsAppChooser />
+                    <ConfirmDialog />
+                    <WakingBanner />
                     <Routes>
                         <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login setUser={setUser} />} />
                         <Route path="/forgot-password" element={<ForgotPassword />} />

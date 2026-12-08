@@ -5,6 +5,7 @@ import { Card, Chip, Empty, Loading } from '../../components/common';
 import { get, post } from '../../lib/api';
 import { rupee, shortDate } from '../../lib/format';
 import { useSave } from '../../lib/queries';
+import { askConfirm } from '../../lib/confirm';
 
 const STATE = { loss: 'Loss', waiting: 'Waiting for replacement', replaced: 'Replaced' };
 
@@ -34,7 +35,7 @@ export default function Damaged() {
                             {d.state === 'waiting' && (
                                 <div className="grid grid-cols-2 gap-2 mt-2">
                                     <Button size="sm" onClick={() => replaced.mutate(d.id)}>Replacement received</Button>
-                                    <Button size="sm" variant="outline" onClick={() => window.confirm('The supplier will not replace it? It becomes a loss.') && loss.mutate(d.id)}>Make it a loss</Button>
+                                    <Button size="sm" variant="outline" onClick={async () => (await askConfirm({ title: 'Make it a loss?', message: 'The supplier will not replace this part. Its cost is counted as a loss.', confirmText: 'Make it a loss' })) && loss.mutate(d.id)}>Make it a loss</Button>
                                 </div>
                             )}
                         </div>

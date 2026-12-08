@@ -46,7 +46,7 @@ export function Card({ title, action, children, className }) {
 }
 
 export function Money({ value, className, colored }) {
-    const color = colored ? (value > 0 ? 'text-red-600 dark:text-red-400' : value < 0 ? 'text-green-600 dark:text-green-400' : '') : '';
+    const color = colored ? (value > 0 ? 'text-red-700' : value < 0 ? 'text-green-700' : '') : '';
     return <span className={cn('tabular-nums font-semibold', color, className)}>{rupee(value)}</span>;
 }
 

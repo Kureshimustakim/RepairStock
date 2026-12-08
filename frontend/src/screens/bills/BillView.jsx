@@ -8,6 +8,7 @@ import { MODE_LABEL, dateTime, rupee } from '../../lib/format';
 import { useSave, useShop } from '../../lib/queries';
 import { accountMessage, openWhatsApp } from '../../lib/whatsapp';
 import { printPdf, sharePdf } from '../../lib/files';
+import { askConfirm } from '../../lib/confirm';
 
 export default function BillView({ kind }) {
     const { id } = useParams();
@@ -64,7 +65,7 @@ export default function BillView({ kind }) {
                 <Button variant="outline" onClick={() => navigate(`${isSale ? '/retailers' : '/suppliers'}/${partyId}`)}>Open ledger</Button>
                 {!cancelled && (
                     <Button variant="outline" className="text-destructive" disabled={cancel.isPending}
-                        onClick={() => window.confirm(`Cancel this ${isSale ? 'bill' : 'purchase'}? Stock, ledger and money will be reversed.`) && cancel.mutate()}>
+                        onClick={async () => (await askConfirm({ title: `Cancel this ${isSale ? 'bill' : 'purchase'}?`, message: 'Stock, ledger and money will be reversed. The original stays in history.', confirmText: `Cancel ${isSale ? 'bill' : 'purchase'}` })) && cancel.mutate()}>
                         Cancel {isSale ? 'bill' : 'purchase'}
                     </Button>
                 )}

@@ -14,6 +14,7 @@ import { STATUS_LABEL, STATUS_STYLE, dateTime, paiseToInput, rupee, toPaise } fr
 import { useSave, useShop } from '../../lib/queries';
 import { accountMessage, openWhatsApp, readyMessage, tokenMessage } from '../../lib/whatsapp';
 import { printPdf, sharePdf } from '../../lib/files';
+import { askConfirm } from '../../lib/confirm';
 
 const OPEN = ['received', 'in_repair', 'ready'];
 
@@ -158,7 +159,7 @@ export default function RepairDetail() {
                     <div key={p.id} className="flex items-center justify-between gap-2 py-2 border-b border-border last:border-0">
                         <div className="min-w-0">
                             <p className="font-medium truncate">{p.qty > 1 ? `${p.qty} × ` : ''}{p.label}</p>
-                            <p className={`text-xs ${p.price_missing ? 'text-amber-600' : 'text-muted-foreground'}`}>{p.price_missing ? 'No price in the price list' : rupee(p.price)}</p>
+                            <p className={`text-xs ${p.price_missing ? 'text-amber-700' : 'text-muted-foreground'}`}>{p.price_missing ? 'No price in the price list' : rupee(p.price)}</p>
                         </div>
                         {open && <button aria-label="Remove part" onClick={() => removePart.mutate(p.id)} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>}
                     </div>
@@ -183,7 +184,7 @@ export default function RepairDetail() {
                 <div className="grid gap-2 sm:grid-cols-2">
                     <Button className="h-12 text-base" onClick={openDeliver}>Deliver</Button>
                     <Button variant="outline" className="h-12" disabled={returnPhone.isPending}
-                        onClick={() => window.confirm('Return without repair? No charge, and the parts go back to stock.') && returnPhone.mutate()}>
+                        onClick={async () => (await askConfirm({ title: 'Return without repair?', message: 'No charge. The parts used go back to stock.', confirmText: 'Return phone' })) && returnPhone.mutate()}>
                         <Undo2 className="w-4 h-4 mr-1" /> Return without repair
                     </Button>
                     <div className="sm:col-span-2"><DocButtons path={slipPath} fileName={`slip-${r.token}.pdf`} title="Slip" phone={r.customer_phone} /></div>
@@ -219,7 +220,7 @@ export default function RepairDetail() {
                         ].filter(Boolean).join(' · ') || 'Type the amount for this repair.'}>
                             <AmountInput value={finalText} onChange={setFinalText} />
                         </Field>
-                        {r.price_missing && <p className="text-xs text-amber-600">Some parts have no price in the price list. Add them in Prices.</p>}
+                        {r.price_missing && <p className="text-xs text-amber-700">Some parts have no price in the price list. Add them in Prices.</p>}
                         {isRetailer ? (
                             <Field label="Paid now" hint="The rest goes to the retailer's account.">
                                 <AmountInput value={paid} onChange={setPaid} />
@@ -229,7 +230,7 @@ export default function RepairDetail() {
                                 <span className="block text-xs text-muted-foreground">For a discount, lower the final amount.</span></p>
                         )}
                         {paidAmount > 0 && <ModeToggle value={mode} onChange={setMode} />}
-                        {deliverError && <p className="text-xs text-red-600">{deliverError}</p>}
+                        {deliverError && <p className="text-xs text-red-700">{deliverError}</p>}
                         <Button className="w-full h-11" disabled={deliver.isPending || !!deliverError} onClick={() => deliver.mutate()}>Confirm delivery</Button>
                     </div>
                 </DialogContent>

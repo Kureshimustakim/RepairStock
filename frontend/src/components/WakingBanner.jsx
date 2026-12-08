@@ -1,0 +1,17 @@
+import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { onSlowRequests } from '../lib/api';
+
+/** Slim bar at the top while a request is slow (the free server waking up). */
+export default function WakingBanner() {
+    const [slow, setSlow] = useState(false);
+    useEffect(() => onSlowRequests(setSlow), []);
+    if (!slow) return null;
+    return (
+        <div role="status" aria-live="polite"
+            className="fixed top-0 inset-x-0 z-[100] flex items-center justify-center gap-2 px-3 py-2 bg-amber-100 text-amber-900 text-sm font-medium shadow">
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            Server is waking up — this can take up to a minute…
+        </div>
+    );
+}

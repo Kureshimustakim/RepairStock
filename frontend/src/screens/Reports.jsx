@@ -115,7 +115,7 @@ function LowStock() {
         <Card>
             {data.map((r) => (
                 <div key={r.id} className="flex justify-between text-sm py-2 border-b border-border last:border-0">
-                    <span className="truncate">{r.label}</span><span className={`font-bold tabular-nums ${r.count === 0 ? 'text-red-500' : 'text-amber-600'}`}>{r.count} / {r.low_limit}</span>
+                    <span className="truncate">{r.label}</span><span className={`font-bold tabular-nums ${r.count === 0 ? 'text-red-700' : 'text-amber-700'}`}>{r.count} / {r.low_limit}</span>
                 </div>
             ))}
         </Card>

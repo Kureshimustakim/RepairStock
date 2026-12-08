@@ -14,6 +14,7 @@ import { paiseToInput, toPaise, todayISO } from '../../lib/format';
 import { useSave, useShop } from '../../lib/queries';
 import { downloadCsv, downloadZip } from '../../lib/files';
 import { getErrorMessage } from '../../utils/errors';
+import { askConfirm } from '../../lib/confirm';
 
 /** Shrink the logo to 256px so it fits in the database and on the slip. */
 function resizeImage(file) {
@@ -79,7 +80,7 @@ function ShopProfileCard() {
                 <div className="min-w-0">
                     <p className="text-xl font-bold truncate">{shop.shop_name || 'Your shop'}</p>
                     <p className="text-sm text-muted-foreground truncate">Shop profile{shop.owner_name ? ` · ${shop.owner_name}` : ''}</p>
-                    {missing.length > 0 && <p className="text-xs text-amber-600 mt-1">Add {missing.join(' and ')}</p>}
+                    {missing.length > 0 && <p className="text-xs text-amber-700 mt-1">Add {missing.join(' and ')}</p>}
                 </div>
                 <Logo src={shop.logo} name={shop.shop_name} />
             </button>
@@ -175,7 +176,7 @@ function CategoriesSetting() {
                         <button type="button" aria-label={`Edit ${c.label}`} onClick={() => setForm({ ...c })} className="w-9 h-9 rounded-full hover:bg-muted flex items-center justify-center text-primary"><Pencil size={16} /></button>
                         <button type="button" aria-label={`Delete ${c.label}`} disabled={c.in_use || remove.isPending}
                             title={c.in_use ? 'Used by stock or prices' : 'Delete'}
-                            onClick={() => window.confirm(`Delete ${c.label}?`) && remove.mutate(c.key)}
+                            onClick={async () => (await askConfirm({ title: `Delete ${c.label}?`, message: 'This category is not used by any part.', confirmText: 'Delete' })) && remove.mutate(c.key)}
                             className="w-9 h-9 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground disabled:opacity-30"><Trash2 size={16} /></button>
                     </div>
                 </div>
@@ -252,7 +253,7 @@ function ImportRow({ kind, label }) {
                 </div>
             </div>
             {errors.length > 0 && (
-                <ul className="mt-2 text-xs text-red-600 space-y-0.5 list-disc pl-4">{errors.map((e) => <li key={e}>{e}</li>)}</ul>
+                <ul className="mt-2 text-xs text-red-700 space-y-0.5 list-disc pl-4">{errors.map((e) => <li key={e}>{e}</li>)}</ul>
             )}
         </div>
     );

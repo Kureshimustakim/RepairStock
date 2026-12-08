@@ -47,7 +47,7 @@ export default function Repairs() {
                                 <span className="truncate">{r.retailer_name ? `🏪 ${r.retailer_name}` : r.customer_name}</span>
                                 <span>{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : shortDate(r.created_at)}</span>
                             </div>
-                            {r.note && r.status === 'in_repair' && <p className="text-xs text-amber-600 mt-1 truncate">Note: {r.note}</p>}
+                            {r.note && r.status === 'in_repair' && <p className="text-xs text-amber-700 mt-1 truncate">Note: {r.note}</p>}
                         </button>
                     ))}
                 </div>

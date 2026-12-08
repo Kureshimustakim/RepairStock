@@ -1,5 +1,6 @@
 import { get } from './api';
 import { MODE_LABEL, rupee } from './format';
+import { askConfirm } from './confirm';
 
 /**
  * Before money goes out: if Cash or GPay would go below zero, ask the owner.
@@ -12,9 +13,11 @@ export async function confirmBalance(mode, amount) {
         const now = balances[mode] ?? 0;
         const after = now - amount;
         if (after < 0) {
-            return window.confirm(
-                `${MODE_LABEL[mode]} balance is ${rupee(now)}.\nAfter this it will be ${rupee(after)} (minus).\n\nContinue?`,
-            );
+            return askConfirm({
+                title: `${MODE_LABEL[mode]} will go minus`,
+                message: `${MODE_LABEL[mode]} balance is ${rupee(now)}.\nAfter this it will be ${rupee(after)}.`,
+                confirmText: 'Continue',
+            });
         }
     } catch {
         // Could not check: let the owner continue.
@@ -23,4 +26,4 @@ export async function confirmBalance(mode, amount) {
 }
 
 /** Red for a minus balance. */
-export const balanceClass = (paise) => (paise < 0 ? 'text-red-600' : '');
+export const balanceClass = (paise) => (paise < 0 ? 'text-red-700' : '');

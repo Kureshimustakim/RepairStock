@@ -103,3 +103,10 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Duplicate Android back-button handler in index.js removed (backNav.js is the only one)
 - [x] Unused security helpers, dev cert script, local certs, empty uploads folder removed
 - Kept: backend/Dockerfile (not used by Render's python runtime, kept in case the service was set up as Docker)
+
+### 4. UI/UX (done)
+- [x] One in-app "Are you sure?" dialog (lib/confirm.js + ConfirmDialog) replaces all browser pop-ups, incl. the minus-balance warning; Cancel dialogs explain "The original stays in history"
+- [x] "Server is waking up" bar when a request takes more than 3 seconds
+- [x] Stock: Total row in the table; Export CSV of the current (filtered, sorted) list
+- [x] Screens already share one Card style (Settings keeps its Samsung-style look)
+- [x] Darker red/amber/green text for readability; dark-mode leftovers removed; label on the password show/hide button

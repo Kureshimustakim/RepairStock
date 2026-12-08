@@ -80,7 +80,7 @@ export default function BillForm({ kind }) {
                                 <div className="flex justify-between items-start gap-2">
                                     <div className="min-w-0">
                                         <p className="font-semibold truncate">{l.row.label}</p>
-                                        <p className={`text-xs ${isSale && Number(l.qty) > l.row.count ? 'text-red-500 font-semibold' : 'text-muted-foreground'}`}>{l.row.count} in stock</p>
+                                        <p className={`text-xs ${isSale && Number(l.qty) > l.row.count ? 'text-red-700 font-semibold' : 'text-muted-foreground'}`}>{l.row.count} in stock</p>
                                     </div>
                                     <button aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} className="p-1.5 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>
                                 </div>
@@ -102,7 +102,7 @@ export default function BillForm({ kind }) {
                     {total > 0 && <button type="button" className="text-xs text-primary font-semibold mt-1" onClick={() => setPaid(paiseToInput(total))}>Paid in full</button>}
                 </Field>
                 {paidPaise > 0 && <div className="mt-3"><ModeToggle value={mode} onChange={setMode} /></div>}
-                {paidPaise > total && <p className="text-sm text-red-500 mt-2">Paid now is more than the total.</p>}
+                {paidPaise > total && <p className="text-sm text-red-700 mt-2">Paid now is more than the total.</p>}
                 <Button className="w-full h-12 text-base mt-4" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}</Button>
             </Card>
 

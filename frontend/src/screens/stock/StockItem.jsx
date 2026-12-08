@@ -90,7 +90,7 @@ export default function StockItem({ row, onClose }) {
                                 </>
                             ) : (
                                 <>
-                                    <p className="text-sm text-amber-600">No price set yet.</p>
+                                    <p className="text-sm text-amber-700">No price set yet.</p>
                                     <Button className="w-full" onClick={() => setPrice(emptyPrice)}>Set price</Button>
                                 </>
                             )}
@@ -129,7 +129,7 @@ export default function StockItem({ row, onClose }) {
                             {history.length === 0 ? <p className="text-muted-foreground">No history.</p> : history.map((h) => (
                                 <div key={h.id} className="py-2 flex justify-between gap-2">
                                     <div className="min-w-0"><p className="font-medium">{REASON[h.reason] || h.reason}</p><p className="text-xs text-muted-foreground truncate">{dateTime(h.created_at)}{h.note ? ` · ${h.note}` : ''}</p></div>
-                                    <div className="text-right"><p className={`font-bold tabular-nums ${h.qty > 0 ? 'text-green-600' : 'text-red-600'}`}>{h.qty > 0 ? '+' : ''}{h.qty}</p><p className="text-xs text-muted-foreground">= {h.count_after}</p></div>
+                                    <div className="text-right"><p className={`font-bold tabular-nums ${h.qty > 0 ? 'text-green-700' : 'text-red-700'}`}>{h.qty > 0 ? '+' : ''}{h.qty}</p><p className="text-xs text-muted-foreground">= {h.count_after}</p></div>
                                 </div>
                             ))}
                         </div>

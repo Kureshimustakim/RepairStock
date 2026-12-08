@@ -22,15 +22,39 @@ export const API = `${BACKEND_URL}/api/v1`;
 // The free server sleeps after ~15 minutes; waking can take up to a minute.
 export const axiosInstance = axios.create({ baseURL: API, timeout: 60000 });
 
+// Requests waiting more than 3 seconds: the "Server is waking up" banner.
+const SLOW_MS = 3000;
+let slowCount = 0;
+const slowListeners = new Set();
+const setSlow = (delta) => {
+    slowCount = Math.max(0, slowCount + delta);
+    slowListeners.forEach((fn) => fn(slowCount > 0));
+};
+/** Calls fn(true/false) when a slow request starts / all slow requests end. */
+export function onSlowRequests(fn) {
+    slowListeners.add(fn);
+    return () => slowListeners.delete(fn);
+}
+function stopSlowTimer(config) {
+    if (!config?._slow) return;
+    clearTimeout(config._slow.timer);
+    if (config._slow.fired) setSlow(-1);
+    config._slow = null;
+}
+
 axiosInstance.interceptors.request.use((config) => {
     const token = getSecureToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
+    const slow = { fired: false };
+    slow.timer = setTimeout(() => { slow.fired = true; setSlow(1); }, SLOW_MS);
+    config._slow = slow;
     return config;
 });
 
 axiosInstance.interceptors.response.use(
-    (response) => response,
+    (response) => { stopSlowTimer(response.config); return response; },
     (error) => {
+        stopSlowTimer(error.config);
         const status = error.response?.status;
         const url = error.config?.url || '';
         if ((status === 401 || status === 423) && !url.includes('/auth/')) {
