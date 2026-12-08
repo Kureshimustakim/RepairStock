@@ -105,7 +105,7 @@ export function StickyTop({ children, className }) {
  * fade so the fields never show through. `onPage` when it sits outside a card. */
 export function SaveBar({ children, onPage = false, className }) {
     return (
-        <div className={cn('sticky bottom-0 z-20 -mx-4 px-4 pt-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-80% to-transparent [&_button:disabled]:opacity-100 [&_button:disabled]:bg-muted [&_button:disabled]:text-muted-foreground [&_button:disabled]:shadow-none',
+        <div className={cn('kb-follow sticky bottom-0 z-20 -mx-4 px-4 pt-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-80% to-transparent [&_button:disabled]:opacity-100 [&_button:disabled]:bg-muted [&_button:disabled]:text-muted-foreground [&_button:disabled]:shadow-none',
             onPage ? 'from-background' : 'from-card', className)}>
             {children}
         </div>

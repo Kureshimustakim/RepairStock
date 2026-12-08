@@ -123,7 +123,7 @@ export default function AppLayout({ children, onLogout }) {
 
             {/* Bottom bar + quick actions (mobile) */}
             {!isForm && fabOpen && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setFabOpen(false)} />}
-            {!isForm && <div className="lg:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 z-50 max-w-md mx-auto">
+            {!isForm && <div className="kb-hide lg:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 z-50 max-w-md mx-auto">
                 {fabOpen && (
                     <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-10 flex flex-col items-center gap-2.5">
                         {QUICK_ACTIONS.map(({ name, href, Icon }, i) => (

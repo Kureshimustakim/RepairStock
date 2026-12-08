@@ -2,42 +2,61 @@ import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 
 /** Keeps pop-ups and the field being typed in above the phone keyboard.
- * Sets the CSS variable --kb to the part of the screen the keyboard still
- * covers (0 when the app was resized to make room), and scrolls the focused
- * field into view. */
+ *
+ * In the app (Android): the keyboard plugin shrinks the screen in one step
+ * when the keyboard starts to open, so bottom sheets and the Save bar would
+ * jump. Elements with the class "kb-follow" are pushed back to where they
+ * were (--kb-shift) and then slide to their new place together with the
+ * keyboard. While the keyboard is open the root has the class "kb-open".
+ *
+ * In a phone browser the keyboard may cover the page instead: --kb is the
+ * part it covers, and bottom sheets sit above it. */
 export function setupKeyboard() {
     const root = document.documentElement;
-    const setCover = (px) => root.style.setProperty('--kb', `${Math.max(0, Math.round(px))}px`);
-    setCover(0);
+    root.style.setProperty('--kb', '0px');
+    root.style.setProperty('--kb-shift', '0px');
 
     if (Capacitor.isNativePlatform()) {
-        let fullHeight = window.innerHeight;
-        window.addEventListener('resize', () => { if (window.innerHeight > fullHeight) fullHeight = window.innerHeight; });
-        Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => {
-            // keyboardHeight is in device pixels on some phones
-            const height = keyboardHeight > fullHeight ? keyboardHeight / window.devicePixelRatio : keyboardHeight;
-            setCover(height - (fullHeight - window.innerHeight));
+        let height = window.innerHeight;
+        let width = window.innerWidth;
+        let frame = 0;
+        window.addEventListener('resize', () => {
+            const moved = height - window.innerHeight; // > 0: screen got shorter
+            const sameWidth = window.innerWidth === width;
+            height = window.innerHeight;
+            width = window.innerWidth;
+            if (!sameWidth || Math.abs(moved) < 80) return; // turned the phone, or not the keyboard
+            // Put things back where they were, without animation...
+            cancelAnimationFrame(frame);
+            root.classList.add('kb-snap');
+            root.style.setProperty('--kb-shift', `${moved}px`);
+            // ...then, after that frame is drawn, let them slide to the new place.
+            frame = requestAnimationFrame(() => {
+                frame = requestAnimationFrame(() => {
+                    root.classList.remove('kb-snap');
+                    root.style.setProperty('--kb-shift', '0px');
+                });
+            });
         });
-        Keyboard.addListener('keyboardDidShow', () => {
-            // The app may have been resized after "will show": only cover what is still hidden
-            const shrunk = fullHeight - window.innerHeight;
-            if (shrunk > 100) setCover(0);
-            scrollFocused();
-        });
-        Keyboard.addListener('keyboardWillHide', () => setCover(0));
-    } else if (window.visualViewport) {
+        Keyboard.addListener('keyboardWillShow', () => root.classList.add('kb-open'));
+        Keyboard.addListener('keyboardDidShow', () => scrollFocused());
+        Keyboard.addListener('keyboardWillHide', () => root.classList.remove('kb-open'));
+        return;
+    }
+
+    if (window.visualViewport) {
         const vv = window.visualViewport;
-        const update = () => setCover(window.innerHeight - vv.height - vv.offsetTop);
+        const update = () => root.style.setProperty('--kb', `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`);
         vv.addEventListener('resize', update);
         vv.addEventListener('scroll', update);
     }
-
     document.addEventListener('focusin', (e) => {
-        if (e.target.matches?.('input, textarea, select')) setTimeout(scrollFocused, 300);
+        if (e.target.matches?.('input, textarea')) setTimeout(scrollFocused, 300);
     });
 }
 
+/** Scroll the field being typed in into view, only as far as needed. */
 function scrollFocused() {
     const el = document.activeElement;
-    if (el?.matches?.('input, textarea')) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (el?.matches?.('input, textarea')) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }

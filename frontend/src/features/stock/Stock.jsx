@@ -155,11 +155,10 @@ export default function Stock() {
                                 <button key={row.id} onClick={() => setSelected(row)} className="item-in w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-muted/50 active:bg-muted transition-colors">
                                     <span className="min-w-0">
                                         <span className="block text-[15px] font-bold truncate">
-                                            {row.company && <span className="font-medium text-muted-foreground">{row.company} </span>}
                                             {row.model_name}{row.mark ? ` · ${row.mark}` : ''}
                                         </span>
                                         <span className="block text-xs text-muted-foreground truncate">
-                                            {[partTypeLabel(meta, row.part_type), row.quality, `Avg ${rupee(row.avg_cost)}`, `Value ${rupee(row.total_cost)}`].filter(Boolean).join(' · ')}
+                                            {[row.company, partTypeLabel(meta, row.part_type), row.quality, `Avg ${rupee(row.avg_cost)}`, `Value ${rupee(row.total_cost)}`].filter(Boolean).join(' · ')}
                                         </span>
                                     </span>
                                     <span className={cn('min-w-9 h-8 px-2 rounded-full bg-muted flex items-center justify-center text-sm font-bold tabular-nums flex-shrink-0', countClass(row))}>{row.count}</span>
