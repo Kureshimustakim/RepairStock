@@ -5,8 +5,8 @@ import { Input } from '@/shared/ui/input';
 import { Field, selectClass, useDebounced } from '@/shared/components';
 import { get, post, put } from '@/shared/api/client';
 import { useMeta, useSave } from '@/shared/api/queries';
-import { CompanyModelFields } from '@/shared/components/pickers/CompanyModelFields';
-import { emptyPrice, priceFromEntry, priceHasValue, priceInvalid, PriceFields } from '@/shared/components/pickers/PriceFields';
+import { CompanyModelFields, splitCompanyModel } from '@/shared/components/pickers/CompanyModelFields';
+import { emptyPrice, priceBody, priceFromEntry, priceHasValue, priceInvalid, PriceFields } from '@/shared/components/pickers/PriceFields';
 
 /** New stock row form (company, model, category, mark, quality) with an
  * optional selling price. Used by the picker and the Stock screen. */
