@@ -26,98 +26,15 @@ module.exports = {
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
 
-				// Primary Colors - Tech Blue (explicit shades, e.g. bg-primary-500)
-				// plus DEFAULT/foreground wired to the CSS variables so bare
-				// bg-primary/text-primary (used throughout the shared ui/
-				// components) resolve to the app's actual purple brand color
-				// instead of compiling to nothing.
+				// Brand colours come only from the CSS variables in index.css
+				// (cream / blue-grey / navy), so one place changes the whole app.
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))',
-					50: '#f0f6ff',
-					100: '#e0ecff',
-					200: '#c7dcff',
-					300: '#a4c8ff',
-					400: '#7ba8ff',
-					500: '#0066CC',
-					600: '#0052a3',
-					700: '#00417a',
-					800: '#003052',
-					900: '#001829',
 				},
-
-				// Secondary Colors - Orange (explicit shades) plus DEFAULT/
-				// foreground wired to the CSS variables, same reasoning as primary.
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
 					foreground: 'hsl(var(--secondary-foreground))',
-					50: '#fef5f0',
-					100: '#fde5d9',
-					200: '#fcc9ae',
-					300: '#faa574',
-					400: '#f97d3a',
-					500: '#FF6B35',
-					600: '#e55a2a',
-					700: '#cc481d',
-					800: '#b23a14',
-					900: '#99280d',
-				},
-
-				// Success - Green
-				success: {
-					50: '#f0fdf4',
-					100: '#dbeee8',
-					200: '#b7ddd1',
-					300: '#87ccb6',
-					500: '#10B981',
-					600: '#059669',
-					700: '#047857',
-					800: '#065f46',
-					900: '#064e3b',
-				},
-
-				// Warning - Amber
-				warning: {
-					50: '#fffbeb',
-					100: '#fef3c7',
-					200: '#fde68a',
-					300: '#fcd34d',
-					500: '#F59E0B',
-					600: '#d97706',
-					700: '#b45309',
-					800: '#92400e',
-					900: '#78350f',
-				},
-
-				// Danger - Red
-				danger: {
-					50: '#fef2f2',
-					100: '#fee2e2',
-					200: '#fecaca',
-					300: '#fca5a5',
-					500: '#EF4444',
-					600: '#dc2626',
-					700: '#b91c1c',
-					800: '#991b1b',
-					900: '#7f1d1d',
-				},
-
-				// Neutral - Gray
-				neutral: {
-					0: '#ffffff',
-					50: '#f9fafb',
-					100: '#f3f4f6',
-					150: '#efefef',
-					200: '#e5e7eb',
-					300: '#d1d5db',
-					400: '#9ca3af',
-					500: '#6b7280',
-					600: '#4b5563',
-					700: '#374151',
-					800: '#1f2937',
-					850: '#111827',
-					900: '#0f172a',
-					950: '#030712',
 				},
 			},
 

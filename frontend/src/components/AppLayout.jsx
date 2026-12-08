@@ -12,6 +12,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
 import { cn } from '../lib/utils';
 import { useShop } from '../lib/queries';
+import { saveBrand } from '../lib/brand';
 
 // The + button order (client's order). Change the order here only.
 export const QUICK_ACTIONS = [
@@ -48,6 +49,7 @@ export default function AppLayout({ children, onLogout }) {
     const [menuOpen, setMenuOpen] = useState(false);
 
     useEffect(() => { setFabOpen(false); setMenuOpen(false); }, [location.pathname]);
+    useEffect(() => { saveBrand(shop); }, [shop]); // shown on the login page
 
     const navList = (
         <nav className="space-y-0.5">

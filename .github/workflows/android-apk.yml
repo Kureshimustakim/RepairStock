@@ -41,6 +41,7 @@ jobs:
       - name: Build web app
         env:
           REACT_APP_BACKEND_URL: https://repairstock-backend-z890.onrender.com
+          REACT_APP_VERSION: 1.0.${{ github.run_number }}
           GENERATE_SOURCEMAP: 'false'
           CI: 'false'
         run: yarn build

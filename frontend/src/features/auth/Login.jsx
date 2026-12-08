@@ -1,25 +1,53 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import AuthLayout from './AuthLayout';
-import { axiosInstance } from '../../lib/api';
+import { axiosInstance, wakeServer } from '../../lib/api';
+import { lastUsername, saveUsername } from '../../lib/brand';
+import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Checkbox } from '../../components/ui/checkbox';
 import { sanitizeInput, setSecureToken } from '../../utils/security';
 import { getErrorMessage } from '../../utils/errors';
 
+const VERSION = process.env.REACT_APP_VERSION || 'dev';
+
+/** Green "Server ready", amber "Waking server..." or red with Try again. */
+function useServerStatus() {
+    const [state, setState] = useState('checking');
+    const check = useCallback(async () => {
+        setState('checking');
+        const slow = setTimeout(() => setState((s) => (s === 'checking' ? 'waking' : s)), 2500);
+        const ok = await wakeServer();
+        clearTimeout(slow);
+        setState(ok ? 'ready' : 'offline');
+    }, []);
+    useEffect(() => { check(); }, [check]);
+    return [state, check];
+}
+
+const STATUS = {
+    checking: ['bg-muted-foreground/40', 'Connecting to server...'],
+    waking: ['bg-amber-500 animate-pulse', 'Waking server... this can take up to a minute'],
+    ready: ['bg-green-600', 'Server ready'],
+    offline: ['bg-red-600', 'Cannot reach the server'],
+};
+
 export default function Login({ setUser }) {
-    const [username, setUsername] = useState('');
+    const [username, setUsername] = useState(lastUsername);
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [rememberMe, setRememberMe] = useState(true);
     const [forgot, setForgot] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const [server, recheck] = useServerStatus();
 
     const handleLogin = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setError('');
         try {
             const params = new URLSearchParams();
             params.append('username', sanitizeInput(username));
@@ -28,59 +56,75 @@ export default function Login({ setUser }) {
             const res = await axiosInstance.post('/auth/login', params, {
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             });
+            saveUsername(sanitizeInput(username));
             setSecureToken(res.data.access_token, rememberMe);
             setUser(res.data.user);
-        } catch (error) {
-            const status = error.response?.status;
-            if (status === 429) toast.error(getErrorMessage(error, 'Too many attempts. Try again later.'));
-            else if (status === 401) toast.error('Wrong username or password.');
-            else if (!error.response) toast.error('Cannot reach the server. It may be starting up, please try again in a moment.');
-            else toast.error(getErrorMessage(error, 'Login failed'));
+        } catch (err) {
+            const status = err.response?.status;
+            let message;
+            if (status === 429) message = getErrorMessage(err, 'Too many attempts. Try again later.');
+            else if (status === 401) message = 'Wrong username or password.';
+            else if (!err.response) message = 'Cannot reach the server. It may be starting up, please try again in a moment.';
+            else message = getErrorMessage(err, 'Login failed');
+            setError(message);
+            toast.error(message);
+            if (!err.response) recheck();
         } finally {
             setLoading(false);
         }
     };
 
+    const [dot, label] = STATUS[server];
     return (
-        <AuthLayout>
-            <div className="mb-8">
-                <h2 className="text-4xl font-bold text-foreground tracking-tight">Sign in</h2>
-                <p className="text-muted-foreground mt-2 text-lg">Owner login</p>
-            </div>
-            <form onSubmit={handleLogin} className="space-y-5">
+        <AuthLayout footer={`RepairStock v${VERSION}`}>
+            <h2 className="text-2xl font-bold tracking-tight">Welcome back</h2>
+            <p className="text-sm text-muted-foreground mt-1 mb-6">Sign in to your shop</p>
+            <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-1.5">
-                    <label htmlFor="username" className="text-sm font-semibold text-foreground">Username</label>
+                    <label htmlFor="username" className="text-sm font-semibold">Username</label>
                     <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} required
                         autoCapitalize="none" autoComplete="username" placeholder="Enter your username" className="h-12 text-base" />
                 </div>
                 <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                        <label htmlFor="password" className="text-sm font-semibold text-foreground">Password</label>
-                        <button type="button" onClick={() => setForgot((f) => !f)} aria-expanded={forgot}
-                            className="text-sm text-muted-foreground hover:text-foreground">Forgot password?</button>
-                    </div>
+                    <label htmlFor="password" className="text-sm font-semibold">Password</label>
                     <div className="relative">
                         <Input id="password" type={showPassword ? 'text' : 'password'} value={password} required autoComplete="current-password"
-                            onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" className="h-12 text-base pr-11" />
-                        <button type="button" aria-label="Show password" onClick={() => setShowPassword(!showPassword)}
+                            autoFocus={!!username} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" className="h-12 text-base pr-11" />
+                        <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                             {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                         </button>
                     </div>
-                    {forgot && (
-                        <p className="text-sm text-muted-foreground bg-muted rounded-lg p-3">
-                            Ask the person who set up RepairStock for you. They can reset your password.
-                        </p>
-                    )}
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                     <Checkbox checked={rememberMe} onCheckedChange={(c) => setRememberMe(c === true)} />
                     <span className="text-sm text-muted-foreground">Keep me signed in on this device</span>
                 </label>
-                <Button type="submit" disabled={loading} className="w-full h-12 text-base font-semibold rounded-lg bg-foreground text-background hover:opacity-90">
+                {error && (
+                    <p role="alert" className="flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+                        <AlertCircle size={16} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {error}
+                    </p>
+                )}
+                <Button type="submit" disabled={loading} className="w-full h-12 text-base font-semibold rounded-xl">
                     {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Signing in...</> : <>Sign in <ArrowRight className="w-4 h-4 ml-2" /></>}
                 </Button>
             </form>
+
+            <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground" role="status" aria-live="polite">
+                <span className={cn('w-2 h-2 rounded-full', dot)} aria-hidden="true" />
+                {label}
+                {server === 'offline' && <button type="button" onClick={recheck} className="font-semibold text-foreground underline">Try again</button>}
+            </div>
+
+            <div className="mt-4 text-center">
+                <button type="button" onClick={() => setForgot((f) => !f)} aria-expanded={forgot}
+                    className="text-sm text-muted-foreground hover:text-foreground">Forgot password?</button>
+                {forgot && (
+                    <p className="mt-2 text-sm text-muted-foreground bg-muted rounded-xl p-3">
+                        Ask the person who set up RepairStock for you. They can reset your password.
+                    </p>
+                )}
+            </div>
         </AuthLayout>
     );
 }

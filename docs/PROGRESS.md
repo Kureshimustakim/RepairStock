@@ -118,3 +118,9 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 
 ### Colours (done)
 - [x] New palette: cream #F6F3ED background, blue-grey #C2CBD3 borders/inputs, navy #313851 primary (buttons, active nav, + button); white cards; cream status bar on Android. Purple removed everywhere
+
+### Login page (done)
+- [x] Navy header with the shop logo + name (remembered on the phone after the first login; fresh install shows RepairStock), white card on cream
+- [x] Username remembered; password field focused; errors shown under the form; server status dot (connecting / waking / ready / cannot reach + Try again); app version at the bottom (APK build number)
+- [x] Desktop-only half-moon panel and hard-coded "Real Mobile Care" removed
+- [x] Fix: the shared Button used a fixed blue (#0066CC) instead of the theme; fixed colour scales removed from tailwind.config.js, label colour themed
