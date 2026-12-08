@@ -1,0 +1,64 @@
+# Deployment
+
+RepairStock runs on free plans only. This page shows where each part runs and how a
+change gets to the shop.
+
+| Part | Where | Updates |
+| --- | --- | --- |
+| Backend API | Render web service `repairstock-backend` (free), `render.yaml` | Every push to `main` (auto-deploy) |
+| Database | MongoDB Atlas free cluster, database `repairstock` | — |
+| Android app | Signed APK built by GitHub Actions (`.github/workflows/android-apk.yml`) | Every push to `main` that changes `frontend/` |
+| Keep awake | GitHub Actions cron (`.github/workflows/keep-alive.yml`) pings `/health` | Runs on its own |
+
+## Release flow
+
+1. Commit on `main` and push.
+2. Render rebuilds the backend (Dashboard → repairstock-backend → Events shows **Live**).
+3. GitHub Actions builds the APK (Actions → Build Android APK). Download the
+   `RepairStock-1.0.<run>` artifact and install it with
+   `adb install -r RepairStock-1.0.<run>.apk`. It installs over the old app and keeps the data
+   (the data lives on the server, not on the phone).
+4. Add the change to `CHANGELOG.md`.
+
+## Render (backend)
+
+- Root directory `backend`, build `pip install -r requirements.txt`, start
+  `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+- Environment (set in the dashboard, never in git): `MONGO_URL`, `DB_NAME=repairstock`,
+  `SECRET_KEY`, `PHONE_PASSWORD_KEY` (optional), `ALLOW_DEFAULT_ADMIN_BOOTSTRAP`,
+  `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD`, `CORS_ORIGINS`.
+- Free plan limits: 750 instance hours a month per workspace (enough for one service running
+  all month), sleeps after 15 minutes without requests (about a minute to wake), no outgoing
+  email (SMTP is blocked).
+
+## MongoDB Atlas
+
+- Free cluster; the app needs a replica set (Atlas always is) for all-or-nothing saves.
+- The free tier has no restorable backups. Back up with **Settings → Export my data** (see
+  [runbook.md](runbook.md)).
+
+## Android signing
+
+- The release key (`repairstock-release.p12`) and its password live **outside the repo**
+  (`%LOCALAPPDATA%\RepairStock\signing`). Keep a copy somewhere safe: every update must be
+  signed with the same key, or Android refuses to install it over the old app.
+- GitHub repository secrets: `ANDROID_KEYSTORE_BASE64` (the key file, base64) and
+  `ANDROID_KEYSTORE_PASSWORD`.
+- Package name `com.repairstock.app`. Version code = run number, version name = `1.0.<run>`.
+
+## Local development (Windows)
+
+```powershell
+# Backend: always the project venv
+cd backend
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+.venv\Scripts\python.exe -m pytest          # throwaway test database on local MongoDB
+
+# Frontend
+cd frontend
+yarn install
+yarn start                                   # http://localhost:3000 -> http://localhost:8000
+```
+
+`backend/.env` (copy of `backend/.env.example`) holds the local settings. Never commit it.

@@ -1,0 +1,40 @@
+# Changelog
+
+What changed in each release. The APK version is `1.0.<build number>` (the GitHub
+Actions run number), shown at the bottom of the login page.
+
+## Unreleased
+- Code restructured into standard layers (backend: routes / schemas / services;
+  frontend: features / shared). No change in behaviour.
+- Docs split into architecture, deployment, runbook and user guide.
+
+## 2026-12-08 - Round 6
+- Bills screen: every sale bill and purchase, search by bill number or name, dates, status.
+- Retailers / suppliers: correct a wrong opening balance (correction line in the ledger); make inactive.
+- Opening Cash / GPay: after the first real entry a change is saved as a correction.
+- Damaged parts keep the company, like stock.
+- Export my data now holds a full backup; Home reminds after 7 days; restore script.
+
+## 2026-12-08 - Round 5 (audit fixes)
+- New login page: shop name and logo, remembered username, server status, app version.
+- New colours: cream, blue-grey and navy. Buttons follow the theme.
+- No double saves after a timeout or a double tap.
+- Login lock per device (5 wrong passwords = 15 minutes), so others cannot lock the owner out.
+- Email password reset removed (not possible on the free server); reset script instead.
+- In-app "Are you sure?" dialog; "Server is waking up" bar; Stock total row and CSV export.
+- Unused files and packages removed; Android back button fixed (was handled twice).
+
+## 2026-12-08 - Rounds 3 and 4
+- Stock List / Table views with filters and sorting; categories managed in Settings.
+- Company and model kept separately.
+- Owner Add / Take money; Cash <-> GPay transfer; warning before a balance goes minus.
+- Selling price can be set while adding a part and from the stock item.
+
+## 2026-12-03 - Round 2
+- Repairs: estimate at intake, final amount at delivery (lower = discount).
+- WhatsApp or WhatsApp Business choice; slip / receipt PDF straight to the customer's chat.
+- Simpler back button; new Settings profile card.
+- App kept below the phone status bar.
+
+## 2026-12-03 - First release (1.0.1)
+- Backend and frontend rebuilt on the new data model; signed APK built by GitHub Actions.

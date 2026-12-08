@@ -4,8 +4,8 @@ A phone repair shop app for one shop owner: repairs with token and slip, stock b
 model / mark / quality, retailer and supplier ledgers, Cash and GPay, expenses and
 reports. It runs as an Android app and as a website from the same code.
 
-- Spec: [docs/RepairStock Plan.md](docs/RepairStock%20Plan.md)
-- Build progress: [docs/PROGRESS.md](docs/PROGRESS.md)
+- Spec: [docs/plan.md](docs/plan.md)
+- Build progress: [docs/progress.md](docs/progress.md)
 
 ## How it is built
 
