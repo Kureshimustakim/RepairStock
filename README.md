@@ -6,6 +6,9 @@ reports. It runs as an Android app and as a website from the same code.
 
 - Spec: [docs/plan.md](docs/plan.md)
 - Build progress: [docs/progress.md](docs/progress.md)
+- Architecture: [docs/architecture.md](docs/architecture.md)
+- Deployment: [docs/deployment.md](docs/deployment.md) · Runbook: [docs/runbook.md](docs/runbook.md) · User guide: [docs/user-guide.md](docs/user-guide.md)
+- Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## How it is built
 
@@ -28,25 +31,23 @@ reports. It runs as an Android app and as a website from the same code.
   Every save checks its rules before writing, so a refused save changes nothing.
 - The customer's phone password is encrypted and shown only behind a Show tap.
 
-## Backend layout
+## Project layout
 
 ```
 backend/app/
-  services/   common (paise, part types), stock, ledger, cash, reversal, crypto, pdf
-  api/v1/endpoints/
-    auth        owner login (lock per device), change password; forgotten password: backend/scripts/reset_owner_password.py
-    backup      Settings → Export my data (zip: CSV files + backup/ full copy); restore: backend/scripts/restore_backup.py
-    shop        shop profile (name, UPI ID, logo...)
-    catalog     phone models, stock rows, price list
-    parties     retailers and suppliers with ledgers
-    bills       sales (retailers only) and purchase bills
-    money       retailer / supplier payments, expenses, opening balance, Cash/GPay summary
-    repairs     intake, token, status, parts, deliver, return without repair
-    damaged     damaged parts: loss / waiting for replacement / replaced
-    reports     home summary, stock value, loss, expenses, outstanding, low stock
-    data        CSV import with sample files, Export my data (zip)
-    documents   PDF slip, receipt and bill
+  api/v1/routes/   HTTP only: read the request, call a service
+  schemas/         request models (Pydantic)
+  services/        every business rule: catalog, repairs, bills, parties, money,
+                   damaged, reports, importer, backup, shop, auth + stock, ledger, cash
+  core/ db/ utils/ settings, errors, middleware, transactions, paise / text / date helpers
+backend/scripts/   reset_owner_password.py, restore_backup.py
+frontend/src/
+  app/             routes and the main layout
+  features/        screens by area: repairs, stock, bills, parties, money, reports, settings...
+  shared/          api (client, queries), components, lib (helpers), ui
 ```
+
+Details and where a change should go: [docs/architecture.md](docs/architecture.md).
 
 ## Run locally (Windows)
 

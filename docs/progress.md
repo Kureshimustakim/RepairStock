@@ -132,3 +132,10 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] #10 Damaged parts store company + model like stock; old entries filled from their stock row; category rename relabels them
 - [x] #14 Export my data now also holds a full backup (backup/*.json, all collections except users and short-lived ones); server remembers the last export; Settings shows "Last backup: N days ago"; Home reminds after 7 days with a Back up button; backend/scripts/restore_backup.py restores into an empty database
 - [x] #22 Default DB_NAME is repairstock (same as Render)
+
+## Restructure - standard layout (2026-12-08)
+- [x] Root: .gitattributes (LF), .editorconfig, CHANGELOG.md; docs split into architecture, deployment, runbook, user guide (lower-case names)
+- [x] Backend: api/v1/routes (thin, no route imports another), schemas/ (all request models), services/ (all rules, one file per area), core/ (config, security, errors, constants, middleware), db/ (session, indexes), utils/ (money, text, dates, ids, csvfile); services/common.py split up
+- [x] Tests split: test_helpers, test_auth, test_flows (the shop-day story stays in one file, in order); 26 pass
+- [x] Frontend: app/, features/<area>/, shared/{api,components,lib,ui}; Settings, Pickers and common split into small files with index barrels; every import uses @/
+- [x] No behaviour change; Render settings, APK workflow, Android package and signing untouched
