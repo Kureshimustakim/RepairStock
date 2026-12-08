@@ -1,12 +1,14 @@
+"""Slips, receipts and bills as PDF."""
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
 from app.api import deps
-from app.api.v1.routes.repairs import load as load_repair
-from app.api.v1.routes.shop import load_profile
 from app.db.session import db_manager
 from app.services import pdf
+from app.services.repairs import load as load_repair
+from app.services.shop import load_profile
 from app.core.errors import BusinessError
+
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 

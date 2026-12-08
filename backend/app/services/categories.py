@@ -9,6 +9,7 @@ from app.core.errors import BusinessError
 from app.utils.dates import now_iso
 from app.utils.text import clean
 
+
 DEFAULT_CATEGORIES = [
     {"key": "display", "label": "Display", "has_mark": True, "has_quality": True, "order": 1},
     {"key": "battery", "label": "Battery", "has_mark": True, "has_quality": False, "order": 2},

@@ -10,6 +10,7 @@ from app.core.errors import BusinessError
 from app.utils.dates import now_iso, today
 from app.utils.ids import new_id
 
+
 PARTY_COLLECTIONS = {"retailer": "retailers", "supplier": "suppliers"}
 
 

@@ -10,6 +10,7 @@ from reportlab.pdfgen import canvas
 
 from app.utils.dates import SHOP_TZ
 
+
 WIDTH = 80 * mm
 MARGIN = 5 * mm
 LINE = 4.6 * mm
