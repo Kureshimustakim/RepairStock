@@ -1,4 +1,4 @@
-import { loadBrand } from '../../lib/brand';
+import { loadBrand } from '@/shared/lib/brand';
 
 /** The RepairStock mark (same triangle as the app icon). */
 function Mark({ className = '' }) {

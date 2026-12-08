@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Field, selectClass, useDebounced } from '@/shared/components';
+import { get, post, put } from '@/shared/api/client';
+import { useMeta, useSave } from '@/shared/api/queries';
+import { CompanyModelFields } from '@/shared/components/pickers/CompanyModelFields';
+import { emptyPrice, priceFromEntry, priceHasValue, priceInvalid, PriceFields } from '@/shared/components/pickers/PriceFields';
+
+/** New stock row form (company, model, category, mark, quality) with an
+ * optional selling price. Used by the picker and the Stock screen. */
+export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = false }) {
+    const { data: meta } = useMeta();
+    const [f, setF] = useState(() => ({
+        ...splitCompanyModel(initialModel, meta?.companies), part_type: meta?.part_types?.[0]?.key || 'display',
+        mark: '', quality: '', low_limit: '', count: '', unit_cost: '',
+    }));
+    const spec = meta?.part_types?.find((p) => p.key === f.part_type) || {};
+    const [price, setPrice] = useState(emptyPrice);
+    const [priceTouched, setPriceTouched] = useState(false);
+    const lookupArgs = useDebounced(JSON.stringify({
+        company: f.company.trim(), model_name: f.model.trim(), part_type: f.part_type, quality: spec.has_quality ? f.quality.trim() : '',
+    }));
+    const lookup = JSON.parse(lookupArgs);
+    const { data: existing } = useQuery({
+        queryKey: ['/catalog/prices', 'lookup', lookupArgs],
+        queryFn: () => get('/catalog/prices/lookup', lookup),
+        enabled: !!(lookup.company && lookup.model_name && lookup.part_type),
+    });
+    useEffect(() => {
+        if (!priceTouched) setPrice(priceFromEntry(existing));
+    }, [existing, priceTouched]);
+    const save = useSave(async () => {
+        const row = await post('/catalog/stock', {
+            company: f.company, model_name: f.model, part_type: f.part_type, mark: f.mark, quality: f.quality,
+            low_limit: Number(f.low_limit || 0), count: Number(f.count || 0), unit_cost: Math.round(Number(f.unit_cost || 0) * 100),
+        });
+        if (priceHasValue(price)) {
+            await put('/catalog/prices', { company: f.company, model_name: f.model, part_type: f.part_type, quality: f.quality, ...priceBody(price) });
+        }
+        return row;
+    }, { success: 'Part saved', onDone: onSaved });
+    const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+    return (
+        <div className="space-y-3">
+            <Field label="Category">
+                <select className={selectClass} value={f.part_type} onChange={set('part_type')}>
+                    {meta?.part_types?.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+                </select>
+            </Field>
+            <CompanyModelFields company={f.company} model={f.model} autoFocus onChange={(v) => setF({ ...f, ...v })} />
+            {spec.has_mark && (
+                <Field label="Mark">
+                    <Input value={f.mark} onChange={set('mark')} list="marks-list" placeholder="e.g. Mercury" className="h-11" />
+                    <datalist id="marks-list">{meta?.marks?.map((m) => <option key={m} value={m} />)}</datalist>
+                </Field>
+            )}
+            {spec.has_quality && (
+                <Field label="Quality">
+                    <Input value={f.quality} onChange={set('quality')} list="qualities-list" placeholder="e.g. AAA, OLED" className="h-11" />
+                    <datalist id="qualities-list">{meta?.qualities?.map((m) => <option key={m} value={m} />)}</datalist>
+                </Field>
+            )}
+            <div className="grid grid-cols-3 gap-2">
+                <Field label="Low limit"><Input value={f.low_limit} onChange={set('low_limit')} inputMode="numeric" placeholder="0" className="h-11" /></Field>
+                {withCount && <Field label="Count now"><Input value={f.count} onChange={set('count')} inputMode="numeric" placeholder="0" className="h-11" /></Field>}
+                {withCount && <Field label="Cost / piece ₹"><Input value={f.unit_cost} onChange={set('unit_cost')} inputMode="decimal" placeholder="0" className="h-11" /></Field>}
+            </div>
+            <div className="rounded-xl border border-border p-3 space-y-2">
+                <p className="font-semibold text-sm">Selling price <span className="font-normal text-muted-foreground">(optional)</span></p>
+                {existing && !priceTouched && (
+                    <p className="text-xs text-green-700">Price already set for {[f.company, f.model, spec.label, spec.has_quality ? f.quality : ''].filter(Boolean).join(' ')}. Change it if needed.</p>
+                )}
+                <PriceFields value={price} onChange={(v) => { setPrice(v); setPriceTouched(true); }} />
+                <p className="text-xs text-muted-foreground">One price for every mark of this model{spec.has_quality ? ' and quality' : ''}. Leave empty to add it later.</p>
+            </div>
+            <div className="flex gap-2">
+                {onCancel && <Button variant="outline" className="flex-1" onClick={onCancel}>Back</Button>}
+                <Button className="flex-1" disabled={!f.company.trim() || !f.model.trim() || priceInvalid(price) || save.isPending} onClick={() => save.mutate()}>Save part</Button>
+            </div>
+        </div>
+    );
+}

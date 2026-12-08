@@ -1,8 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "@/index.css";
-import App from "@/App";
-import { initTheme } from "@/utils/theme";
+import App from "@/app/App";
+import { initTheme } from "@/shared/lib/theme";
 
 initTheme();
 

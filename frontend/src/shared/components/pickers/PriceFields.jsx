@@ -1,0 +1,40 @@
+import { AmountInput } from '@/shared/components';
+import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
+
+export const emptyPrice = { rp: '', rf: '', dp: '', df: '' };
+
+export const priceFromEntry = (e) => (e ? {
+    rp: paiseToInput(e.retailer?.part), rf: paiseToInput(e.retailer?.fitting),
+    dp: paiseToInput(e.direct?.part), df: paiseToInput(e.direct?.fitting),
+} : emptyPrice);
+
+export const priceHasValue = (p) => Object.values(p).some((v) => String(v ?? '').trim() !== '');
+
+export const priceInvalid = (p) => Object.values(p).some((v) => Number.isNaN(toPaise(v)));
+
+export const priceBody = (p) => ({
+    retailer: { part: toPaise(p.rp), fitting: toPaise(p.rf) },
+    direct: { part: toPaise(p.dp), fitting: toPaise(p.df) },
+});
+
+export function PriceFields({ value, onChange }) {
+    const set = (k) => (v) => onChange({ ...value, [k]: v });
+    const total = (a, b) => (Number.isNaN(toPaise(a)) || Number.isNaN(toPaise(b)) ? '-' : rupee(toPaise(a) + toPaise(b)));
+    const row = (label, partKey, fitKey) => (
+        <div className="grid grid-cols-[4.5rem_1fr_1fr_4.5rem] gap-2 items-center">
+            <span className="text-sm font-semibold">{label}</span>
+            <AmountInput value={value[partKey]} onChange={set(partKey)} placeholder="Part" aria-label={`${label} part price`} />
+            <AmountInput value={value[fitKey]} onChange={set(fitKey)} placeholder="Fitting" aria-label={`${label} fitting`} />
+            <span className="text-sm font-bold tabular-nums text-right">{total(value[partKey], value[fitKey])}</span>
+        </div>
+    );
+    return (
+        <div className="space-y-2">
+            <div className="grid grid-cols-[4.5rem_1fr_1fr_4.5rem] gap-2 text-xs text-muted-foreground">
+                <span /><span>Part price</span><span>Fitting</span><span className="text-right">Total</span>
+            </div>
+            {row('Retailer', 'rp', 'rf')}
+            {row('Direct', 'dp', 'df')}
+        </div>
+    );
+}

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
-import AuthLayout from './AuthLayout';
-import { axiosInstance, wakeServer } from '../../lib/api';
-import { lastUsername, saveUsername } from '../../lib/brand';
-import { cn } from '../../lib/utils';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { Checkbox } from '../../components/ui/checkbox';
-import { sanitizeInput, setSecureToken } from '../../utils/security';
-import { getErrorMessage } from '../../utils/errors';
+import AuthLayout from '@/features/auth/AuthLayout';
+import { axiosInstance, wakeServer } from '@/shared/api/client';
+import { lastUsername, saveUsername } from '@/shared/lib/brand';
+import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Checkbox } from '@/shared/ui/checkbox';
+import { sanitizeInput, setSecureToken } from '@/shared/lib/security';
+import { getErrorMessage } from '@/shared/lib/errors';
 
 const VERSION = process.env.REACT_APP_VERSION || 'dev';
 

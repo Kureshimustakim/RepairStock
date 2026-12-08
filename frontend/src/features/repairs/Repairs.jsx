@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import { Button } from '@/shared/ui/button';
+import { Chip, Empty, Loading, PageHeader, SearchBox, useDebounced } from '@/shared/components';
+import { get } from '@/shared/api/client';
+import { STATUS_LABEL, STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
+
+const FILTERS = [['open', 'Open'], ['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready'], ['delivered', 'Delivered'], ['returned', 'Returned'], ['', 'All']];
+const PAGE = 30;
+
+export default function Repairs() {
+    const navigate = useNavigate();
+    const [params, setParams] = useSearchParams();
+    const status = params.get('status') ?? 'open';
+    const [q, setQ] = useState('');
+    const dq = useDebounced(q);
+    const query = useInfiniteQuery({
+        queryKey: ['/repairs', status, dq],
+        queryFn: ({ pageParam = 0 }) => get('/repairs', { status, q: dq, skip: pageParam, limit: PAGE }),
+        getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : undefined),
+        initialPageParam: 0,
+    });
+    const rows = query.data?.pages.flat() || [];
+
+    return (
+        <div>
+            <PageHeader title="Repairs" actions={<Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New</Button>} />
+            <div className="space-y-3 mb-4">
+                <SearchBox value={q} onChange={setQ} placeholder="Token, name, phone or model" />
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {FILTERS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setParams({ status: key })}>{label}</Chip>)}
+                </div>
+            </div>
+            {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty text="No repairs here." /> : (
+                <div className="grid gap-2 md:grid-cols-2">
+                    {rows.map((r) => (
+                        <button key={r.id} onClick={() => navigate(`/repairs/${r.id}`)}
+                            className="text-left bg-card border border-border rounded-2xl p-4 hover:border-primary/40 transition-colors">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="font-extrabold">#{r.token}</span>
+                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
+                            </div>
+                            <p className="font-semibold mt-1 truncate">{r.phone_model} <span className="text-muted-foreground font-normal">· {r.problem}</span></p>
+                            <div className="flex justify-between text-sm text-muted-foreground mt-1">
+                                <span className="truncate">{r.retailer_name ? `🏪 ${r.retailer_name}` : r.customer_name}</span>
+                                <span>{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : shortDate(r.created_at)}</span>
+                            </div>
+                            {r.note && r.status === 'in_repair' && <p className="text-xs text-amber-700 mt-1 truncate">Note: {r.note}</p>}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {query.hasNextPage && (
+                <div className="text-center mt-4">
+                    <Button variant="outline" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>Load more</Button>
+                </div>
+            )}
+        </div>
+    );
+}
