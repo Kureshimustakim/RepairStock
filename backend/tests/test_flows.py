@@ -1,34 +1,12 @@
-"""The rules that keep stock and money correct, tested through the API the
-app uses. Amounts are paise (100 = Rs. 1)."""
+"""One connected story of a shop day, tested through the API the app uses.
+The tests build on each other (stock counts, balances), so they run in
+this order and stay in one file. Amounts are paise (100 = Rs. 1)."""
 import io
 import zipfile
 
 import pytest
 
-from app.utils.money import paise_to_rupees, rupees_to_paise
-
 R = 100  # one rupee in paise
-
-
-def test_money_helpers():
-    assert rupees_to_paise("1,250.50") == 125050
-    assert rupees_to_paise(700) == 70000
-    assert rupees_to_paise("") == 0
-    assert rupees_to_paise("0.005") == 1  # rounds half up
-    assert paise_to_rupees(125050) == "1250.50"
-    assert paise_to_rupees(-5) == "-0.05"
-    with pytest.raises(ValueError):
-        rupees_to_paise("abc")
-
-
-def test_login_is_owner_only(client, mongo):
-    mongo.users.insert_one({"id": "staff-1", "username": "staffer", "email": "s@example.com", "full_name": "S",
-                            "role": "staff", "hashed_password": "x"})
-    r = client.post("/api/v1/auth/login", data={"username": "staffer", "password": "whatever"})
-    assert r.status_code == 401
-    assert client.get("/api/v1/reports/home").status_code == 401
-    for gone in ("/api/v1/users", "/api/v1/sync/pull", "/api/v1/orders/all", "/api/v1/products", "/api/v1/auth/register"):
-        assert client.get(gone).status_code in (404, 405), gone
 
 
 @pytest.fixture(scope="module")
@@ -334,18 +312,6 @@ def test_close_and_cancel_happen_only_once(api, setup):
     pay = api.post("/payments/receive", {"party_id": setup["retailer"]["id"], "amount": 10 * R, "mode": "cash"})
     api.post(f"/payments/{pay['payment']['id']}/cancel")
     api.post(f"/payments/{pay['payment']['id']}/cancel", expect=400)
-
-
-def test_wrong_passwords_lock_only_that_device(client):
-    bad = {"username": "owner", "password": "Wrong-Pass-1!"}
-    good = {"username": "owner", "password": "Owner-Test-123!"}
-    attacker, owner_phone = {"X-Forwarded-For": "203.0.113.9"}, {"X-Forwarded-For": "198.51.100.7"}
-    for _ in range(5):
-        assert client.post("/api/v1/auth/login", data=bad, headers=attacker).status_code == 401
-    locked = client.post("/api/v1/auth/login", data=good, headers=attacker)
-    assert locked.status_code == 429 and "minute" in locked.json()["detail"]
-    assert client.post("/api/v1/auth/login", data=good, headers=owner_phone).status_code == 200
-    assert client.post("/api/v1/auth/forgot-password", json={"email": "owner@example.com"}).status_code == 404
 
 
 def test_bills_list_search(api, setup):
