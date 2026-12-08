@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ChevronRight, Download, IndianRupee, Smartphone, Wallet } from 'lucide-react';
-import { Card, Loading } from '@/shared/components';
+import { Card, CountUp, Loading } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort } from '@/shared/lib/format';
 import { BACKUP_REMIND_DAYS, backupText, useBackup, useBackupStatus, useShop } from '@/shared/api/queries';
@@ -30,13 +30,13 @@ export default function Home() {
                 <p className="text-sm text-muted-foreground">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
             </div>
             {remindBackup && (
-                <div role="status" className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                <div role="status" className="pop-in flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
                     <Download className="w-5 h-5 text-amber-800 flex-shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0">
                         <p className="font-semibold text-amber-900">{backupText(backup)}</p>
                         <p className="text-xs text-amber-800">Save a copy of your data so nothing is lost if the server has a problem.</p>
                     </div>
-                    <button onClick={makeBackup} className="h-9 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold flex-shrink-0">Back up</button>
+                    <button onClick={makeBackup} className="pressable h-9 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold flex-shrink-0">Back up</button>
                 </div>
             )}
             {isLoading || !data ? <Loading /> : (
@@ -44,7 +44,7 @@ export default function Home() {
                     {/* 1. Money to collect from retailers */}
                     <Card title={<span className="flex items-center gap-2"><IndianRupee size={18} className="text-primary" /> To collect from retailers</span>}
                         action={<CardLink to="/retailers">All</CardLink>}>
-                        <p className="text-3xl font-extrabold tabular-nums">{rupeeShort(data.to_collect.total)}</p>
+                        <p className="text-3xl font-extrabold tabular-nums"><CountUp value={data.to_collect.total} format={rupeeShort} step={100} /></p>
                         <div className="mt-3 space-y-1.5">
                             {data.to_collect.retailers.map((r) => (
                                 <Link key={r.id} to={`/retailers/${r.id}`} className="flex justify-between text-sm hover:underline">
@@ -58,7 +58,7 @@ export default function Home() {
                     {/* 2. Low-stock parts */}
                     <Card title={<span className="flex items-center gap-2"><AlertTriangle size={18} className="text-amber-500" /> Low stock</span>}
                         action={<CardLink to="/stock?low=1">See all</CardLink>}>
-                        <p className="text-3xl font-extrabold tabular-nums">{data.low_stock.count} <span className="text-base font-semibold text-muted-foreground">parts</span></p>
+                        <p className="text-3xl font-extrabold tabular-nums"><CountUp value={data.low_stock.count} /> <span className="text-base font-semibold text-muted-foreground">parts</span></p>
                         <div className="mt-3 space-y-1.5">
                             {data.low_stock.items.map((r) => (
                                 <div key={r.id} className="flex justify-between text-sm">
@@ -75,8 +75,8 @@ export default function Home() {
                         action={<CardLink to="/repairs">Repairs</CardLink>}>
                         <div className="grid grid-cols-3 gap-2 text-center">
                             {[['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready']].map(([key, label]) => (
-                                <Link key={key} to={`/repairs?status=${key}`} className="rounded-xl bg-muted py-3 hover:bg-muted/70">
-                                    <p className="text-2xl font-extrabold tabular-nums">{data.repairs[key]}</p>
+                                <Link key={key} to={`/repairs?status=${key}`} className="pressable rounded-xl bg-muted py-3 hover:bg-secondary">
+                                    <p className="text-2xl font-extrabold tabular-nums"><CountUp value={data.repairs[key]} /></p>
                                     <p className="text-xs text-muted-foreground font-medium">{label}</p>
                                 </Link>
                             ))}
@@ -90,7 +90,7 @@ export default function Home() {
                             {[['cash', 'Cash'], ['gpay', 'GPay']].map(([key, label]) => (
                                 <div key={key} className="rounded-xl bg-muted p-3">
                                     <p className="text-xs text-muted-foreground font-medium">{label}</p>
-                                    <p className={`text-xl font-extrabold tabular-nums ${balanceClass(data.money[key])}`}>{rupeeShort(data.money[key])}</p>
+                                    <p className={`text-xl font-extrabold tabular-nums ${balanceClass(data.money[key])}`}><CountUp value={data.money[key]} format={rupeeShort} step={100} /></p>
                                 </div>
                             ))}
                         </div>

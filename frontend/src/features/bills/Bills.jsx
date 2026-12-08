@@ -56,7 +56,7 @@ export default function Bills() {
                         const due = b.total - (b.paid_now || 0);
                         return (
                             <button key={b.id} onClick={() => navigate(`${path}/${b.id}`)}
-                                className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/50">
+                                className="item-in w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/50 active:bg-muted transition-colors">
                                 <span className="min-w-0">
                                     <span className="block font-semibold truncate">
                                         #{b.bill_no} · {isSale ? b.retailer_name : b.supplier_name}

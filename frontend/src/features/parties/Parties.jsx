@@ -35,7 +35,7 @@ export default function Parties({ type }) {
             {isLoading ? <Loading /> : data.length === 0 ? <Empty text={show === 'inactive' ? `No inactive ${title.toLowerCase()}.` : `No ${title.toLowerCase()} yet.`} /> : (
                 <div className="bg-card border border-border rounded-2xl divide-y divide-border">
                     {data.map((p) => (
-                        <button key={p.id} onClick={() => navigate(`${path}/${p.id}`)} className="w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-muted/50">
+                        <button key={p.id} onClick={() => navigate(`${path}/${p.id}`)} className="item-in w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-muted/50 active:bg-muted transition-colors">
                             <span className="min-w-0">
                                 <span className="block font-semibold truncate">{p.name}</span>
                                 <span className="text-xs text-muted-foreground">{p.mobile}</span>

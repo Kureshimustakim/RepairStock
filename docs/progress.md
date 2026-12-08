@@ -139,3 +139,7 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Tests split: test_helpers, test_auth, test_flows (the shop-day story stays in one file, in order); 26 pass
 - [x] Frontend: app/, features/<area>/, shared/{api,components,lib,ui}; Settings, Pickers and common split into small files with index barrels; every import uses @/
 - [x] No behaviour change; Render settings, APK workflow, Android package and signing untouched
+
+## Round A - Brown theme and light animations (2026-12-08)
+- [x] Colours: espresso #2D1E17 (text, login header), coffee #523F31 (buttons, + button, active items), mocha #796254 (secondary text), taupe #9D8A7C (placeholders), sand #C4B6AB (inputs), linen #EADDD3 (chips, tiles); background #F7F2EE; Android status bar and web theme colour follow
+- [x] Animations (CSS only, 150-250 ms, off when the phone's "reduce motion" is on): screen fade-up, cards and list rows appear one after another, button press, + button turns into x and quick actions pop in, dock highlight, smoother dialogs and sheets, shimmer placeholders instead of the spinner, Home totals count up

@@ -6,34 +6,40 @@
 
 @layer base {
   :root {
-    /* Colours: cream #F6F3ED, blue-grey #C2CBD3, navy #313851 */
-    --background: 40 33% 95%;          /* #F6F3ED cream */
-    --foreground: 227 25% 25%;         /* #313851 navy */
+    /* Browns: espresso #2D1E17, coffee #523F31, mocha #796254,
+       taupe #9D8A7C, sand #C4B6AB, linen #EADDD3.
+       60% light background, 30% browns (text, buttons, borders), 10% detail. */
+    --background: 27 35% 95%;          /* #F7F2EE light linen */
+    --foreground: 19 32% 13%;          /* #2D1E17 espresso */
 
     --card: 0 0% 100%;
-    --card-foreground: 227 25% 25%;
+    --card-foreground: 19 32% 13%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 227 25% 25%;
+    --popover-foreground: 19 32% 13%;
 
-    --primary: 227 25% 25%;            /* #313851 navy */
-    --primary-foreground: 40 33% 95%;  /* cream text on navy */
+    --primary: 25 25% 26%;             /* #523F31 coffee */
+    --primary-foreground: 27 35% 96%;
 
-    --secondary: 208 16% 91%;          /* light #C2CBD3 */
-    --secondary-foreground: 227 25% 25%;
+    --brand-dark: 19 32% 13%;          /* #2D1E17, login header */
 
-    --muted: 208 16% 92%;
-    --muted-foreground: 225 12% 40%;
+    --secondary: 26 35% 87%;           /* #EADDD3 linen */
+    --secondary-foreground: 19 32% 13%;
 
-    --accent: 208 16% 79%;             /* #C2CBD3 blue-grey */
-    --accent-foreground: 227 25% 25%;
+    --muted: 26 33% 92%;
+    --muted-foreground: 23 18% 40%;    /* #796254 mocha */
+
+    --accent: 26 35% 87%;              /* #EADDD3 linen */
+    --accent-foreground: 19 32% 13%;
+
+    --placeholder: 25 14% 55%;         /* #9D8A7C taupe */
 
     --destructive: 0 72% 42%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 208 16% 85%;
-    --input: 208 16% 79%;              /* #C2CBD3 */
-    --ring: 227 25% 25%;
+    --border: 26 22% 84%;
+    --input: 26 18% 72%;               /* #C4B6AB sand */
+    --ring: 25 25% 26%;
 
     --radius: 1rem;
   }
@@ -58,8 +64,12 @@
     color: inherit; /* don't let h tags default to browser colour */
   }
 
+  input::placeholder, textarea::placeholder {
+    color: hsl(var(--placeholder));
+  }
+
   ::selection {
-    background: rgba(49, 56, 81, 0.18);
+    background: rgba(82, 63, 49, 0.2);
   }
 }
 
@@ -68,10 +78,81 @@
   background-color: #ffffff;
   border-color: hsl(var(--border));
   color: hsl(var(--foreground));
-  box-shadow: 0 1px 3px rgba(49, 56, 81, 0.06);
+  box-shadow: 0 1px 2px rgba(45, 30, 23, 0.04), 0 4px 14px rgba(45, 30, 23, 0.05);
 }
 
 /* Dialog shadow */
 .shadow-premium-xl {
-  box-shadow: 0 16px 60px rgba(49, 56, 81, 0.25);
+  box-shadow: 0 16px 60px rgba(45, 30, 23, 0.28);
+}
+
+/* Login header */
+.hero-gradient {
+  background: linear-gradient(150deg, hsl(var(--brand-dark)) 0%, hsl(var(--primary)) 100%);
+}
+
+/* ---------- Light animations (150-250 ms) ---------- */
+
+@keyframes rs-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rs-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rs-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rs-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* A new screen fades in and rises a little */
+.page-enter { animation: rs-fade-up 220ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+/* Cards and list rows appear one after another: each item waits a little
+   longer than the one before it (first 8 only, the rest come together) */
+.item-in { animation: rs-fade-up 240ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.item-in:nth-child(2) { animation-delay: 35ms; }
+.item-in:nth-child(3) { animation-delay: 70ms; }
+.item-in:nth-child(4) { animation-delay: 105ms; }
+.item-in:nth-child(5) { animation-delay: 140ms; }
+.item-in:nth-child(6) { animation-delay: 175ms; }
+.item-in:nth-child(7) { animation-delay: 210ms; }
+.item-in:nth-child(n+8) { animation-delay: 240ms; }
+/* Table rows only fade (moving rows looks odd in a table) */
+tr.item-in { animation-name: rs-fade-in; }
+
+.fade-in { animation: rs-fade-in 200ms ease-out both; }
+.pop-in { animation: rs-pop 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+/* Tap feedback: a small press-in */
+.pressable { transition: transform 120ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease; }
+.pressable:active { transform: scale(0.96); }
+
+/* Desktop hover: cards that open something lift a little */
+@media (hover: hover) {
+  .lift { transition: transform 180ms ease, box-shadow 180ms ease; }
+  .lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(45, 30, 23, 0.05), 0 10px 24px rgba(45, 30, 23, 0.09); }
+}
+
+/* Loading placeholders */
+.skeleton {
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 75%);
+  background-size: 200% 100%;
+  animation: rs-shimmer 1.4s linear infinite;
+}
+
+/* The phone's "reduce motion" setting turns all of this off */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

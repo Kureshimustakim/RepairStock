@@ -4,6 +4,7 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- New brown theme (espresso, coffee, linen) and light animations: screens fade in, lists appear one after another, buttons press in, loading placeholders shimmer, Home totals count up.
 - Code restructured into standard layers (backend: routes / schemas / services;
   frontend: features / shared). No change in behaviour.
 - Docs split into architecture, deployment, runbook and user guide.

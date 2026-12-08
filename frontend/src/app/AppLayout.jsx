@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
     BarChart3, Boxes, FileText, Home, IndianRupee, LogOut, Menu, Plus, ReceiptIndianRupee, Settings, ShoppingCart,
-    Store, Tags, Truck, Wallet, Wrench, X,
+    Store, Tags, Truck, Wallet, Wrench,
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/shared/ui/sheet';
 import { cn } from '@/shared/lib/utils';
@@ -56,7 +56,7 @@ export default function AppLayout({ children, onLogout }) {
         <nav className="space-y-0.5">
             {NAV.map(({ name, href, Icon }) => (
                 <NavLink key={href} to={href} replace end={href === '/'}
-                    className={cn('flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium transition-colors',
+                    className={cn('pressable flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium',
                         isActive(location.pathname, href) ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
                     <Icon size={18} /> {name}
                 </NavLink>
@@ -78,7 +78,7 @@ export default function AppLayout({ children, onLogout }) {
                 <div className="grid gap-1.5">
                     {QUICK_ACTIONS.map(({ name, href, Icon }) => (
                         <button key={href} onClick={() => navigate(href)}
-                            className="flex items-center gap-2 px-3 h-9 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90">
+                            className="pressable flex items-center gap-2 px-3 h-9 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90">
                             <Icon size={16} /> {name}
                         </button>
                     ))}
@@ -94,17 +94,17 @@ export default function AppLayout({ children, onLogout }) {
                         <span className="text-lg font-extrabold tracking-tight">RepairStock</span>
                     </Link>
                     <div className="flex items-center gap-1">
-                        <Link to="/repairs" replace aria-label="Repairs" className={cn('w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted', isActive(location.pathname, '/repairs') ? 'text-primary' : 'text-muted-foreground')}>
+                        <Link to="/repairs" replace aria-label="Repairs" className={cn('pressable w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted', isActive(location.pathname, '/repairs') ? 'text-primary' : 'text-muted-foreground')}>
                             <Wrench size={20} />
                         </Link>
-                        <button aria-label="Menu" onClick={() => setMenuOpen(true)} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted text-muted-foreground">
+                        <button aria-label="Menu" onClick={() => setMenuOpen(true)} className="pressable w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted text-muted-foreground">
                             <Menu size={22} />
                         </button>
                     </div>
                 </header>
 
                 <main className="flex-1 overflow-y-auto">
-                    <div className="p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8 max-w-6xl mx-auto">{children}</div>
+                    <div className="page-enter p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8 max-w-6xl mx-auto">{children}</div>
                 </main>
             </div>
 
@@ -117,13 +117,14 @@ export default function AppLayout({ children, onLogout }) {
             </Sheet>
 
             {/* Bottom bar + quick actions (mobile) */}
-            {fabOpen && <div className="lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setFabOpen(false)} />}
+            {fabOpen && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setFabOpen(false)} />}
             <div className="lg:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 z-50 max-w-md mx-auto">
                 {fabOpen && (
                     <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-10 flex flex-col items-center gap-2.5">
-                        {QUICK_ACTIONS.map(({ name, href, Icon }) => (
+                        {QUICK_ACTIONS.map(({ name, href, Icon }, i) => (
                             <button key={href} onClick={() => navigate(href)}
-                                className="flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-card shadow-lg border border-border text-sm font-semibold whitespace-nowrap">
+                                style={{ animationDelay: `${(QUICK_ACTIONS.length - 1 - i) * 35}ms` }}
+                                className="pop-in pressable flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-card shadow-lg border border-border text-sm font-semibold whitespace-nowrap">
                                 <Icon size={16} className="text-primary" /> {name}
                             </button>
                         ))}
@@ -131,19 +132,21 @@ export default function AppLayout({ children, onLogout }) {
                 )}
                 <div className="relative flex items-center justify-between h-16 px-6 rounded-full bg-card shadow-xl border border-border">
                     {DOCK.slice(0, 2).map(({ name, href, Icon }) => (
-                        <Link key={href} to={href} replace className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-primary' : 'text-muted-foreground')}>
-                            <Icon size={20} /><span className="text-[10px] font-medium">{name}</span>
+                        <Link key={href} to={href} replace className={cn('pressable flex flex-col items-center gap-0.5 px-1', isActive(location.pathname, href) ? 'text-primary' : 'text-muted-foreground')}>
+                            <span className={cn('px-3 py-0.5 rounded-full transition-colors duration-200', isActive(location.pathname, href) && 'bg-primary/10')}><Icon size={20} /></span>
+                            <span className={cn('text-[10px]', isActive(location.pathname, href) ? 'font-bold' : 'font-medium')}>{name}</span>
                         </Link>
                     ))}
                     <div className="w-14 flex-shrink-0" />
                     {DOCK.slice(2).map(({ name, href, Icon }) => (
-                        <Link key={href} to={href} replace className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-primary' : 'text-muted-foreground')}>
-                            <Icon size={20} /><span className="text-[10px] font-medium">{name}</span>
+                        <Link key={href} to={href} replace className={cn('pressable flex flex-col items-center gap-0.5 px-1', isActive(location.pathname, href) ? 'text-primary' : 'text-muted-foreground')}>
+                            <span className={cn('px-3 py-0.5 rounded-full transition-colors duration-200', isActive(location.pathname, href) && 'bg-primary/10')}><Icon size={20} /></span>
+                            <span className={cn('text-[10px]', isActive(location.pathname, href) ? 'font-bold' : 'font-medium')}>{name}</span>
                         </Link>
                     ))}
                     <button aria-label={fabOpen ? 'Close quick actions' : 'Quick actions'} onClick={() => setFabOpen((v) => !v)}
-                        className="absolute left-1/2 -top-6 -translate-x-1/2 w-14 h-14 rounded-full bg-primary shadow-lg flex items-center justify-center text-primary-foreground">
-                        {fabOpen ? <X size={24} /> : <Plus size={24} />}
+                        className="absolute left-1/2 -top-6 -translate-x-1/2 w-14 h-14 rounded-full bg-primary shadow-lg flex items-center justify-center text-primary-foreground transition-transform active:scale-95">
+                        <Plus size={24} className={cn('transition-transform duration-200', fabOpen && 'rotate-45')} />
                     </button>
                 </div>
             </div>

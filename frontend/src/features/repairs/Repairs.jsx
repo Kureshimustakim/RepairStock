@@ -37,7 +37,7 @@ export default function Repairs() {
                 <div className="grid gap-2 md:grid-cols-2">
                     {rows.map((r) => (
                         <button key={r.id} onClick={() => navigate(`/repairs/${r.id}`)}
-                            className="text-left bg-card border border-border rounded-2xl p-4 hover:border-primary/40 transition-colors">
+                            className="item-in pressable lift text-left bg-card border border-border rounded-2xl p-4 hover:border-primary/40">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="font-extrabold">#{r.token}</span>
                                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>

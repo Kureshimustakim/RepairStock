@@ -27,7 +27,7 @@ module.exports = {
 				ring: 'hsl(var(--ring))',
 
 				// Brand colours come only from the CSS variables in index.css
-				// (cream / blue-grey / navy), so one place changes the whole app.
+				// (browns: espresso, coffee, linen), so one place changes the whole app.
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))',

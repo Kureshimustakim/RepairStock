@@ -137,7 +137,7 @@ export default function Stock() {
                     ) : view === 'list' ? (
                         <div className="bg-card border border-border rounded-2xl divide-y divide-border overflow-hidden">
                             {rows.map((row) => (
-                                <button key={row.id} onClick={() => setSelected(row)} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/50">
+                                <button key={row.id} onClick={() => setSelected(row)} className="item-in w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/50 active:bg-muted transition-colors">
                                     <span className="min-w-0">
                                         <span className="block text-sm font-semibold truncate">
                                             {[partTypeLabel(meta, row.part_type), [row.company, row.model_name].filter(Boolean).join(' '), row.mark, row.quality].filter(Boolean).join(' · ')}
@@ -159,7 +159,7 @@ export default function Stock() {
                                 </thead>
                                 <tbody>
                                     {rows.map((row) => (
-                                        <tr key={row.id} onClick={() => setSelected(row)} className="border-t border-border hover:bg-muted/50 cursor-pointer">
+                                        <tr key={row.id} onClick={() => setSelected(row)} className="item-in border-t border-border hover:bg-muted/50 cursor-pointer">
                                             <td className="p-2.5 whitespace-nowrap">{partTypeLabel(meta, row.part_type)}</td>
                                             <td className="p-2.5 whitespace-nowrap">{row.company || '-'}</td>
                                             <td className="p-2.5 whitespace-nowrap font-semibold">{row.model_name}</td>

@@ -3,3 +3,4 @@ export * from './layout';
 export * from './form';
 export * from './MoneyText';
 export * from './useDebounced';
+export * from './CountUp';

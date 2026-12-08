@@ -49,7 +49,7 @@ export default function Prices() {
                         <thead><tr className="text-xs text-muted-foreground"><th className="text-left font-medium p-3">Part</th><th className="text-right font-medium p-3">Retailer</th><th className="text-right font-medium p-3">Direct</th></tr></thead>
                         <tbody>
                             {data.map((p) => (
-                                <tr key={p.id} onClick={() => edit(p)} className="border-t border-border hover:bg-muted/50 cursor-pointer">
+                                <tr key={p.id} onClick={() => edit(p)} className="item-in border-t border-border hover:bg-muted/50 cursor-pointer">
                                     <td className="p-3"><p className="font-semibold">{[p.company, p.model_name].filter(Boolean).join(' ')}</p><p className="text-xs text-muted-foreground">{partTypeLabel(meta, p.part_type)}{p.quality ? ` · ${p.quality}` : ''}</p></td>
                                     <td className="p-3 text-right tabular-nums"><p className="font-bold">{rupee(p.retailer.part + p.retailer.fitting)}</p><p className="text-xs text-muted-foreground">{rupee(p.retailer.part)} + {rupee(p.retailer.fitting)}</p></td>
                                     <td className="p-3 text-right tabular-nums"><p className="font-bold">{rupee(p.direct.part + p.direct.fitting)}</p><p className="text-xs text-muted-foreground">{rupee(p.direct.part)} + {rupee(p.direct.fitting)}</p></td>
