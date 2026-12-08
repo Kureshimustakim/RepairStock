@@ -8,7 +8,7 @@ from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
-from app.services.common import SHOP_TZ
+from app.utils.dates import SHOP_TZ
 
 WIDTH = 80 * mm
 MARGIN = 5 * mm

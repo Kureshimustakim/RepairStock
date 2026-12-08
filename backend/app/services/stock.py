@@ -4,7 +4,9 @@ writes a stock_history line, so every count can be explained.
 Each stock row keeps `count` and `total_cost` (paise). The average cost per
 piece is total_cost / count, worked out when needed, so it never drifts.
 """
-from app.services.common import BusinessError, new_id, now_iso, today
+from app.core.errors import BusinessError
+from app.utils.dates import now_iso, today
+from app.utils.ids import new_id
 
 
 def avg_cost(row: dict) -> int:

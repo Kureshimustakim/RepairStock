@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import (
+from app.api.v1.routes import (
     auth, bills, catalog, damaged, data, documents, money, parties, repairs, reports, shop,
 )
 

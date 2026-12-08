@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api import deps
 from app.db.session import db_manager
-from app.models.shop import ShopProfile, ShopProfileUpdate
-from app.services.common import now_iso
+from app.schemas.shop import ShopProfile, ShopProfileUpdate
+from app.utils.dates import now_iso
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 

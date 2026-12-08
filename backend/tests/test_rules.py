@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from app.services.common import paise_to_rupees, rupees_to_paise
+from app.utils.money import paise_to_rupees, rupees_to_paise
 
 R = 100  # one rupee in paise
 

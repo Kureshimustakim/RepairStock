@@ -5,7 +5,7 @@ from app.api import deps
 from app.db.session import db_manager
 from app.services import cash, stock
 from app.services import categories as cat_service
-from app.services.common import today
+from app.utils.dates import today
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 

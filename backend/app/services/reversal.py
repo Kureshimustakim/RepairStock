@@ -1,7 +1,7 @@
 """Undo a saved entry by adding the opposite entries. Nothing is edited or
 deleted, so the history always shows what happened and when."""
 from app.services import cash, ledger, stock
-from app.services.common import BusinessError
+from app.core.errors import BusinessError
 
 
 async def reverse_ref(db, ref_type: str, ref_id: str, *, note: str = None, session=None) -> dict:

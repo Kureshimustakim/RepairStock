@@ -4,7 +4,7 @@ from jose import JWTError, jwt
 
 from app.core.config import settings
 from app.db.session import db_manager
-from app.models.user import User
+from app.schemas.auth import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
 

@@ -11,7 +11,7 @@ from app.core import security
 from app.core.config import settings
 from app.core.security import BoundedRateLimiter
 from app.db.session import db_manager
-from app.models.user import Token, User
+from app.schemas.auth import Token, User
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
