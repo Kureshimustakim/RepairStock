@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Wrench } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Chip, Empty, Loading, PageHeader, SearchBox, useDebounced } from '@/shared/components';
+import { Avatar, Chip, Empty, Loading, PageHeader, SearchBox, StickyTop, useDebounced } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { STATUS_LABEL, STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
 
@@ -27,17 +27,21 @@ export default function Repairs() {
     return (
         <div>
             <PageHeader title="Repairs" actions={<Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New</Button>} />
-            <div className="space-y-3 mb-4">
+            <StickyTop className="space-y-3 mb-1">
                 <SearchBox value={q} onChange={setQ} placeholder="Token, name, phone or model" />
                 <div className="flex gap-1.5 overflow-x-auto pb-1">
                     {FILTERS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setParams({ status: key })}>{label}</Chip>)}
                 </div>
-            </div>
-            {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty text="No repairs here." /> : (
+            </StickyTop>
+            {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty icon={Wrench} text={q ? 'No repair matches your search.' : 'No repairs here.'}>
+                    {!q && <Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New repair</Button>}
+                </Empty> : (
                 <div className="grid gap-2 md:grid-cols-2">
                     {rows.map((r) => (
                         <button key={r.id} onClick={() => navigate(`/repairs/${r.id}`)}
-                            className="item-in pressable lift text-left bg-card border border-border rounded-2xl p-4 hover:border-primary/40">
+                            className="item-in pressable lift text-left bg-card border border-border rounded-2xl p-4 hover:border-primary/40 flex gap-3">
+                            <Avatar name={r.retailer_name || r.customer_name || r.phone_model} />
+                            <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="font-extrabold">#{r.token}</span>
                                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
@@ -48,6 +52,7 @@ export default function Repairs() {
                                 <span>{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : shortDate(r.created_at)}</span>
                             </div>
                             {r.note && r.status === 'in_repair' && <p className="text-xs text-amber-700 mt-1 truncate">Note: {r.note}</p>}
+                            </div>
                         </button>
                     ))}
                 </div>

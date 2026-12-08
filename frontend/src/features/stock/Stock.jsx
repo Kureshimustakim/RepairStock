@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Download, LayoutList, Plus, Table2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Boxes, Download, LayoutList, Plus, Table2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { Chip, Empty, Loading, PageHeader, SearchBox, selectClass, useDebounced } from '@/shared/components';
+import { Chip, Empty, Loading, PageHeader, SearchBox, StickyTop, selectClass, useDebounced } from '@/shared/components';
 import { NewPartForm } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
 import { get } from '@/shared/api/client';
@@ -106,12 +106,14 @@ export default function Stock() {
 
             {tab === 'damaged' ? <Damaged /> : (
                 <>
+                    <StickyTop className="space-y-3 -mb-1">
                     <SearchBox value={q} onChange={setQ} placeholder="Search company, model, mark or quality" />
                     <div className="flex gap-1.5 overflow-x-auto pb-1">
                         <Chip active={low} onClick={() => setParams(low ? {} : { low: '1' })}>Low stock</Chip>
                         <Chip active={!partType} onClick={() => setPartType('')}>All categories</Chip>
                         {meta?.part_types?.map((p) => <Chip key={p.key} active={partType === p.key} onClick={() => setPartType(p.key)}>{p.label}</Chip>)}
                     </div>
+                    </StickyTop>
                     <div className="grid grid-cols-2 gap-2">
                         <select className={selectClass} value={company} onChange={(e) => setCompany(e.target.value)} aria-label="Company">
                             <option value="">All companies</option>
@@ -133,7 +135,9 @@ export default function Stock() {
                         </div>
                     )}
                     {isLoading ? <Loading /> : rows.length === 0 ? (
-                        <Empty text={low ? 'No part is below its low-stock limit.' : 'No stock yet. Add parts here, or import a CSV file in Settings.'} />
+                        <Empty icon={Boxes} text={low ? 'No part is below its low-stock limit.' : q || partType || company ? 'No part matches.' : 'No stock yet. Add parts here, or import a CSV file in Settings.'}>
+                            {!low && !q && !partType && !company && <Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Add part</Button>}
+                        </Empty>
                     ) : view === 'list' ? (
                         <div className="bg-card border border-border rounded-2xl divide-y divide-border overflow-hidden">
                             {rows.map((row) => (
@@ -144,7 +148,7 @@ export default function Stock() {
                                         </span>
                                         <span className="block text-xs text-muted-foreground">Avg {rupee(row.avg_cost)} · Value {rupee(row.total_cost)}</span>
                                     </span>
-                                    <span className={cn('text-lg font-bold tabular-nums', countClass(row))}>{row.count}</span>
+                                    <span className={cn('min-w-[2.75rem] h-9 px-2 rounded-full bg-muted flex items-center justify-center text-base font-bold tabular-nums', countClass(row))}>{row.count}</span>
                                 </button>
                             ))}
                         </div>

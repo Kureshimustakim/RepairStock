@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
-import { AmountInput, Card, Field, PageHeader } from '@/shared/components';
+import { AmountInput, Card, Field, PageHeader, SaveBar } from '@/shared/components';
 import { PartyPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
 import { post } from '@/shared/api/client';
@@ -59,7 +59,7 @@ export default function NewRepair() {
                     <Field label="Phone password (optional)" hint="Kept hidden. Never printed or sent.">
                         <Input value={f.password} onChange={set('password')} autoComplete="off" className="h-11" />
                     </Field>
-                    <Button type="submit" className="w-full h-12 text-base" disabled={!ready || save.isPending}>Save and make token</Button>
+                    <SaveBar><Button type="submit" className="w-full h-12 text-base" disabled={!ready || save.isPending}>Save and make token</Button></SaveBar>
                 </form>
             </Card>
             <PartyPicker open={picker} onOpenChange={setPicker} type="retailer"

@@ -1,17 +1,63 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ChevronRight, Download, IndianRupee, Smartphone, Wallet } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Download, IndianRupee, ReceiptIndianRupee, ShoppingCart, Smartphone, Wallet, Wrench } from 'lucide-react';
 import { Card, CountUp, Loading } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort } from '@/shared/lib/format';
 import { BACKUP_REMIND_DAYS, backupText, useBackup, useBackupStatus, useShop } from '@/shared/api/queries';
 import { balanceClass } from '@/shared/lib/money';
 
+// The four things done most often, one tap from Home.
+const QUICK = [
+    { label: 'New repair', to: '/repairs/new', Icon: Wrench },
+    { label: 'New sale', to: '/sales/new', Icon: ShoppingCart },
+    { label: 'Receive', to: '/payments/receive', Icon: IndianRupee },
+    { label: 'Expense', to: '/expenses/new', Icon: ReceiptIndianRupee },
+];
+
 function CardLink({ to, children }) {
     return (
         <Link to={to} className="text-xs font-semibold text-primary flex items-center gap-0.5">
             {children} <ChevronRight size={14} />
         </Link>
+    );
+}
+
+/** The big gradient card: money to collect from retailers. */
+function CollectCard({ data }) {
+    return (
+        <section className="item-in hero-gradient text-primary-foreground rounded-3xl p-5 shadow-xl md:col-span-2">
+            <div className="flex items-center justify-between">
+                <p className="flex items-center gap-2 text-sm font-semibold opacity-90"><IndianRupee size={16} /> To collect from retailers</p>
+                <Link to="/retailers" className="text-xs font-semibold flex items-center gap-0.5 bg-white/15 rounded-full pl-3 pr-2 h-7 hover:bg-white/25">
+                    All <ChevronRight size={14} />
+                </Link>
+            </div>
+            <p className="mt-2 text-4xl font-extrabold tabular-nums tracking-tight">
+                <CountUp value={data.total} format={rupeeShort} step={100} />
+            </p>
+            <div className="mt-4 space-y-2">
+                {data.retailers.slice(0, 3).map((r) => (
+                    <Link key={r.id} to={`/retailers/${r.id}`} className="flex justify-between items-center text-sm bg-white/10 rounded-xl px-3 py-2 hover:bg-white/20">
+                        <span className="truncate">{r.name}</span><span className="tabular-nums font-bold">{rupee(r.balance)}</span>
+                    </Link>
+                ))}
+                {data.retailers.length === 0 && <p className="text-sm opacity-80">Nothing to collect.</p>}
+            </div>
+        </section>
+    );
+}
+
+function QuickActions() {
+    return (
+        <div className="item-in grid grid-cols-4 gap-2 md:col-span-2">
+            {QUICK.map(({ label, to, Icon }) => (
+                <Link key={to} to={to} className="pressable flex flex-col items-center gap-1.5 rounded-2xl bg-card border border-border py-3 hover:border-primary/40">
+                    <span className="w-11 h-11 rounded-full bg-secondary text-primary flex items-center justify-center"><Icon size={20} /></span>
+                    <span className="text-xs font-semibold">{label}</span>
+                </Link>
+            ))}
+        </div>
     );
 }
 
@@ -42,18 +88,8 @@ export default function Home() {
             {isLoading || !data ? <Loading /> : (
                 <div className="grid gap-4 md:grid-cols-2">
                     {/* 1. Money to collect from retailers */}
-                    <Card title={<span className="flex items-center gap-2"><IndianRupee size={18} className="text-primary" /> To collect from retailers</span>}
-                        action={<CardLink to="/retailers">All</CardLink>}>
-                        <p className="text-3xl font-extrabold tabular-nums"><CountUp value={data.to_collect.total} format={rupeeShort} step={100} /></p>
-                        <div className="mt-3 space-y-1.5">
-                            {data.to_collect.retailers.map((r) => (
-                                <Link key={r.id} to={`/retailers/${r.id}`} className="flex justify-between text-sm hover:underline">
-                                    <span className="truncate">{r.name}</span><span className="tabular-nums font-semibold">{rupee(r.balance)}</span>
-                                </Link>
-                            ))}
-                            {data.to_collect.retailers.length === 0 && <p className="text-sm text-muted-foreground">Nothing to collect.</p>}
-                        </div>
-                    </Card>
+                    <CollectCard data={data.to_collect} />
+                    <QuickActions />
 
                     {/* 2. Low-stock parts */}
                     <Card title={<span className="flex items-center gap-2"><AlertTriangle size={18} className="text-amber-500" /> Low stock</span>}

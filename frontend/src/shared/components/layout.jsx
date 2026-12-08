@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Inbox } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { goBack } from '@/shared/lib/backNav';
 
@@ -69,11 +69,45 @@ export function Loading({ text = 'Loading...', rows = 4 }) {
     );
 }
 
-export function Empty({ text, children }) {
+/** Friendly empty screen: an icon, a line of text and an optional button. */
+export function Empty({ text, icon: Icon = Inbox, children }) {
     return (
-        <div className="fade-in text-center py-10 text-muted-foreground text-sm">
-            <p>{text}</p>
-            {children && <div className="mt-3">{children}</div>}
+        <div className="fade-in flex flex-col items-center text-center py-12 px-4">
+            <span className="w-16 h-16 rounded-full bg-secondary text-primary flex items-center justify-center mb-3">
+                <Icon size={28} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <p className="text-sm text-muted-foreground max-w-xs">{text}</p>
+            {children && <div className="mt-4">{children}</div>}
+        </div>
+    );
+}
+
+/** Round badge with a name's initials (or an icon). */
+export function Avatar({ name = '', icon: Icon, className }) {
+    const letters = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+    return (
+        <span aria-hidden="true" className={cn('w-10 h-10 rounded-full bg-secondary text-primary font-bold text-sm flex items-center justify-center flex-shrink-0', className)}>
+            {Icon ? <Icon size={18} /> : letters}
+        </span>
+    );
+}
+
+/** Search and filters that stay at the top while the list scrolls. */
+export function StickyTop({ children, className }) {
+    return (
+        <div className={cn('sticky top-0 z-20 -mx-4 px-4 pt-2 pb-3 bg-background/90 backdrop-blur-md lg:-mx-8 lg:px-8', className)}>
+            {children}
+        </div>
+    );
+}
+
+/** Keeps the Save button in reach at the bottom of long forms, on a solid
+ * fade so the fields never show through. `onPage` when it sits outside a card. */
+export function SaveBar({ children, onPage = false, className }) {
+    return (
+        <div className={cn('sticky bottom-0 z-20 -mx-4 px-4 pt-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-80% to-transparent [&_button:disabled]:opacity-100 [&_button:disabled]:bg-muted [&_button:disabled]:text-muted-foreground [&_button:disabled]:shadow-none',
+            onPage ? 'from-background' : 'from-card', className)}>
+            {children}
         </div>
     );
 }

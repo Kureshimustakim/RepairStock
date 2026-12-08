@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, Card, Field, ModeToggle, PageHeader } from '@/shared/components';
+import { AmountInput, Card, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { PartPicker, PartyPicker } from '@/shared/components/pickers';
 import { get, post } from '@/shared/api/client';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
@@ -103,8 +103,10 @@ export default function BillForm({ kind }) {
                 </Field>
                 {paidPaise > 0 && <div className="mt-3"><ModeToggle value={mode} onChange={setMode} /></div>}
                 {paidPaise > total && <p className="text-sm text-red-700 mt-2">Paid now is more than the total.</p>}
-                <Button className="w-full h-12 text-base mt-4" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}</Button>
             </Card>
+            <SaveBar onPage>
+                <Button className="w-full h-12 text-base" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>
+            </SaveBar>
 
             <PartyPicker open={partyPicker} onOpenChange={setPartyPicker} type={partyType} onPick={setParty} />
             <PartPicker open={partPicker} onOpenChange={setPartPicker} onPick={addLine} inStockOnly={isSale} allowNew={!isSale} />

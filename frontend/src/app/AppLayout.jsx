@@ -38,6 +38,9 @@ const NAV = [
 
 const DOCK = [NAV[0], NAV[2], NAV[3], NAV[7]];
 
+// Full-screen forms: no bottom bar, so the Save button can stay at the bottom.
+const FORM_PAGES = ['/repairs/new', '/sales/new', '/purchases/new', '/payments/receive', '/payments/pay-supplier', '/expenses/new'];
+
 function isActive(pathname, href) {
     return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -48,6 +51,8 @@ export default function AppLayout({ children, onLogout }) {
     const { data: shop } = useShop();
     const [fabOpen, setFabOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
+
+    const isForm = FORM_PAGES.includes(location.pathname);
 
     useEffect(() => { setFabOpen(false); setMenuOpen(false); }, [location.pathname]);
     useEffect(() => { saveBrand(shop); }, [shop]); // shown on the login page
@@ -104,7 +109,7 @@ export default function AppLayout({ children, onLogout }) {
                 </header>
 
                 <main className="flex-1 overflow-y-auto">
-                    <div className="page-enter p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8 max-w-6xl mx-auto">{children}</div>
+                    <div className={cn('page-enter p-4 lg:p-8 lg:pb-8 max-w-6xl mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]')}>{children}</div>
                 </main>
             </div>
 
@@ -117,8 +122,8 @@ export default function AppLayout({ children, onLogout }) {
             </Sheet>
 
             {/* Bottom bar + quick actions (mobile) */}
-            {fabOpen && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setFabOpen(false)} />}
-            <div className="lg:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 z-50 max-w-md mx-auto">
+            {!isForm && fabOpen && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setFabOpen(false)} />}
+            {!isForm && <div className="lg:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 z-50 max-w-md mx-auto">
                 {fabOpen && (
                     <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-10 flex flex-col items-center gap-2.5">
                         {QUICK_ACTIONS.map(({ name, href, Icon }, i) => (
@@ -149,7 +154,7 @@ export default function AppLayout({ children, onLogout }) {
                         <Plus size={24} className={cn('transition-transform duration-200', fabOpen && 'rotate-45')} />
                     </button>
                 </div>
-            </div>
+            </div>}
         </div>
     );
 }

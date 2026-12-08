@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Store, Truck } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Chip, Empty, Loading, PageHeader, SearchBox, useDebounced } from '@/shared/components';
+import { Avatar, Chip, Empty, Loading, PageHeader, SearchBox, StickyTop, useDebounced } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee } from '@/shared/lib/format';
 import PartyForm from '@/features/parties/PartyForm';
@@ -24,21 +24,27 @@ export default function Parties({ type }) {
         <div>
             <PageHeader title={title} subtitle={`${type === 'retailer' ? 'To collect' : 'To pay'}: ${rupee(total)}`}
                 actions={<Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Add</Button>} />
-            <div className="space-y-3 mb-4">
+            <StickyTop className="space-y-3 mb-1">
                 <SearchBox value={q} onChange={setQ} placeholder={`Search ${title.toLowerCase()}`} />
                 <div className="flex gap-1.5">
                     <Chip active={show === 'all'} onClick={() => setShow('all')}>All</Chip>
                     <Chip active={onlyDue} onClick={() => setShow('due')}>With balance</Chip>
                     <Chip active={show === 'inactive'} onClick={() => setShow('inactive')}>Inactive</Chip>
                 </div>
-            </div>
-            {isLoading ? <Loading /> : data.length === 0 ? <Empty text={show === 'inactive' ? `No inactive ${title.toLowerCase()}.` : `No ${title.toLowerCase()} yet.`} /> : (
+            </StickyTop>
+            {isLoading ? <Loading /> : data.length === 0 ? <Empty icon={type === 'retailer' ? Store : Truck}
+                text={q ? 'Nobody matches your search.' : show === 'inactive' ? `No inactive ${title.toLowerCase()}.` : show === 'due' ? 'Nobody has a balance.' : `No ${title.toLowerCase()} yet.`}>
+                {!q && show === 'all' && <Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Add {type}</Button>}
+            </Empty> : (
                 <div className="bg-card border border-border rounded-2xl divide-y divide-border">
                     {data.map((p) => (
                         <button key={p.id} onClick={() => navigate(`${path}/${p.id}`)} className="item-in w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-muted/50 active:bg-muted transition-colors">
-                            <span className="min-w-0">
-                                <span className="block font-semibold truncate">{p.name}</span>
-                                <span className="text-xs text-muted-foreground">{p.mobile}</span>
+                            <span className="flex items-center gap-3 min-w-0">
+                                <Avatar name={p.name} />
+                                <span className="min-w-0">
+                                    <span className="block font-semibold truncate">{p.name}</span>
+                                    <span className="text-xs text-muted-foreground">{p.mobile || 'No mobile'}</span>
+                                </span>
                             </span>
                             <span className={`font-bold tabular-nums ${p.balance > 0 ? 'text-red-700' : p.balance < 0 ? 'text-green-700' : 'text-muted-foreground'}`}>{rupee(p.balance)}</span>
                         </button>

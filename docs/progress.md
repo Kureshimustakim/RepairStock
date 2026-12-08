@@ -143,3 +143,11 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 ## Round A - Brown theme and light animations (2026-12-08)
 - [x] Colours: espresso #2D1E17 (text, login header), coffee #523F31 (buttons, + button, active items), mocha #796254 (secondary text), taupe #9D8A7C (placeholders), sand #C4B6AB (inputs), linen #EADDD3 (chips, tiles); background #F7F2EE; Android status bar and web theme colour follow
 - [x] Animations (CSS only, 150-250 ms, off when the phone's "reduce motion" is on): screen fade-up, cards and list rows appear one after another, button press, + button turns into x and quick actions pop in, dock highlight, smoother dialogs and sheets, shimmer placeholders instead of the spinner, Home totals count up
+
+## Round B - Phone layout (2026-12-08)
+- [x] Home: espresso gradient "To collect" card (count-up, top 3 retailers) and quick buttons (New repair, New sale, Receive, Expense)
+- [x] Repair page: progress bar Received → In repair → Ready → Delivered (red Returned step when returned without repair)
+- [x] Lists: initials badges (repairs, retailers, suppliers, bills); stock counts in a coloured badge
+- [x] Search and filters stay at the top while scrolling (Repairs, Retailers, Suppliers, Bills, Stock)
+- [x] Save stays at the bottom on form screens (New repair, New sale/purchase, Receive payment, Add expense); the bottom bar is hidden there; bill Save shows the total
+- [x] Empty screens with an icon, a line and an action button

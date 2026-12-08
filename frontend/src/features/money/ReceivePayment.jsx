@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, Card, Field, ModeToggle, PageHeader } from '@/shared/components';
+import { AmountInput, Card, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { PartyPicker } from '@/shared/components/pickers';
 import { get, post } from '@/shared/api/client';
 import { rupee, toPaise } from '@/shared/lib/format';
@@ -74,9 +74,11 @@ export default function ReceivePayment({ type }) {
                     </Field>
                     <ModeToggle value={mode} onChange={setMode} />
                     <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} className="h-11" /></Field>
-                    <Button className="w-full h-12 text-base" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate(); }}>
-                        Save {paise > 0 ? rupee(paise) : ''}
-                    </Button>
+                    <SaveBar>
+                        <Button className="w-full h-12 text-base" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate(); }}>
+                            Save {paise > 0 ? rupee(paise) : ''}
+                        </Button>
+                    </SaveBar>
                 </div>
             </Card>
             <PartyPicker open={picker} onOpenChange={setPicker} type={type} onPick={setParty} />

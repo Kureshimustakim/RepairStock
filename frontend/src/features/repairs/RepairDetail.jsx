@@ -15,6 +15,7 @@ import { useSave, useShop } from '@/shared/api/queries';
 import { accountMessage, openWhatsApp, readyMessage, tokenMessage } from '@/shared/lib/whatsapp';
 import { printPdf, sharePdf } from '@/shared/lib/files';
 import { askConfirm } from '@/shared/lib/confirm';
+import RepairProgress from '@/features/repairs/RepairProgress';
 
 const OPEN = ['received', 'in_repair', 'ready'];
 
@@ -91,6 +92,8 @@ export default function RepairDetail() {
         <div className="max-w-3xl space-y-4">
             <PageHeader title={`Token #${r.token}`} subtitle={`${r.phone_model} · ${r.problem}`} back="/repairs"
                 actions={<span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_STYLE[r.status]}`}>{r.status_label}</span>} />
+
+            <RepairProgress status={r.status} />
 
             {params.get('new') && open && (
                 <Card className="border-primary/40 bg-primary/5">
