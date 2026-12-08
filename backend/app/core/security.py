@@ -1,16 +1,14 @@
 """
-Security utilities for RealRepair application
+Security helpers for RepairStock: password hashing, login tokens, lockout
 """
 import re
 from collections import OrderedDict
 from typing import Optional, Tuple
 from datetime import datetime, timezone, timedelta
-import logging
 import bcrypt
 from jose import jwt
 from app.core.config import settings
 
-logger = logging.getLogger(__name__)
 
 
 class BoundedRateLimiter:
@@ -119,30 +117,6 @@ def sanitize_input(value: str, max_length: Optional[int] = None) -> str:
     
     return sanitized.strip()
 
-def sanitize_mongodb_query(query: dict) -> dict:
-    """
-    Sanitize MongoDB query to prevent NoSQL injection.
-    removes operators that could be used for injection.
-    """
-    dangerous_operators = ['$where', '$regex', '$code', '$function']
-    sanitized = {}
-    
-    for key, value in query.items():
-        # Remove dangerous operators
-        if key in dangerous_operators:
-            logger.warning(f"Attempted use of dangerous MongoDB operator: {key}")
-            continue
-        
-        # Recursively sanitize nested dictionaries
-        if isinstance(value, dict):
-            sanitized[key] = sanitize_mongodb_query(value)
-        elif isinstance(value, str):
-            sanitized[key] = sanitize_input(value)
-        else:
-            sanitized[key] = value
-    
-    return sanitized
-
 def check_account_locked(lockout_until: Optional[str], max_attempts: int = 5) -> Tuple[bool, Optional[str]]:
     """
     Check if account is locked due to failed login attempts.
@@ -169,22 +143,3 @@ def calculate_lockout_time(failed_attempts: int, base_minutes: int = 15) -> date
     # Exponential backoff: 15min, 30min, 60min, 120min, max 240min
     lockout_minutes = min(base_minutes * (2 ** (failed_attempts - 1)), 240)
     return datetime.now(timezone.utc) + timedelta(minutes=lockout_minutes)
-
-def is_valid_username(username: str) -> bool:
-    """
-    Validate username format.
-    Requirements:
-    - 3-20 characters
-    - Alphanumeric and underscores only
-    - Must start with a letter
-    """
-    if not username:
-        return False
-    
-    if len(username) < 3 or len(username) > 20:
-        return False
-    
-    if not re.match(r'^[a-zA-Z][a-zA-Z0-9_]*$', username):
-        return False
-    
-    return True

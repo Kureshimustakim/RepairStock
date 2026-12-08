@@ -92,3 +92,14 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
 ## Round 4 - Price at Add part (built 2026-12-08; waiting for APK #5 test)
 - [x] Add part form: optional Selling price (retailer / direct, part + fitting); auto-filled when Company+Model+Category+Quality already has a price; saved with the part
 - [x] Stock item: Price section showing the price (or "No price set") with edit
+
+## Round 5 - Audit fixes
+Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the rest.
+
+### 5. Leftovers (done)
+- [x] Removed 38 unused UI component files + use-toast hook, and 34 unused npm packages (radix, recharts, zod, react-hook-form...)
+- [x] App.css (old app styles) removed; the few rules still in effect moved into index.css (same look)
+- [x] Service worker removed (old ones are unregistered on start)
+- [x] Duplicate Android back-button handler in index.js removed (backNav.js is the only one)
+- [x] Unused security helpers, dev cert script, local certs, empty uploads folder removed
+- Kept: backend/Dockerfile (not used by Render's python runtime, kept in case the service was set up as Docker)

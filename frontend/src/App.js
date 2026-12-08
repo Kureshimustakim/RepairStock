@@ -28,7 +28,6 @@ import WhatsAppChooser from './components/WhatsAppChooser';
 import { useAndroidBack } from './lib/backNav';
 import { axiosInstance, wakeServer } from './lib/api';
 import { checkSessionTimeout, getSecureToken, removeToken } from './utils/security';
-import './App.css';
 
 const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
