@@ -160,3 +160,8 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Thin loading line on every request; save buttons show "Saving…"; "Server is waking up" only after 14+ minutes without an answer and an 8-second wait
 - [x] Espresso calendar (one date and date range with quick chips) and choice sheets replace the phone's plain date and dropdown pickers
 - [x] App icon: white border around the black square everywhere (launcher and Downloads)
+
+## Feedback round 2 (2026-12-08)
+- [x] Keyboard: sheets and the Save bar slide up and down with the keyboard in one move (the plugin's instant resize is smoothed); bottom bar hidden while typing; the tapped field scrolls into view once
+- [x] Stock rows: brand first on the grey line (`Vivo · Display · AAA · Avg · Value`)
+- [x] App icon: thin white ring, shaped for Samsung's squircle
