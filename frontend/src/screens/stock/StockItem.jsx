@@ -4,30 +4,39 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { Chip, Field } from '../../components/common';
-import { PartyPicker } from '../../components/Pickers';
+import { PartyPicker, PriceFields, emptyPrice, priceBody, priceFromEntry, priceInvalid } from '../../components/Pickers';
 import { get, post, put } from '../../lib/api';
 import { dateTime, rupee } from '../../lib/format';
-import { useSave } from '../../lib/queries';
+import { partTypeLabel, useMeta, useSave } from '../../lib/queries';
 
 const REASON = {
     opening: 'Opening stock', import: 'CSV import', purchase: 'Purchase', sale: 'Sold', repair: 'Used in repair',
     repair_return: 'Back from repair', damaged: 'Damaged', replaced: 'Replacement received', correction: 'Count correction', reversal: 'Cancelled entry',
 };
 
-/** One stock row: low limit, count correction, damaged entry and history. */
+/** One stock row: low limit, selling price, count correction, damaged entry and history. */
 export default function StockItem({ row, onClose }) {
+    const { data: meta } = useMeta();
     const [view, setView] = useState('info');
+    const [price, setPrice] = useState(null); // edit form; null = showing the price
     const [low, setLow] = useState('');
     const [adj, setAdj] = useState({ qty: '', note: '' });
     const [dmg, setDmg] = useState({ qty: '1', reason: '', state: 'loss' });
     const [supplier, setSupplier] = useState(null);
     const [picker, setPicker] = useState(false);
     useEffect(() => {
-        if (row) { setView('info'); setLow(String(row.low_limit || '')); setAdj({ qty: '', note: '' }); setDmg({ qty: '1', reason: '', state: 'loss' }); setSupplier(null); }
+        if (row) { setView('info'); setLow(String(row.low_limit || '')); setAdj({ qty: '', note: '' }); setDmg({ qty: '1', reason: '', state: 'loss' }); setSupplier(null); setPrice(null); }
     }, [row]);
     const { data: current } = useQuery({ queryKey: ['/catalog/stock', 'one', row?.id], queryFn: () => get(`/catalog/stock/${row.id}`), enabled: !!row });
     const { data: history = [] } = useQuery({ queryKey: ['/catalog/stock', row?.id, 'history'], queryFn: () => get(`/catalog/stock/${row.id}/history`), enabled: !!row && view === 'history' });
     const r = current || row;
+    const { data: priceEntry, isLoading: priceLoading } = useQuery({
+        queryKey: ['/catalog/prices', 'stock', row?.id], queryFn: () => get(`/catalog/stock/${row.id}/price-entry`), enabled: !!row && view === 'price',
+    });
+    const savePrice = useSave(() => put('/catalog/prices', {
+        company: r.company, model_name: r.model_name, part_type: r.part_type, quality: r.quality, ...priceBody(price),
+    }), { success: 'Price saved', onDone: () => setPrice(null) });
+    const priceName = [r?.company, r?.model_name, partTypeLabel(meta, r?.part_type), r?.quality].filter(Boolean).join(' ');
 
     const saveLow = useSave(() => put(`/catalog/stock/${row.id}`, { low_limit: Number(low || 0) }), { success: 'Low-stock limit saved' });
     const adjust = useSave(() => post(`/catalog/stock/${row.id}/adjust`, { qty: Number(adj.qty), note: adj.note }), { success: 'Count corrected', onDone: () => setAdj({ qty: '', note: '' }) });
@@ -46,7 +55,7 @@ export default function StockItem({ row, onClose }) {
                         <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">Value</p><p className="font-bold">{rupee(r.total_cost)}</p></div>
                     </div>
                     <div className="flex gap-1.5 overflow-x-auto">
-                        {[['info', 'Limit'], ['adjust', 'Correct count'], ['damaged', 'Damaged'], ['history', 'History']].map(([k, label]) => <Chip key={k} active={view === k} onClick={() => setView(k)}>{label}</Chip>)}
+                        {[['info', 'Limit'], ['price', 'Price'], ['adjust', 'Correct count'], ['damaged', 'Damaged'], ['history', 'History']].map(([k, label]) => <Chip key={k} active={view === k} onClick={() => setView(k)}>{label}</Chip>)}
                     </div>
 
                     {view === 'info' && (
@@ -54,6 +63,38 @@ export default function StockItem({ row, onClose }) {
                             <div className="flex gap-2"><Input value={low} onChange={(e) => setLow(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="h-11" />
                                 <Button variant="outline" className="h-11" onClick={() => saveLow.mutate()} disabled={saveLow.isPending}>Save</Button></div>
                         </Field>
+                    )}
+                    {view === 'price' && (
+                        <div className="space-y-3">
+                            <p className="text-xs text-muted-foreground">Price for {priceName}. The same price is used for every mark.</p>
+                            {price ? (
+                                <>
+                                    <PriceFields value={price} onChange={setPrice} />
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <Button variant="outline" onClick={() => setPrice(null)}>Cancel</Button>
+                                        <Button disabled={priceInvalid(price) || savePrice.isPending} onClick={() => savePrice.mutate()}>Save price</Button>
+                                    </div>
+                                </>
+                            ) : priceLoading ? <p className="text-sm text-muted-foreground">Loading...</p> : priceEntry ? (
+                                <>
+                                    <div className="rounded-xl border border-border divide-y divide-border text-sm">
+                                        {[['Retailer', priceEntry.retailer], ['Direct customer', priceEntry.direct]].map(([label, side]) => (
+                                            <div key={label} className="flex justify-between p-3">
+                                                <span>{label}</span>
+                                                <span className="text-right"><b className="tabular-nums">{rupee(side.part + side.fitting)}</b>
+                                                    <span className="block text-xs text-muted-foreground">{rupee(side.part)} + {rupee(side.fitting)} fitting</span></span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <Button variant="outline" className="w-full" onClick={() => setPrice(priceFromEntry(priceEntry))}>Edit price</Button>
+                                </>
+                            ) : (
+                                <>
+                                    <p className="text-sm text-amber-600">No price set yet.</p>
+                                    <Button className="w-full" onClick={() => setPrice(emptyPrice)}>Set price</Button>
+                                </>
+                            )}
+                        </div>
                     )}
                     {view === 'adjust' && (
                         <div className="space-y-3">

@@ -295,3 +295,12 @@ def test_owner_money_and_transfer(api, setup):
     api.post(f"/payments/{t['id']}/cancel")  # both sides of the transfer are undone
     assert api.get("/payments/balances") == {"cash": before["cash"] + 1000 * R, "gpay": before["gpay"]}
     api.post("/payments/owner", expect=400, json={"direction": "sideways", "mode": "cash", "amount": 1})
+
+
+def test_price_lookup_for_add_part_and_stock_item(api, setup):
+    found = api.get("/catalog/prices/lookup", params={"company": "vivo", "model_name": "y200", "part_type": "display", "quality": "aaa"})
+    assert found["retailer"] == {"part": 700 * R, "fitting": 200 * R}
+    assert api.get("/catalog/prices/lookup", params={"company": "Vivo", "model_name": "Y200", "part_type": "display", "quality": "OLED"}) is None
+    assert api.get("/catalog/prices/lookup", params={"company": "", "model_name": "Y200", "part_type": "display"}) is None
+    assert api.get(f"/catalog/stock/{setup['display']['id']}/price-entry")["direct"]["part"] == 900 * R
+    assert api.get(f"/catalog/stock/{setup['battery']['id']}/price-entry") is None

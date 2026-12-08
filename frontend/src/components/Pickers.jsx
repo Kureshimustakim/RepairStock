@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Chip, Empty, Field, Loading, SearchBox, selectClass, useDebounced } from './common';
-import { get, post } from '../lib/api';
-import { rupee } from '../lib/format';
+import { AmountInput, Chip, Empty, Field, Loading, SearchBox, selectClass, useDebounced } from './common';
+import { get, post, put } from '../lib/api';
+import { paiseToInput, rupee, toPaise } from '../lib/format';
 import { useMeta, useSave } from '../lib/queries';
 
 /** Pick a retailer or supplier, or add a new one on the spot. */
@@ -95,8 +95,44 @@ export function CompanyModelFields({ company, model, onChange, disabled = false,
     );
 }
 
-/** New stock row form (company, model, category, mark, quality). Used by
- * the picker and the Stock screen. */
+// ---------- selling price boxes (retailer / direct, part + fitting) ----------
+
+export const emptyPrice = { rp: '', rf: '', dp: '', df: '' };
+export const priceFromEntry = (e) => (e ? {
+    rp: paiseToInput(e.retailer?.part), rf: paiseToInput(e.retailer?.fitting),
+    dp: paiseToInput(e.direct?.part), df: paiseToInput(e.direct?.fitting),
+} : emptyPrice);
+export const priceHasValue = (p) => Object.values(p).some((v) => String(v ?? '').trim() !== '');
+export const priceInvalid = (p) => Object.values(p).some((v) => Number.isNaN(toPaise(v)));
+export const priceBody = (p) => ({
+    retailer: { part: toPaise(p.rp), fitting: toPaise(p.rf) },
+    direct: { part: toPaise(p.dp), fitting: toPaise(p.df) },
+});
+
+export function PriceFields({ value, onChange }) {
+    const set = (k) => (v) => onChange({ ...value, [k]: v });
+    const total = (a, b) => (Number.isNaN(toPaise(a)) || Number.isNaN(toPaise(b)) ? '-' : rupee(toPaise(a) + toPaise(b)));
+    const row = (label, partKey, fitKey) => (
+        <div className="grid grid-cols-[4.5rem_1fr_1fr_4.5rem] gap-2 items-center">
+            <span className="text-sm font-semibold">{label}</span>
+            <AmountInput value={value[partKey]} onChange={set(partKey)} placeholder="Part" aria-label={`${label} part price`} />
+            <AmountInput value={value[fitKey]} onChange={set(fitKey)} placeholder="Fitting" aria-label={`${label} fitting`} />
+            <span className="text-sm font-bold tabular-nums text-right">{total(value[partKey], value[fitKey])}</span>
+        </div>
+    );
+    return (
+        <div className="space-y-2">
+            <div className="grid grid-cols-[4.5rem_1fr_1fr_4.5rem] gap-2 text-xs text-muted-foreground">
+                <span /><span>Part price</span><span>Fitting</span><span className="text-right">Total</span>
+            </div>
+            {row('Retailer', 'rp', 'rf')}
+            {row('Direct', 'dp', 'df')}
+        </div>
+    );
+}
+
+/** New stock row form (company, model, category, mark, quality) with an
+ * optional selling price. Used by the picker and the Stock screen. */
 export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = false }) {
     const { data: meta } = useMeta();
     const [f, setF] = useState(() => ({
@@ -104,10 +140,30 @@ export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = 
         mark: '', quality: '', low_limit: '', count: '', unit_cost: '',
     }));
     const spec = meta?.part_types?.find((p) => p.key === f.part_type) || {};
-    const save = useSave(() => post('/catalog/stock', {
-        company: f.company, model_name: f.model, part_type: f.part_type, mark: f.mark, quality: f.quality,
-        low_limit: Number(f.low_limit || 0), count: Number(f.count || 0), unit_cost: Math.round(Number(f.unit_cost || 0) * 100),
-    }), { success: 'Part saved', onDone: onSaved });
+    const [price, setPrice] = useState(emptyPrice);
+    const [priceTouched, setPriceTouched] = useState(false);
+    const lookupArgs = useDebounced(JSON.stringify({
+        company: f.company.trim(), model_name: f.model.trim(), part_type: f.part_type, quality: spec.has_quality ? f.quality.trim() : '',
+    }));
+    const lookup = JSON.parse(lookupArgs);
+    const { data: existing } = useQuery({
+        queryKey: ['/catalog/prices', 'lookup', lookupArgs],
+        queryFn: () => get('/catalog/prices/lookup', lookup),
+        enabled: !!(lookup.company && lookup.model_name && lookup.part_type),
+    });
+    useEffect(() => {
+        if (!priceTouched) setPrice(priceFromEntry(existing));
+    }, [existing, priceTouched]);
+    const save = useSave(async () => {
+        const row = await post('/catalog/stock', {
+            company: f.company, model_name: f.model, part_type: f.part_type, mark: f.mark, quality: f.quality,
+            low_limit: Number(f.low_limit || 0), count: Number(f.count || 0), unit_cost: Math.round(Number(f.unit_cost || 0) * 100),
+        });
+        if (priceHasValue(price)) {
+            await put('/catalog/prices', { company: f.company, model_name: f.model, part_type: f.part_type, quality: f.quality, ...priceBody(price) });
+        }
+        return row;
+    }, { success: 'Part saved', onDone: onSaved });
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
     return (
@@ -135,9 +191,17 @@ export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = 
                 {withCount && <Field label="Count now"><Input value={f.count} onChange={set('count')} inputMode="numeric" placeholder="0" className="h-11" /></Field>}
                 {withCount && <Field label="Cost / piece ₹"><Input value={f.unit_cost} onChange={set('unit_cost')} inputMode="decimal" placeholder="0" className="h-11" /></Field>}
             </div>
+            <div className="rounded-xl border border-border p-3 space-y-2">
+                <p className="font-semibold text-sm">Selling price <span className="font-normal text-muted-foreground">(optional)</span></p>
+                {existing && !priceTouched && (
+                    <p className="text-xs text-green-700">Price already set for {[f.company, f.model, spec.label, spec.has_quality ? f.quality : ''].filter(Boolean).join(' ')}. Change it if needed.</p>
+                )}
+                <PriceFields value={price} onChange={(v) => { setPrice(v); setPriceTouched(true); }} />
+                <p className="text-xs text-muted-foreground">One price for every mark of this model{spec.has_quality ? ' and quality' : ''}. Leave empty to add it later.</p>
+            </div>
             <div className="flex gap-2">
                 {onCancel && <Button variant="outline" className="flex-1" onClick={onCancel}>Back</Button>}
-                <Button className="flex-1" disabled={!f.company.trim() || !f.model.trim() || save.isPending} onClick={() => save.mutate()}>Save part</Button>
+                <Button className="flex-1" disabled={!f.company.trim() || !f.model.trim() || priceInvalid(price) || save.isPending} onClick={() => save.mutate()}>Save part</Button>
             </div>
         </div>
     );

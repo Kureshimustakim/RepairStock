@@ -327,6 +327,14 @@ async def stock_history(stock_id: str, limit: int = Query(200, ge=1, le=1000)):
     return [h async for h in cursor]
 
 
+@router.get("/stock/{stock_id}/price-entry")
+async def stock_price_entry(stock_id: str):
+    """The full price list entry (retailer / direct, part + fitting) for a stock item, or null."""
+    db = db_manager.db
+    row = await stock_service.get_row(db, stock_id)
+    return await db.prices.find_one({"key": price_key(row["model_key"], row["part_type"], row.get("quality", ""))}, {"_id": 0})
+
+
 @router.get("/stock/{stock_id}/price")
 async def stock_price(stock_id: str, customer_type: str = "retailer"):
     row = await stock_service.get_row(db_manager.db, stock_id)
@@ -361,6 +369,17 @@ async def list_prices(q: str = "", part_type: str = ""):
         query["model_key"] = {"$regex": re.escape(norm_key(q))}
     cursor = db_manager.db.prices.find(query, {"_id": 0}).sort([("company", 1), ("model_name", 1), ("part_type", 1), ("quality", 1)])
     return [p async for p in cursor.limit(2000)]
+
+
+@router.get("/prices/lookup")
+async def lookup_price(company: str = "", model_name: str = "", part_type: str = "", quality: str = ""):
+    """The price already set for this company + model + category + quality,
+    or null. Used by Add part to fill the price boxes."""
+    db = db_manager.db
+    if not clean(company) or not clean(model_name) or not part_type:
+        return None
+    _, _, quality = await normalise_part(db, part_type, "", quality)
+    return await db.prices.find_one({"key": price_key(model_key_of(company, model_name), part_type, quality)}, {"_id": 0})
 
 
 @router.put("/prices")

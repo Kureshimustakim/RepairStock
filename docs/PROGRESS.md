@@ -88,3 +88,7 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
 - [x] Stock screen: List | Table switch (remembered), filters (category, company, low, search), sort (category, company, model, count, value)
 - [x] Cash/GPay: warn before going minus (continue/cancel); owner Add/Take money; Transfer Cash<->GPay; minus in red (Home, Money); new entries cancellable
 - [x] Push the committed workflow v5 change with this batch
+
+## Round 4 - Price at Add part (built 2026-12-08; waiting for APK #5 test)
+- [x] Add part form: optional Selling price (retailer / direct, part + fitting); auto-filled when Company+Model+Category+Quality already has a price; saved with the part
+- [x] Stock item: Price section showing the price (or "No price set") with edit
