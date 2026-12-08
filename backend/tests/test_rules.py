@@ -255,7 +255,8 @@ def test_screen_endpoints(api, setup):
     assert api.get("/catalog/models?q=y200")[0]["name"] == "Vivo Y200"
     assert "Vivo" in meta["companies"]
     assert all(r["company"] == "Vivo" for r in api.get("/catalog/stock", params={"company": "vivo"}))
-    assert api.get("/payments/opening") == {"cash": 5000 * R, "gpay": 2000 * R}
+    opening = api.get("/payments/opening")
+    assert (opening["cash"], opening["gpay"]) == (5000 * R, 2000 * R)
     counts = api.get("/repairs/counts")
     assert counts["delivered"] >= 2 and counts["returned"] == 1
     assert len(api.get("/repairs?status=open")) == counts["received"] + counts["in_repair"] + counts["ready"]
@@ -345,3 +346,49 @@ def test_wrong_passwords_lock_only_that_device(client):
     assert locked.status_code == 429 and "minute" in locked.json()["detail"]
     assert client.post("/api/v1/auth/login", data=good, headers=owner_phone).status_code == 200
     assert client.post("/api/v1/auth/forgot-password", json={"email": "owner@example.com"}).status_code == 404
+
+
+def test_bills_list_search(api, setup):
+    sale = api.post("/sales", {"retailer_id": setup["retailer"]["id"], "lines": [{"stock_id": setup["display"]["id"], "qty": 1, "rate": 950 * R}]})
+    assert any(b["id"] == sale["id"] for b in api.get("/sales", params={"q": str(sale["bill_no"])}))
+    assert any(b["id"] == sale["id"] for b in api.get("/sales", params={"q": "shree"}))
+    assert not api.get("/sales", params={"q": "nobody-like-this"})
+    assert all(b["status"] != "cancelled" for b in api.get("/sales", params={"status": "active"}))
+    assert not api.get("/sales", params={"date_to": "2001-01-01"})
+
+
+def test_party_opening_fix_and_inactive(api):
+    party = api.post("/retailers", {"name": "Fix Me Mobile", "opening_balance": 500 * R})
+    fixed = api.put(f"/retailers/{party['id']}/opening", {"opening_balance": 300 * R})
+    assert fixed["opening_balance"] == 300 * R and fixed["balance"] == 300 * R
+    lines = api.get(f"/retailers/{party['id']}/ledger")["lines"]
+    assert [ln["kind"] for ln in lines] == ["opening_fix", "opening"]  # newest first; the old line stays
+    api.put(f"/retailers/{party['id']}/active", expect=400, json={"active": False})  # balance not zero
+    api.put(f"/retailers/{party['id']}/opening", {"opening_balance": 0})
+    api.put(f"/retailers/{party['id']}/active", {"active": False})
+    assert party["id"] not in [p["id"] for p in api.get("/retailers")]
+    assert party["id"] in [p["id"] for p in api.get("/retailers", params={"inactive": True})]
+
+
+def test_opening_cash_is_corrected_not_rewritten(api, setup, mongo):
+    opening = api.get("/payments/opening")
+    assert opening["locked"]  # real entries exist by now
+    before = api.get("/payments/balances")
+    api.put("/payments/opening", {"cash": opening["cash"] + 250 * R, "gpay": opening["gpay"]})
+    assert api.get("/payments/opening")["cash"] == opening["cash"] + 250 * R
+    assert api.get("/payments/balances")["cash"] == before["cash"] + 250 * R
+    assert mongo.payments.find_one({"id": "opening-cash"})["amount"] == 5000 * R  # first entry untouched
+
+
+def test_damaged_has_company_and_backup_export(api, setup):
+    part = api.post("/catalog/stock", {"company": "Realme", "model_name": "C55", "part_type": "battery", "mark": "Ticon",
+                                       "count": 1, "unit_cost": 100 * R})
+    dmg = api.post("/damaged", {"stock_id": part["id"], "qty": 1, "reason": "swollen"})
+    assert dmg["company"] == "Realme" and dmg["model_name"] == "C55"
+    assert all("company" in d for d in api.get("/damaged"))
+    before = api.get("/data/backup-status")
+    z = zipfile.ZipFile(io.BytesIO(api.get("/data/export").content))
+    names = z.namelist()
+    assert "backup/repairs.json" in names and "backup/users.json" not in names and "stock.csv" in names
+    after = api.get("/data/backup-status")
+    assert after["days"] == 0 and after["last_at"] and after["last_at"] != before["last_at"]

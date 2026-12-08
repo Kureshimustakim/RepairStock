@@ -40,7 +40,7 @@ export default function PartyLedger({ type }) {
 
     return (
         <div className="max-w-3xl space-y-4">
-            <PageHeader title={party.name} subtitle={[party.mobile, party.address].filter(Boolean).join(' · ')} back={path}
+            <PageHeader title={party.name} subtitle={[party.active === false && 'Inactive', party.mobile, party.address].filter(Boolean).join(' · ')} back={path}
                 actions={<Button variant="outline" size="icon" aria-label="Edit" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /></Button>} />
 
             <Card>

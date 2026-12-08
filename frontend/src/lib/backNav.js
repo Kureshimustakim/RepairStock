@@ -14,7 +14,7 @@ import { toast } from 'sonner';
  * so back never walks through every page that was opened.
  */
 
-const MAIN_PAGES = ['/repairs', '/stock', '/retailers', '/suppliers', '/reports', '/money', '/prices', '/settings'];
+const MAIN_PAGES = ['/repairs', '/stock', '/retailers', '/suppliers', '/reports', '/money', '/bills', '/prices', '/settings'];
 
 function parentOf(pathname) {
     if (pathname.startsWith('/repairs/')) return '/repairs';

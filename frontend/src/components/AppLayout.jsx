@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-    BarChart3, Boxes, Home, IndianRupee, LogOut, Menu, Plus, ReceiptIndianRupee, Settings, ShoppingCart,
+    BarChart3, Boxes, FileText, Home, IndianRupee, LogOut, Menu, Plus, ReceiptIndianRupee, Settings, ShoppingCart,
     Store, Tags, Truck, Wallet, Wrench, X,
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
@@ -30,6 +30,7 @@ const NAV = [
     { name: 'Retailers', href: '/retailers', Icon: Store },
     { name: 'Suppliers', href: '/suppliers', Icon: Truck },
     { name: 'Money', href: '/money', Icon: Wallet },
+    { name: 'Bills', href: '/bills', Icon: FileText },
     { name: 'Prices', href: '/prices', Icon: Tags },
     { name: 'Reports', href: '/reports', Icon: BarChart3 },
     { name: 'Settings', href: '/settings', Icon: Settings },

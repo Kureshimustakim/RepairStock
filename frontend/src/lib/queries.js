@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { get, isAlreadySaved, newSaveScope, withSaveScope } from './api';
 import { getErrorMessage } from '../utils/errors';
+import { downloadZip } from './files';
+import { todayISO } from './format';
 
 export const useMeta = () => useQuery({ queryKey: ['meta'], queryFn: () => get('/catalog/meta'), staleTime: 5 * 60_000 });
 export const useShop = () => useQuery({ queryKey: ['shop'], queryFn: () => get('/shop/profile'), staleTime: 5 * 60_000 });
@@ -40,4 +42,26 @@ export function useSave(fn, { success, onDone } = {}) {
             toast.error(getErrorMessage(e, 'Could not save'));
         },
     });
+}
+
+/** When "Export my data" was last made (the backup reminder). */
+export const useBackupStatus = () => useQuery({ queryKey: ['/data/backup-status'], queryFn: () => get('/data/backup-status'), staleTime: 60_000 });
+
+export const BACKUP_REMIND_DAYS = 7;
+
+export function backupText(status) {
+    if (!status) return '';
+    if (status.days === null || status.days === undefined) return 'Never backed up';
+    if (status.days === 0) return 'Last backup: today';
+    if (status.days === 1) return 'Last backup: yesterday';
+    return `Last backup: ${status.days} days ago`;
+}
+
+/** Make the backup (Export my data) and refresh the reminder. */
+export function useBackup() {
+    const qc = useQueryClient();
+    return async () => {
+        await downloadZip('/data/export', `repairstock-data-${todayISO()}.zip`);
+        qc.invalidateQueries({ queryKey: ['/data/backup-status'] });
+    };
 }

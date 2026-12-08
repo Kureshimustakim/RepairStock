@@ -14,6 +14,7 @@ import PartyLedger from './screens/parties/PartyLedger';
 import ReceivePayment from './screens/money/ReceivePayment';
 import AddExpense from './screens/money/AddExpense';
 import Money from './screens/money/Money';
+import Bills from './screens/bills/Bills';
 import NewSale from './screens/bills/NewSale';
 import NewPurchase from './screens/bills/NewPurchase';
 import BillView from './screens/bills/BillView';
@@ -109,6 +110,7 @@ export default function App() {
                         <Route path="/retailers/:id" element={page(<PartyLedger type="retailer" />)} />
                         <Route path="/suppliers" element={page(<Parties type="supplier" />)} />
                         <Route path="/suppliers/:id" element={page(<PartyLedger type="supplier" />)} />
+                        <Route path="/bills" element={page(<Bills />)} />
                         <Route path="/sales/new" element={page(<NewSale />)} />
                         <Route path="/sales/:id" element={page(<BillView kind="sale" />)} />
                         <Route path="/purchases/new" element={page(<NewPurchase />)} />

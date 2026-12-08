@@ -185,6 +185,9 @@ async def update_category(key: str, body: CategoryUpdate):
             async for r in db.prices.find({"part_type": key}, {"_id": 0}):
                 await db.prices.update_one({"id": r["id"]}, {"$set": {"label": part_label(
                     r.get("company", ""), r["model_name"], changes["label"], "", r["quality"])}})
+            async for r in db.damaged_parts.find({"part_type": key}, {"_id": 0}):
+                await db.damaged_parts.update_one({"id": r["id"]}, {"$set": {"label": part_label(
+                    r.get("company", ""), r["model_name"], changes["label"], r["mark"], r["quality"])}})
     return await cat_service.get_category(db, key)
 
 

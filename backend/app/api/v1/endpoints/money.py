@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from app.api import deps
 from app.db.session import db_manager, transaction
 from app.services import cash, ledger, reversal
-from app.services.common import EXPENSE_CATEGORIES, MODES, BusinessError, clean, new_id, today
+from app.services.common import EXPENSE_CATEGORIES, MODES, BusinessError, clean, new_id, paise_to_rupees, today
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
@@ -158,28 +158,54 @@ async def cancel_payment(payment_id: str):
     return {"cancelled": True}
 
 
+OPENING_DATE = "2000-01-01"  # before every real entry
+OPENING_PURPOSES = ("opening", "opening_fix")
+
+
+async def _has_real_entries(db) -> bool:
+    return bool(await db.payments.find_one({"purpose": {"$nin": list(OPENING_PURPOSES)}}, {"_id": 1}))
+
+
+async def _opening_amounts(db, session=None) -> dict:
+    out = {m: 0 for m in MODES}
+    async for p in db.payments.find({"purpose": {"$in": list(OPENING_PURPOSES)}}, {"_id": 0}, session=session):
+        if p.get("mode") in out:
+            out[p["mode"]] += p["amount"] if p["direction"] == "in" else -p["amount"]
+    return out
+
+
 @router.get("/opening")
 async def get_opening():
+    """Opening Cash and GPay (with any corrections). locked: real entries
+    exist, so a change is saved as a correction instead of replacing it."""
     db = db_manager.db
-    out = {}
-    for mode in MODES:
-        doc = await db.payments.find_one({"id": f"opening-{mode}"}, {"_id": 0})
-        out[mode] = doc["amount"] if doc else 0
-    return out
+    return {**await _opening_amounts(db), "locked": await _has_real_entries(db)}
 
 
 @router.put("/opening")
 async def set_opening(body: OpeningCash):
-    """Opening Cash and GPay balance (setup). Setting it again replaces it."""
+    """Before the first real entry: replaces the opening balance. After it:
+    adds a correction for the difference, so nothing is rewritten."""
     db = db_manager.db
+    locked = await _has_real_entries(db)
     async with transaction() as s:
+        current = await _opening_amounts(db, s)
         for mode in MODES:
             amount = getattr(body, mode)
-            await db.payments.delete_one({"id": f"opening-{mode}"}, session=s)
-            if amount:
+            if not locked:
+                await db.payments.delete_one({"id": f"opening-{mode}"}, session=s)
+                if amount:
+                    await cash.record(
+                        db, "in", mode, amount, purpose="opening", note="Opening balance",
+                        date=OPENING_DATE, payment_id=f"opening-{mode}", session=s,
+                    )
+                continue
+            diff = amount - current[mode]
+            if diff:
                 await cash.record(
-                    db, "in", mode, amount, purpose="opening", note="Opening balance",
-                    date="2000-01-01", payment_id=f"opening-{mode}", session=s,
+                    db, "in" if diff > 0 else "out", mode, abs(diff), purpose="opening_fix",
+                    note=f"Opening balance corrected on {today()}: ₹{paise_to_rupees(current[mode])} → ₹{paise_to_rupees(amount)}",
+                    date=OPENING_DATE, session=s,
                 )
     return await get_opening()
 
@@ -213,7 +239,7 @@ async def money_summary(date_from: str = "", date_to: str = ""):
     db = db_manager.db
     date_to = date_to or today()
     date_from = date_from or date_to[:8] + "01"
-    match = {"date": {"$gte": date_from, "$lte": date_to}, "purpose": {"$ne": "opening"},
+    match = {"date": {"$gte": date_from, "$lte": date_to}, "purpose": {"$nin": list(OPENING_PURPOSES)},
              "direction": {"$in": ["in", "out"]}, "mode": {"$in": list(MODES)}}
     days = {}
     totals = {m: {"in": 0, "out": 0} for m in MODES}

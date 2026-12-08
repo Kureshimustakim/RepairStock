@@ -17,7 +17,7 @@ class Settings(BaseSettings):
 
     # MongoDB
     MONGO_URL: str = os.getenv("MONGO_URL", "mongodb://localhost:27017")
-    DB_NAME: str = os.getenv("DB_NAME", "repair_stock")
+    DB_NAME: str = os.getenv("DB_NAME", "repairstock")
 
     # Security
     SECRET_KEY: str = os.getenv("SECRET_KEY", "")

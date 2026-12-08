@@ -124,3 +124,11 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Username remembered; password field focused; errors shown under the form; server status dot (connecting / waking / ready / cannot reach + Try again); app version at the bottom (APK build number)
 - [x] Desktop-only half-moon panel and hard-coded "Real Mobile Care" removed
 - [x] Fix: the shared Button used a fixed blue (#0066CC) instead of the theme; fixed colour scales removed from tailwind.config.js, label colour themed
+
+## Round 6 - Audit items #3 #6 #8 #10 #14 #22 (built 2026-12-08)
+- [x] #3 Bills screen (menu → Bills): Sales / Purchases, search by bill no., supplier bill no. or name, date range, All / Active / Cancelled
+- [x] #6 Party Edit: correct the opening balance (adds an "Opening balance corrected" ledger line, old line stays); Make inactive (balance must be zero) / active again; Inactive chip on the list
+- [x] #8 Opening Cash/GPay: before the first real entry it is replaced; after, a change adds a correction entry (opening_fix) instead of rewriting
+- [x] #10 Damaged parts store company + model like stock; old entries filled from their stock row; category rename relabels them
+- [x] #14 Export my data now also holds a full backup (backup/*.json, all collections except users and short-lived ones); server remembers the last export; Settings shows "Last backup: N days ago"; Home reminds after 7 days with a Back up button; backend/scripts/restore_backup.py restores into an empty database
+- [x] #22 Default DB_NAME is repairstock (same as Render)

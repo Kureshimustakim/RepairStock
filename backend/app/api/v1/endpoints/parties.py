@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from app.api import deps
 from app.db.session import db_manager, transaction
 from app.services import ledger
-from app.services.common import BusinessError, clean, new_id, norm_key, now_iso
+from app.services.common import BusinessError, clean, new_id, norm_key, now_iso, paise_to_rupees
 
 
 class PartyIn(BaseModel):
@@ -21,6 +21,14 @@ class PartyUpdate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     mobile: str = Field(default="", max_length=20)
     address: str = Field(default="", max_length=300)
+
+
+class OpeningFix(BaseModel):
+    opening_balance: int  # paise, the correct opening balance
+
+
+class ActiveIn(BaseModel):
+    active: bool
 
 
 async def create_party(db, party_type: str, body: PartyIn, session=None) -> dict:
@@ -44,8 +52,9 @@ def make_router(party_type: str) -> APIRouter:
     router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
     @router.get("")
-    async def list_parties(q: str = "", with_balance: bool = False):
-        query = {}
+    async def list_parties(q: str = "", with_balance: bool = False, inactive: bool = False):
+        """Active parties; inactive=true lists only the inactive ones."""
+        query = {"active": False} if inactive else {"active": {"$ne": False}}
         if q:
             query["$or"] = [
                 {"name_key": {"$regex": re.escape(norm_key(q))}},
@@ -82,6 +91,36 @@ def make_router(party_type: str) -> APIRouter:
             {"id": party_id},
             {"$set": {"name": name, "name_key": norm_key(name), "mobile": clean(body.mobile), "address": clean(body.address)}},
         )
+        return await get_party(party_id)
+
+    @router.put("/{party_id}/opening")
+    async def fix_opening(party_id: str, body: OpeningFix):
+        """Correct a wrong opening balance. The old line stays; a correction
+        line for the difference is added, so the history shows both."""
+        db = db_manager.db
+        party = await ledger.get_party(db, party_type, party_id)
+        old = party.get("opening_balance", 0)
+        diff = body.opening_balance - old
+        if diff:
+            async with transaction() as s:
+                await ledger.add_line(
+                    db, party_type, party_id, diff, kind="opening_fix",
+                    note=f"Opening balance corrected: ₹{paise_to_rupees(old)} → ₹{paise_to_rupees(body.opening_balance)}",
+                    session=s,
+                )
+                await ledger.party_collection(db, party_type).update_one(
+                    {"id": party_id}, {"$set": {"opening_balance": body.opening_balance}}, session=s,
+                )
+        return await get_party(party_id)
+
+    @router.put("/{party_id}/active")
+    async def set_active(party_id: str, body: ActiveIn):
+        """Inactive parties are hidden from lists and pickers; the ledger stays."""
+        db = db_manager.db
+        party = await ledger.get_party(db, party_type, party_id)
+        if not body.active and party.get("balance", 0) != 0:
+            raise BusinessError("Settle the balance to zero before making it inactive")
+        await ledger.party_collection(db, party_type).update_one({"id": party_id}, {"$set": {"active": body.active}})
         return await get_party(party_id)
 
     @router.get("/{party_id}/ledger")

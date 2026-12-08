@@ -1,6 +1,7 @@
 """Sales bills (parts to retailers only) and purchase bills (from
 suppliers). One bill holds several parts. One save changes stock, the
 ledger and money together, or nothing."""
+import re
 from typing import List
 
 from fastapi import APIRouter, Depends, Query
@@ -102,9 +103,28 @@ async def create_sale(body: SaleIn):
     return sale
 
 
+def bill_query(party_field: str, name_field: str, party_id: str, q: str, date_from: str, date_to: str, status: str) -> dict:
+    """Filters for the Bills screen: bill number or party name, dates, status."""
+    query = {party_field: party_id} if party_id else {}
+    q = clean(q).lstrip("#")
+    if q:
+        name = {name_field: {"$regex": re.escape(q), "$options": "i"}}
+        query["$or"] = [name, {"bill_ref": {"$regex": re.escape(q), "$options": "i"}}]  # supplier's bill number
+        if q.isdigit():
+            query["$or"].append({"bill_no": int(q)})
+    if date_from or date_to:
+        query["date"] = {k: v for k, v in (("$gte", date_from), ("$lte", date_to)) if v}
+    if status == "cancelled":
+        query["status"] = "cancelled"
+    elif status == "active":
+        query["status"] = {"$ne": "cancelled"}
+    return query
+
+
 @sales_router.get("")
-async def list_sales(retailer_id: str = "", skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000)):
-    query = {"retailer_id": retailer_id} if retailer_id else {}
+async def list_sales(retailer_id: str = "", q: str = "", date_from: str = "", date_to: str = "", status: str = "",
+                     skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000)):
+    query = bill_query("retailer_id", "retailer_name", retailer_id, q, date_from, date_to, status)
     cursor = db_manager.db.sales.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit)
     return [s async for s in cursor]
 
@@ -174,8 +194,9 @@ async def create_purchase(body: PurchaseIn):
 
 
 @purchases_router.get("")
-async def list_purchases(supplier_id: str = "", skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000)):
-    query = {"supplier_id": supplier_id} if supplier_id else {}
+async def list_purchases(supplier_id: str = "", q: str = "", date_from: str = "", date_to: str = "", status: str = "",
+                         skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000)):
+    query = bill_query("supplier_id", "supplier_name", supplier_id, q, date_from, date_to, status)
     cursor = db_manager.db.purchases.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit)
     return [p async for p in cursor]
 

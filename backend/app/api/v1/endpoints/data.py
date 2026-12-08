@@ -6,6 +6,9 @@ CSV files use rupees (1250.50); the app stores paise.
 import csv
 import io
 import zipfile
+from datetime import date
+
+from bson import json_util
 
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import Response, StreamingResponse
@@ -16,7 +19,7 @@ from app.api.v1.endpoints.parties import PartyIn, create_party
 from app.db.session import db_manager, transaction
 from app.services import stock as stock_service
 from app.services import categories as cat_service
-from app.services.common import BusinessError, clean, norm_key, paise_to_rupees, rupees_to_paise, today
+from app.services.common import BusinessError, clean, norm_key, now_iso, paise_to_rupees, rupees_to_paise, today
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
@@ -189,6 +192,21 @@ EXPORTS = {
 }
 
 
+# Not copied into the backup: the login (recreated from Render settings),
+# short-lived records, and this app's own bookkeeping.
+NOT_IN_BACKUP = {"users", "request_ids", "login_failures", "app_state"}
+
+
+@router.get("/backup-status")
+async def backup_status():
+    """When "Export my data" was last made, for the backup reminder."""
+    db = db_manager.db
+    doc = await db.app_state.find_one({"_id": "backup"}) or {}
+    days = (date.fromisoformat(today()) - date.fromisoformat(doc["date"])).days if doc.get("date") else None
+    has_data = bool(await db.payments.find_one({}, {"_id": 1}) or await db.repairs.find_one({}, {"_id": 1}))
+    return {"last_at": doc.get("last_at"), "days": days, "has_data": has_data}
+
+
 @router.get("/export")
 async def export_all():
     """Export my data: a zip of CSV files (amounts in rupees)."""
@@ -205,6 +223,14 @@ async def export_all():
             ["date", "category", "amount", "mode", "note"],
             [[e["date"], e.get("category"), paise_to_rupees(e["amount"]), e["mode"], e.get("note") or ""] for e in expenses],
         ))
+        # Full copy of every record, to restore the database if it is ever lost
+        # (backend/scripts/restore_backup.py). The CSV files above are for reading.
+        for name in sorted(await db.list_collection_names()):
+            if name in NOT_IN_BACKUP or name.startswith("system."):
+                continue
+            docs = [d async for d in db[name].find({})]
+            zf.writestr(f"backup/{name}.json", json_util.dumps(docs, json_options=json_util.RELAXED_JSON_OPTIONS))
+    await db.app_state.update_one({"_id": "backup"}, {"$set": {"last_at": now_iso(), "date": today()}}, upsert=True)
     buf.seek(0)
     return StreamingResponse(
         buf, media_type="application/zip",

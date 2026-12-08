@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ChevronRight, IndianRupee, Smartphone, Wallet } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Download, IndianRupee, Smartphone, Wallet } from 'lucide-react';
 import { Card, Loading } from '../components/common';
 import { get } from '../lib/api';
 import { rupee, rupeeShort } from '../lib/format';
-import { useShop } from '../lib/queries';
+import { BACKUP_REMIND_DAYS, backupText, useBackup, useBackupStatus, useShop } from '../lib/queries';
 import { balanceClass } from '../lib/money';
 
 function CardLink({ to, children }) {
@@ -19,6 +19,9 @@ export default function Home() {
     const { data: shop } = useShop();
     // One small request for the whole screen.
     const { data, isLoading } = useQuery({ queryKey: ['home'], queryFn: () => get('/reports/home') });
+    const { data: backup } = useBackupStatus();
+    const makeBackup = useBackup();
+    const remindBackup = backup?.has_data && (backup.days === null || backup.days >= BACKUP_REMIND_DAYS);
 
     return (
         <div className="space-y-4">
@@ -26,6 +29,16 @@ export default function Home() {
                 <h1 className="text-2xl font-extrabold tracking-tight">{shop?.shop_name || 'RepairStock'}</h1>
                 <p className="text-sm text-muted-foreground">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
             </div>
+            {remindBackup && (
+                <div role="status" className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                    <Download className="w-5 h-5 text-amber-800 flex-shrink-0" aria-hidden="true" />
+                    <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-amber-900">{backupText(backup)}</p>
+                        <p className="text-xs text-amber-800">Save a copy of your data so nothing is lost if the server has a problem.</p>
+                    </div>
+                    <button onClick={makeBackup} className="h-9 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold flex-shrink-0">Back up</button>
+                </div>
+            )}
             {isLoading || !data ? <Loading /> : (
                 <div className="grid gap-4 md:grid-cols-2">
                     {/* 1. Money to collect from retailers */}

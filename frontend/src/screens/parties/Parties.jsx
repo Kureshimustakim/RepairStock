@@ -11,11 +11,12 @@ import PartyForm from './PartyForm';
 export default function Parties({ type }) {
     const navigate = useNavigate();
     const [q, setQ] = useState('');
-    const [onlyDue, setOnlyDue] = useState(false);
+    const [show, setShow] = useState('all'); // all, due, inactive
+    const onlyDue = show === 'due';
     const [adding, setAdding] = useState(false);
     const dq = useDebounced(q);
     const path = type === 'retailer' ? '/retailers' : '/suppliers';
-    const { data = [], isLoading } = useQuery({ queryKey: [path, dq, onlyDue], queryFn: () => get(path, { q: dq, with_balance: onlyDue }) });
+    const { data = [], isLoading } = useQuery({ queryKey: [path, dq, show], queryFn: () => get(path, { q: dq, with_balance: onlyDue, inactive: show === 'inactive' }) });
     const total = data.reduce((sum, p) => sum + p.balance, 0);
     const title = type === 'retailer' ? 'Retailers' : 'Suppliers';
 
@@ -26,11 +27,12 @@ export default function Parties({ type }) {
             <div className="space-y-3 mb-4">
                 <SearchBox value={q} onChange={setQ} placeholder={`Search ${title.toLowerCase()}`} />
                 <div className="flex gap-1.5">
-                    <Chip active={!onlyDue} onClick={() => setOnlyDue(false)}>All</Chip>
-                    <Chip active={onlyDue} onClick={() => setOnlyDue(true)}>With balance</Chip>
+                    <Chip active={show === 'all'} onClick={() => setShow('all')}>All</Chip>
+                    <Chip active={onlyDue} onClick={() => setShow('due')}>With balance</Chip>
+                    <Chip active={show === 'inactive'} onClick={() => setShow('inactive')}>Inactive</Chip>
                 </div>
             </div>
-            {isLoading ? <Loading /> : data.length === 0 ? <Empty text={`No ${title.toLowerCase()} yet.`} /> : (
+            {isLoading ? <Loading /> : data.length === 0 ? <Empty text={show === 'inactive' ? `No inactive ${title.toLowerCase()}.` : `No ${title.toLowerCase()} yet.`} /> : (
                 <div className="bg-card border border-border rounded-2xl divide-y divide-border">
                     {data.map((p) => (
                         <button key={p.id} onClick={() => navigate(`${path}/${p.id}`)} className="w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-muted/50">

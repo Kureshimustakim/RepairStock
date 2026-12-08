@@ -10,9 +10,9 @@ import { AmountInput, Field, PageHeader } from '../../components/common';
 import { cn } from '../../lib/utils';
 import { getWhatsAppPref, setWhatsAppPref } from '../../lib/whatsapp';
 import { axiosInstance, del, get, post, put } from '../../lib/api';
-import { paiseToInput, toPaise, todayISO } from '../../lib/format';
-import { useSave, useShop } from '../../lib/queries';
-import { downloadCsv, downloadZip } from '../../lib/files';
+import { paiseToInput, toPaise } from '../../lib/format';
+import { backupText, useBackup, useBackupStatus, useSave, useShop } from '../../lib/queries';
+import { downloadCsv } from '../../lib/files';
 import { getErrorMessage } from '../../utils/errors';
 import { askConfirm } from '../../lib/confirm';
 
@@ -268,6 +268,7 @@ function OpeningCard() {
     return (
         <div>
             <p className="text-xs text-muted-foreground mb-3">Money in hand on the day you start using the app. Supplier balances go in when you add each supplier (Suppliers → Add → Opening balance), or by importing the suppliers file above.</p>
+            {data.locked && <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">You already have entries, so a change here is saved as a correction for the difference. The first opening entry stays in the history.</p>}
             <div className="grid grid-cols-2 gap-3">
                 <Field label="Opening Cash"><AmountInput value={f.cash} onChange={(v) => setF({ ...f, cash: v })} /></Field>
                 <Field label="Opening GPay"><AmountInput value={f.gpay} onChange={(v) => setF({ ...f, gpay: v })} /></Field>
@@ -293,6 +294,8 @@ function PasswordCard() {
 }
 
 export default function Settings({ onLogout }) {
+    const { data: backup } = useBackupStatus();
+    const makeBackup = useBackup();
     return (
         <div className="max-w-3xl space-y-4">
             <PageHeader title="Settings" />
@@ -313,9 +316,13 @@ export default function Settings({ onLogout }) {
                 <Section icon={Wallet} title="Opening setup" subtitle="Cash and GPay in hand when you started">
                     <OpeningCard />
                 </Section>
-                <Section icon={Download} title="Export my data" subtitle="All records as CSV files">
-                    <p className="text-xs text-muted-foreground mb-3">Downloads ledgers, stock, expenses, the Cash and GPay flow and more as CSV files (open in Excel).</p>
-                    <Button className="w-full" variant="outline" onClick={() => downloadZip('/data/export', `repairstock-data-${todayISO()}.zip`)}><Download className="w-4 h-4 mr-1" /> Export my data</Button>
+                <Section icon={Download} title="Export my data (backup)" subtitle={backupText(backup) || 'All records as CSV files and a full backup'}>
+                    <p className="text-xs text-muted-foreground mb-3">
+                        One zip file: ledgers, stock, expenses, the Cash and GPay flow and more as CSV files (open in Excel), plus a full
+                        backup to restore everything if the data is ever lost. Keep it safe, e.g. in Google Drive or WhatsApp it to yourself.
+                        Do this at least once a week.
+                    </p>
+                    <Button className="w-full" variant="outline" onClick={makeBackup}><Download className="w-4 h-4 mr-1" /> Export my data</Button>
                 </Section>
                 <Section icon={KeyRound} title="Change password">
                     <PasswordCard />

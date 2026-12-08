@@ -15,7 +15,7 @@ import { askConfirm } from '../../lib/confirm';
 
 const PURPOSE = {
     repair: 'Repair', sale: 'Parts bill', retailer_payment: 'Retailer payment', purchase: 'Purchase',
-    supplier_payment: 'Supplier payment', expense: 'Expense', opening: 'Opening balance', reversal: 'Cancelled',
+    supplier_payment: 'Supplier payment', expense: 'Expense', opening: 'Opening balance', opening_fix: 'Opening balance corrected', reversal: 'Cancelled',
     owner_in: 'Owner added money', owner_out: 'Owner took money', transfer: 'Transfer',
 };
 

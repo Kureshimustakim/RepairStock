@@ -47,7 +47,8 @@ async def add_damaged(body: DamagedIn):
         h = await stock.change_stock(db, body.stock_id, -body.qty, reason="damaged", ref_type="damaged",
                                      ref_id=doc_id, note=clean(body.reason) or None, session=s)
         doc = {
-            "id": doc_id, "stock_id": row["id"], "label": row["label"], "model_name": row["model_name"],
+            "id": doc_id, "stock_id": row["id"], "label": row["label"], "company": row.get("company", ""),
+            "model_name": row["model_name"],
             "part_type": row["part_type"], "mark": row["mark"], "quality": row["quality"], "qty": body.qty,
             "cost": -h["cost"], "reason": clean(body.reason) or None, "state": body.state,
             "supplier_id": supplier["id"] if supplier else None, "supplier_name": supplier["name"] if supplier else None,
@@ -57,8 +58,20 @@ async def add_damaged(body: DamagedIn):
     return doc
 
 
+async def fill_company(db):
+    """Entries saved before the company was stored: copy company, model and
+    label from their stock row (once)."""
+    async for d in db.damaged_parts.find({"company": {"$exists": False}}, {"_id": 0, "id": 1, "stock_id": 1}):
+        row = await db.stock.find_one({"id": d["stock_id"]}, {"_id": 0, "company": 1, "model_name": 1, "label": 1})
+        fix = {"company": (row or {}).get("company", "")}
+        if row:
+            fix.update(model_name=row["model_name"], label=row["label"])
+        await db.damaged_parts.update_one({"id": d["id"]}, {"$set": fix})
+
+
 @router.get("")
 async def list_damaged(state: str = "", skip: int = Query(0, ge=0), limit: int = Query(200, ge=1, le=1000)):
+    await fill_company(db_manager.db)
     query = {"state": state} if state else {}
     cursor = db_manager.db.damaged_parts.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit)
     return [d async for d in cursor]
