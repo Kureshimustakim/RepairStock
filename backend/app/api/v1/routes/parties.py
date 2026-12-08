@@ -2,7 +2,6 @@
 import re
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
 
 from app.api import deps
 from app.db.session import db_manager, transaction
@@ -12,27 +11,7 @@ from app.utils.dates import now_iso
 from app.utils.ids import new_id
 from app.utils.money import paise_to_rupees
 from app.utils.text import clean, norm_key
-
-
-class PartyIn(BaseModel):
-    name: str = Field(min_length=1, max_length=100)  # shop name for a retailer
-    mobile: str = Field(default="", max_length=20)
-    address: str = Field(default="", max_length=300)
-    opening_balance: int = 0  # paise; retailer owes us / we owe supplier
-
-
-class PartyUpdate(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
-    mobile: str = Field(default="", max_length=20)
-    address: str = Field(default="", max_length=300)
-
-
-class OpeningFix(BaseModel):
-    opening_balance: int  # paise, the correct opening balance
-
-
-class ActiveIn(BaseModel):
-    active: bool
+from app.schemas.parties import PartyIn, PartyUpdate, OpeningFix, ActiveIn
 
 
 async def create_party(db, party_type: str, body: PartyIn, session=None) -> dict:

@@ -9,7 +9,6 @@ import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
 from pymongo import ReturnDocument
 
 from app.api import deps
@@ -21,6 +20,7 @@ from app.core.errors import BusinessError
 from app.utils.dates import now_iso
 from app.utils.ids import new_id
 from app.utils.text import clean, norm_key, part_label
+from app.schemas.catalog import CategoryIn, CategoryUpdate, ModelIn, PriceIn, StockAdjust, StockIn, StockUpdate
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
@@ -120,17 +120,6 @@ async def meta():
 
 # ---------- categories ----------
 
-class CategoryIn(BaseModel):
-    label: str = Field(min_length=1, max_length=40)
-    has_mark: bool = False
-    has_quality: bool = False
-
-
-class CategoryUpdate(BaseModel):
-    label: Optional[str] = Field(default=None, min_length=1, max_length=40)
-    has_mark: Optional[bool] = None
-    has_quality: Optional[bool] = None
-
 
 async def _category_in_use(db, key: str) -> bool:
     return bool(await db.stock.find_one({"part_type": key}, {"_id": 1}) or await db.prices.find_one({"part_type": key}, {"_id": 1}))
@@ -207,10 +196,6 @@ async def delete_category(key: str):
 
 # ---------- phone models ----------
 
-class ModelIn(BaseModel):
-    company: str = Field(min_length=1, max_length=40)
-    model: str = Field(min_length=1, max_length=60)
-
 
 @router.get("/models")
 async def list_models(q: str = "", company: str = ""):
@@ -228,26 +213,6 @@ async def add_model(body: ModelIn):
 
 
 # ---------- stock ----------
-
-class StockIn(BaseModel):
-    company: str = Field(min_length=1, max_length=40)
-    model_name: str = Field(min_length=1, max_length=60)
-    part_type: str
-    mark: str = ""
-    quality: str = ""
-    low_limit: int = Field(default=0, ge=0)
-    count: int = Field(default=0, ge=0)
-    unit_cost: int = Field(default=0, ge=0)  # paise per piece, for the opening count
-
-
-class StockUpdate(BaseModel):
-    low_limit: int = Field(ge=0)
-
-
-class StockAdjust(BaseModel):
-    qty: int  # + adds, - removes (count correction)
-    unit_cost: int = Field(default=0, ge=0)
-    note: str = Field(default="", max_length=200)
 
 
 @router.get("/stock")
@@ -352,19 +317,6 @@ async def stock_price(stock_id: str, customer_type: str = "retailer"):
 
 
 # ---------- prices ----------
-
-class PriceSide(BaseModel):
-    part: int = Field(default=0, ge=0)
-    fitting: int = Field(default=0, ge=0)
-
-
-class PriceIn(BaseModel):
-    company: str = Field(min_length=1, max_length=40)
-    model_name: str = Field(min_length=1, max_length=60)
-    part_type: str
-    quality: str = ""
-    retailer: PriceSide = PriceSide()
-    direct: PriceSide = PriceSide()
 
 
 @router.get("/prices")

@@ -11,10 +11,8 @@ Direct customers are not saved and pay the final amount at delivery; a
 lower final amount is a discount.
 """
 import re
-from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
 
 from app.api import deps
 from app.api.v1.routes.catalog import price_for
@@ -25,6 +23,7 @@ from app.services.counters import next_number
 from app.utils.dates import now_iso, today
 from app.utils.ids import new_id
 from app.utils.text import clean
+from app.schemas.repairs import RepairIn, RepairUpdate, PartIn, DeliverIn
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
@@ -33,35 +32,6 @@ STATUS_LABELS = {
     "received": "Received", "in_repair": "In Repair", "ready": "Ready",
     "delivered": "Delivered", "returned": "Returned without repair",
 }
-
-
-class RepairIn(BaseModel):
-    customer_type: str = "direct"  # direct or retailer
-    retailer_id: Optional[str] = None
-    customer_name: str = Field(default="", max_length=100)
-    customer_phone: str = Field(default="", max_length=20)
-    phone_model: str = Field(min_length=1, max_length=80)
-    problem: str = Field(min_length=1, max_length=300)
-    password: str = Field(default="", max_length=60)
-    estimate: int = Field(default=0, ge=0)
-
-
-class RepairUpdate(BaseModel):
-    status: Optional[str] = None  # received, in_repair, ready
-    note: Optional[str] = Field(default=None, max_length=300)
-    estimate: Optional[int] = Field(default=None, ge=0)
-    problem: Optional[str] = Field(default=None, max_length=300)
-
-
-class PartIn(BaseModel):
-    stock_id: str
-    qty: int = Field(default=1, gt=0)
-
-
-class DeliverIn(BaseModel):
-    final_amount: Optional[int] = Field(default=None, ge=0)  # empty: the suggested amount
-    paid_now: int = Field(default=0, ge=0)
-    mode: str = "cash"
 
 
 def public(repair: dict) -> dict:

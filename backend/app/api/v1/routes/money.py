@@ -1,9 +1,7 @@
 """Money in and out, always Cash or GPay: retailer payments, supplier
 payments, expenses, opening balances and the Cash/GPay flow."""
-from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
 
 from app.api import deps
 from app.db.session import db_manager, transaction
@@ -14,41 +12,9 @@ from app.utils.dates import today
 from app.utils.ids import new_id
 from app.utils.money import paise_to_rupees
 from app.utils.text import clean
+from app.schemas.money import PartyPayment, ExpenseIn, OwnerMoney, TransferIn, OpeningCash
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
-
-
-class PartyPayment(BaseModel):
-    party_id: str
-    amount: int = Field(gt=0)
-    mode: str
-    note: str = Field(default="", max_length=200)
-
-
-class ExpenseIn(BaseModel):
-    category: str
-    amount: int = Field(gt=0)
-    mode: str
-    note: str = Field(default="", max_length=200)
-    date: Optional[str] = None
-
-
-class OwnerMoney(BaseModel):
-    direction: str  # in = owner adds money, out = owner takes money
-    mode: str
-    amount: int = Field(gt=0)
-    note: str = Field(default="", max_length=200)
-
-
-class TransferIn(BaseModel):
-    from_mode: str  # cash -> gpay or gpay -> cash
-    amount: int = Field(gt=0)
-    note: str = Field(default="", max_length=200)
-
-
-class OpeningCash(BaseModel):
-    cash: int = Field(default=0, ge=0)
-    gpay: int = Field(default=0, ge=0)
 
 
 async def party_payment(db, party_type: str, body: PartyPayment) -> dict:

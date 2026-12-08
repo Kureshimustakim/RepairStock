@@ -22,3 +22,8 @@ class Token(BaseModel):
     access_token: str
     token_type: str
     user: User
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str

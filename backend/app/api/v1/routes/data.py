@@ -15,7 +15,8 @@ from fastapi.responses import Response, StreamingResponse
 
 from app.api import deps
 from app.api.v1.routes.catalog import find_or_create_stock, normalise_part
-from app.api.v1.routes.parties import PartyIn, create_party
+from app.api.v1.routes.parties import create_party
+from app.schemas.parties import PartyIn
 from app.db.session import db_manager, transaction
 from app.services import stock as stock_service
 from app.services import categories as cat_service

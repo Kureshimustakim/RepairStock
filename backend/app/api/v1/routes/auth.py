@@ -3,7 +3,6 @@ import logging
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
 from pymongo import ReturnDocument
 
 from app.api import deps
@@ -11,7 +10,7 @@ from app.core import security
 from app.core.config import settings
 from app.core.security import BoundedRateLimiter
 from app.db.session import db_manager
-from app.schemas.auth import Token, User
+from app.schemas.auth import ChangePasswordRequest, Token, User
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -110,11 +109,6 @@ async def login(
 @router.get("/me", response_model=User)
 async def get_me(owner: User = Depends(deps.get_owner)):
     return owner
-
-
-class ChangePasswordRequest(BaseModel):
-    current_password: str
-    new_password: str
 
 
 @router.post("/change-password")

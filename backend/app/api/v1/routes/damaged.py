@@ -1,10 +1,8 @@
 """Damaged parts. States: loss (deducted, counted as loss), waiting
 (deducted, waiting for a replacement from the supplier, not yet a loss)
 and replaced (the new piece came back into stock)."""
-from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
 
 from app.api import deps
 from app.db.session import db_manager, transaction
@@ -13,17 +11,9 @@ from app.core.errors import BusinessError
 from app.utils.dates import now_iso, today
 from app.utils.ids import new_id
 from app.utils.text import clean
+from app.schemas.damaged import DamagedIn
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
-
-
-class DamagedIn(BaseModel):
-    stock_id: str
-    qty: int = Field(default=1, gt=0)
-    reason: str = Field(default="", max_length=200)
-    state: str = "loss"  # loss or waiting
-    supplier_id: Optional[str] = None
-    note: str = Field(default="", max_length=200)
 
 
 async def load(db, damaged_id: str) -> dict:
