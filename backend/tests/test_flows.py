@@ -358,3 +358,16 @@ def test_damaged_has_company_and_backup_export(api, setup):
     assert "backup/repairs.json" in names and "backup/users.json" not in names and "stock.csv" in names
     after = api.get("/data/backup-status")
     assert after["days"] == 0 and after["last_at"] and after["last_at"] != before["last_at"]
+
+
+def test_part_name_can_be_fixed(api, setup):
+    part = api.post("/catalog/stock", {"company": "Oppo", "model_name": "A7", "part_type": "display", "mark": "Ticn",
+                                       "quality": "AAA", "count": 2, "unit_cost": 300 * R})
+    api.put("/catalog/prices", {"company": "Oppo", "model_name": "A7", "part_type": "display", "quality": "AAA",
+                                "retailer": {"part": 500 * R, "fitting": 100 * R}, "direct": {"part": 700 * R, "fitting": 100 * R}})
+    fixed = api.put(f"/catalog/stock/{part['id']}/details", {"company": "Oppo", "model_name": "A78", "mark": "Ticon", "quality": "AAA"})
+    assert fixed["label"] == "Oppo A78 Display Ticon AAA" and fixed["count"] == 2 and fixed["avg_cost"] == 300 * R
+    assert api.get(f"/catalog/stock/{part['id']}/price")["total"] == 600 * R  # price copied to the new name
+    other = api.post("/catalog/stock", {"company": "Oppo", "model_name": "A78", "part_type": "display", "mark": "Mercury", "quality": "AAA"})
+    clash = api.put(f"/catalog/stock/{other['id']}/details", {"company": "Oppo", "model_name": "A78", "mark": "Ticon", "quality": "AAA"}, expect=400)
+    assert "already exists" in clash["detail"]

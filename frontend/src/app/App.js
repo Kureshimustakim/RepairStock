@@ -26,6 +26,7 @@ import { Toaster } from '@/shared/ui/sonner';
 import WhatsAppChooser from '@/shared/components/WhatsAppChooser';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import WakingBanner from '@/shared/components/WakingBanner';
+import TopLoader from '@/shared/components/TopLoader';
 import { useAndroidBack } from '@/shared/lib/backNav';
 import { axiosInstance, wakeServer } from '@/shared/api/client';
 import { checkSessionTimeout, getSecureToken, removeToken } from '@/shared/lib/security';
@@ -98,6 +99,7 @@ export default function App() {
                     <BackButton />
                     <WhatsAppChooser />
                     <ConfirmDialog />
+                    <TopLoader />
                     <WakingBanner />
                     <Routes>
                         <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login setUser={setUser} />} />

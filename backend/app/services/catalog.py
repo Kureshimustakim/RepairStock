@@ -18,7 +18,7 @@ from app.core.errors import BusinessError
 from app.utils.dates import now_iso
 from app.utils.ids import new_id
 from app.utils.text import clean, norm_key, part_label
-from app.schemas.catalog import CategoryIn, CategoryUpdate, ModelIn, PriceIn, StockAdjust, StockIn, StockUpdate
+from app.schemas.catalog import StockDetails, CategoryIn, CategoryUpdate, ModelIn, PriceIn, StockAdjust, StockIn, StockUpdate
 
 
 async def normalise_part(db, part_type: str, mark: str = "", quality: str = "", session=None):
@@ -232,6 +232,36 @@ async def get_stock(db, stock_id: str):
 async def update_stock(db, stock_id: str, body: StockUpdate):
     await stock_service.get_row(db, stock_id)
     await db.stock.update_one({"id": stock_id}, {"$set": {"low_limit": body.low_limit, "updated_at": now_iso()}})
+    return stock_service.with_avg(await stock_service.get_row(db, stock_id))
+
+
+async def edit_stock_details(db, stock_id: str, body: StockDetails):
+    """Rename a part (typing mistake, wrong mark...). Old bills, repairs and
+    history keep the name they were saved with. Refused when another part
+    already has these details. The selling price follows the new name: if
+    the new name has no price yet, the old one is copied."""
+    row = await stock_service.get_row(db, stock_id)
+    async with transaction() as s:
+        cat, mark, quality = await normalise_part(db, row["part_type"], body.mark, body.quality, s)
+        m = await ensure_model(db, body.company, body.model_name, s)
+        key = stock_key(m["key"], row["part_type"], mark, quality)
+        if await db.stock.find_one({"key": key, "id": {"$ne": stock_id}}, {"_id": 1}, session=s):
+            raise BusinessError("A part with these details already exists. Correct the count on that part instead.")
+        old_price_key = price_key(row["model_key"], row["part_type"], row.get("quality", ""))
+        new_price_key = price_key(m["key"], row["part_type"], quality)
+        if old_price_key != new_price_key and not await db.prices.find_one({"key": new_price_key}, {"_id": 1}, session=s):
+            old = await db.prices.find_one({"key": old_price_key}, {"_id": 0}, session=s)
+            if old:
+                await db.prices.insert_one({
+                    **old, "id": new_id(), "key": new_price_key, "model_id": m["id"], "company": m["company"],
+                    "model_name": m["model"], "model_key": m["key"], "quality": quality,
+                    "label": part_label(m["company"], m["model"], cat["label"], "", quality), "updated_at": now_iso(),
+                }, session=s)
+        await db.stock.update_one({"id": stock_id}, {"$set": {
+            "key": key, "model_id": m["id"], "company": m["company"], "company_key": m["company_key"],
+            "model_name": m["model"], "model_key": m["key"], "mark": mark, "quality": quality,
+            "label": part_label(m["company"], m["model"], cat["label"], mark, quality), "updated_at": now_iso(),
+        }}, session=s)
     return stock_service.with_avg(await stock_service.get_row(db, stock_id))
 
 

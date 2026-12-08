@@ -22,39 +22,57 @@ export const API = `${BACKEND_URL}/api/v1`;
 // The free server sleeps after ~15 minutes; waking can take up to a minute.
 export const axiosInstance = axios.create({ baseURL: API, timeout: 60000 });
 
-// Requests waiting more than 3 seconds: the "Server is waking up" banner.
-const SLOW_MS = 3000;
-let slowCount = 0;
-const slowListeners = new Set();
-const setSlow = (delta) => {
-    slowCount = Math.max(0, slowCount + delta);
-    slowListeners.forEach((fn) => fn(slowCount > 0));
-};
-/** Calls fn(true/false) when a slow request starts / all slow requests end. */
-export function onSlowRequests(fn) {
-    slowListeners.add(fn);
-    return () => slowListeners.delete(fn);
+// While any request runs (after 300 ms): a thin loading line at the top.
+// "Server is waking up" only when the server was most likely asleep: nothing
+// answered for 14+ minutes and the request is still waiting after 8 seconds.
+const BUSY_MS = 300;
+const WAKING_MS = 8000;
+const ASLEEP_AFTER_MS = 14 * 60 * 1000;
+let lastAnswerAt = 0;
+const markAnswered = () => { lastAnswerAt = Date.now(); };
+
+function counter() {
+    let n = 0;
+    const listeners = new Set();
+    return {
+        add(delta) { n = Math.max(0, n + delta); listeners.forEach((fn) => fn(n > 0)); },
+        on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    };
 }
-function stopSlowTimer(config) {
-    if (!config?._slow) return;
-    clearTimeout(config._slow.timer);
-    if (config._slow.fired) setSlow(-1);
-    config._slow = null;
+const busy = counter();
+const waking = counter();
+/** fn(true/false) when requests start running / all have finished. */
+export const onBusy = (fn) => busy.on(fn);
+/** fn(true/false) when the server seems to be waking up / is awake. */
+export const onSlowRequests = (fn) => waking.on(fn);
+
+function stopTimers(config) {
+    const t = config?._timers;
+    if (!t) return;
+    clearTimeout(t.busy);
+    clearTimeout(t.waking);
+    if (t.busyOn) busy.add(-1);
+    if (t.wakingOn) waking.add(-1);
+    config._timers = null;
 }
 
 axiosInstance.interceptors.request.use((config) => {
     const token = getSecureToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
-    const slow = { fired: false };
-    slow.timer = setTimeout(() => { slow.fired = true; setSlow(1); }, SLOW_MS);
-    config._slow = slow;
+    const t = { busyOn: false, wakingOn: false };
+    t.busy = setTimeout(() => { t.busyOn = true; busy.add(1); }, BUSY_MS);
+    if (Date.now() - lastAnswerAt > ASLEEP_AFTER_MS) {
+        t.waking = setTimeout(() => { t.wakingOn = true; waking.add(1); }, WAKING_MS);
+    }
+    config._timers = t;
     return config;
 });
 
 axiosInstance.interceptors.response.use(
-    (response) => { stopSlowTimer(response.config); return response; },
+    (response) => { stopTimers(response.config); markAnswered(); return response; },
     (error) => {
-        stopSlowTimer(error.config);
+        stopTimers(error.config);
+        if (error.response) markAnswered();
         const status = error.response?.status;
         const url = error.config?.url || '';
         if (status === 401 && !url.includes('/auth/')) {
@@ -106,6 +124,7 @@ export const del = async (url) => (await axiosInstance.delete(url, saveConfig('d
 export async function wakeServer() {
     try {
         await axios.get(`${BACKEND_URL}/health`, { timeout: 90000 });
+        markAnswered();
         return true;
     } catch {
         return false;

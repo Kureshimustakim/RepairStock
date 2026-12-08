@@ -59,7 +59,7 @@ export default function NewRepair() {
                     <Field label="Phone password (optional)" hint="Kept hidden. Never printed or sent.">
                         <Input value={f.password} onChange={set('password')} autoComplete="off" className="h-11" />
                     </Field>
-                    <SaveBar><Button type="submit" className="w-full h-12 text-base" disabled={!ready || save.isPending}>Save and make token</Button></SaveBar>
+                    <SaveBar><Button loading={save.isPending} type="submit" className="w-full h-12 text-base" disabled={!ready || save.isPending}>Save and make token</Button></SaveBar>
                 </form>
             </Card>
             <PartyPicker open={picker} onOpenChange={setPicker} type="retailer"

@@ -75,7 +75,7 @@ export default function ReceivePayment({ type }) {
                     <ModeToggle value={mode} onChange={setMode} />
                     <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} className="h-11" /></Field>
                     <SaveBar>
-                        <Button className="w-full h-12 text-base" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate(); }}>
+                        <Button loading={save.isPending} className="w-full h-12 text-base" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate(); }}>
                             Save {paise > 0 ? rupee(paise) : ''}
                         </Button>
                     </SaveBar>

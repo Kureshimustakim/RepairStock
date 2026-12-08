@@ -4,5 +4,10 @@
   "webDir": "build",
   "android": {
     "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "Keyboard": {
+      "resizeOnFullScreen": true
+    }
   }
 }

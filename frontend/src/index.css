@@ -156,3 +156,10 @@ tr.item-in { animation-name: rs-fade-in; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Top loading line */
+@keyframes rs-top-loader {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.top-loader { animation: rs-top-loader 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite; }

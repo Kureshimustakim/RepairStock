@@ -186,7 +186,7 @@ export default function RepairDetail() {
             {open ? (
                 <div className="grid gap-2 sm:grid-cols-2">
                     <Button className="h-12 text-base" onClick={openDeliver}>Deliver</Button>
-                    <Button variant="outline" className="h-12" disabled={returnPhone.isPending}
+                    <Button loading={returnPhone.isPending} variant="outline" className="h-12" disabled={returnPhone.isPending}
                         onClick={async () => (await askConfirm({ title: 'Return without repair?', message: 'No charge. The parts used go back to stock.', confirmText: 'Return phone' })) && returnPhone.mutate()}>
                         <Undo2 className="w-4 h-4 mr-1" /> Return without repair
                     </Button>
@@ -214,7 +214,7 @@ export default function RepairDetail() {
             <PartPicker open={picker} onOpenChange={setPicker} inStockOnly priceFor={r.customer_type} onPick={(row) => addPart.mutate(row.id)} title="Part from stock" />
 
             <Dialog open={deliverOpen} onOpenChange={setDeliverOpen}>
-                <DialogContent className="max-w-sm">
+                <DialogContent className="sm:max-w-sm">
                     <DialogHeader><DialogTitle>Deliver token #{r.token}</DialogTitle></DialogHeader>
                     <div className="space-y-4">
                         <Field label="Final amount" hint={[
@@ -234,7 +234,7 @@ export default function RepairDetail() {
                         )}
                         {paidAmount > 0 && <ModeToggle value={mode} onChange={setMode} />}
                         {deliverError && <p className="text-xs text-red-700">{deliverError}</p>}
-                        <Button className="w-full h-11" disabled={deliver.isPending || !!deliverError} onClick={() => deliver.mutate()}>Confirm delivery</Button>
+                        <Button loading={deliver.isPending} className="w-full h-11" disabled={deliver.isPending || !!deliverError} onClick={() => deliver.mutate()}>Confirm delivery</Button>
                     </div>
                 </DialogContent>
             </Dialog>

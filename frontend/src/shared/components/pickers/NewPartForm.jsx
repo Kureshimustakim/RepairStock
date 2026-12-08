@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { Field, selectClass, useDebounced } from '@/shared/components';
+import { Field, SelectField, useDebounced } from '@/shared/components';
 import { get, post, put } from '@/shared/api/client';
 import { useMeta, useSave } from '@/shared/api/queries';
 import { CompanyModelFields, splitCompanyModel } from '@/shared/components/pickers/CompanyModelFields';
@@ -46,9 +46,8 @@ export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = 
     return (
         <div className="space-y-3">
             <Field label="Category">
-                <select className={selectClass} value={f.part_type} onChange={set('part_type')}>
-                    {meta?.part_types?.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-                </select>
+                <SelectField value={f.part_type} onChange={(v) => setF({ ...f, part_type: v })} title="Category"
+                    options={(meta?.part_types || []).map((p) => [p.key, p.label])} />
             </Field>
             <CompanyModelFields company={f.company} model={f.model} autoFocus onChange={(v) => setF({ ...f, ...v })} />
             {spec.has_mark && (
@@ -78,7 +77,7 @@ export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = 
             </div>
             <div className="flex gap-2">
                 {onCancel && <Button variant="outline" className="flex-1" onClick={onCancel}>Back</Button>}
-                <Button className="flex-1" disabled={!f.company.trim() || !f.model.trim() || priceInvalid(price) || save.isPending} onClick={() => save.mutate()}>Save part</Button>
+                <Button loading={save.isPending} className="flex-1" disabled={!f.company.trim() || !f.model.trim() || priceInvalid(price) || save.isPending} onClick={() => save.mutate()}>Save part</Button>
             </div>
         </div>
     );

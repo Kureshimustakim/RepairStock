@@ -36,6 +36,14 @@ class StockUpdate(BaseModel):
     low_limit: int = Field(ge=0)
 
 
+class StockDetails(BaseModel):
+    """Fix a part's name: company, model, mark, quality (the category stays)."""
+    company: str = Field(min_length=1, max_length=40)
+    model_name: str = Field(min_length=1, max_length=60)
+    mark: str = Field(default="", max_length=40)
+    quality: str = Field(default="", max_length=40)
+
+
 class StockAdjust(BaseModel):
     qty: int  # + adds, - removes (count correction)
     unit_cost: int = Field(default=0, ge=0)

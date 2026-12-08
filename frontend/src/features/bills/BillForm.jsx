@@ -105,7 +105,7 @@ export default function BillForm({ kind }) {
                 {paidPaise > total && <p className="text-sm text-red-700 mt-2">Paid now is more than the total.</p>}
             </Card>
             <SaveBar onPage>
-                <Button className="w-full h-12 text-base" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>
+                <Button loading={save.isPending} className="w-full h-12 text-base" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>
             </SaveBar>
 
             <PartyPicker open={partyPicker} onOpenChange={setPartyPicker} type={partyType} onPick={setParty} />

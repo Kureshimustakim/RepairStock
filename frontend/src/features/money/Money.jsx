@@ -5,7 +5,7 @@ import { ArrowLeftRight, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-rea
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Card, Chip, Empty, Field, Loading, ModeToggle, PageHeader } from '@/shared/components';
+import { AmountInput, Card, Chip, DateRangeField, Empty, Field, Loading, ModeToggle, PageHeader } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { balanceClass, confirmBalance } from '@/shared/lib/money';
 import { get, post } from '@/shared/api/client';
@@ -32,7 +32,7 @@ function OwnerMoneyDialog({ open, onOpenChange }) {
     };
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-sm">
+            <DialogContent className="sm:max-w-sm">
                 <DialogHeader><DialogTitle>Owner money</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-2">
@@ -45,7 +45,7 @@ function OwnerMoneyDialog({ open, onOpenChange }) {
                     <ModeToggle value={f.mode} onChange={(mode) => setF({ ...f, mode })} />
                     <Field label="Amount"><AmountInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} /></Field>
                     <Field label="Note (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className="h-11" /></Field>
-                    <Button className="w-full h-11" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save</Button>
+                    <Button loading={save.isPending} className="w-full h-11" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save</Button>
                 </div>
             </DialogContent>
         </Dialog>
@@ -65,7 +65,7 @@ function TransferDialog({ open, onOpenChange }) {
     };
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-sm">
+            <DialogContent className="sm:max-w-sm">
                 <DialogHeader><DialogTitle>Transfer</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-2">
@@ -77,7 +77,7 @@ function TransferDialog({ open, onOpenChange }) {
                     <p className="text-xs text-muted-foreground">{f.from_mode === 'cash' ? 'Cash deposited into the bank / GPay.' : 'Money withdrawn from the bank as cash.'}</p>
                     <Field label="Amount"><AmountInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} /></Field>
                     <Field label="Note (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className="h-11" /></Field>
-                    <Button className="w-full h-11" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save transfer</Button>
+                    <Button loading={save.isPending} className="w-full h-11" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save transfer</Button>
                 </div>
             </DialogContent>
         </Dialog>
@@ -107,10 +107,7 @@ export default function Money() {
                 <Button variant="outline" onClick={() => setOwnerOpen(true)}><Wallet className="w-4 h-4 mr-1" /> Owner money</Button>
                 <Button variant="outline" onClick={() => setTransferOpen(true)}><ArrowLeftRight className="w-4 h-4 mr-1" /> Transfer</Button>
             </div>
-            <div className="flex gap-2 items-end">
-                <label className="flex-1 text-xs text-muted-foreground">From<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 mt-1" /></label>
-                <label className="flex-1 text-xs text-muted-foreground">To<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-10 mt-1" /></label>
-            </div>
+            <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Dates" />
             {isLoading || !summary ? <Loading /> : (
                 <div className="grid gap-3 sm:grid-cols-2">
                     {['cash', 'gpay'].map((m) => {

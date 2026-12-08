@@ -34,7 +34,7 @@ export default function WhatsAppChooser() {
 
     return (
         <Dialog open={open} onOpenChange={(o) => { if (!o) finish(null); }}>
-            <DialogContent className="max-w-sm">
+            <DialogContent className="sm:max-w-sm">
                 <DialogHeader><DialogTitle>Send using</DialogTitle></DialogHeader>
                 <div className="space-y-2">
                     {choice('whatsapp', 'WhatsApp', 'Normal WhatsApp')}

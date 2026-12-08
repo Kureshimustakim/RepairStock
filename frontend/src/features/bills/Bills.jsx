@@ -3,8 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { Avatar, Chip, Empty, Loading, PageHeader, SearchBox, StickyTop, useDebounced } from '@/shared/components';
+import { Avatar, Chip, DateRangeField, Empty, Loading, PageHeader, SearchBox, StickyTop, useDebounced } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -41,10 +40,7 @@ export default function Bills() {
             </div>
             <SearchBox value={q} onChange={setQ} placeholder={isSale ? 'Bill number or retailer' : 'Bill number, supplier bill no. or supplier'} />
             </StickyTop>
-            <div className="flex gap-2">
-                <label className="flex-1 text-xs text-muted-foreground">From<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 mt-1" /></label>
-                <label className="flex-1 text-xs text-muted-foreground">To<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-10 mt-1" /></label>
-            </div>
+            <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Bill dates" />
             <div className="flex gap-1.5">
                 {STATUS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setStatus(key)}>{label}</Chip>)}
             </div>

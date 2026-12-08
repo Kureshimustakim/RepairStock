@@ -24,7 +24,7 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md max-h-[85dvh] flex flex-col">
+            <DialogContent className="sm:max-w-md flex flex-col">
                 <DialogHeader><DialogTitle>Choose {label}</DialogTitle></DialogHeader>
                 {adding ? (
                     <div className="space-y-3">
@@ -36,7 +36,7 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
                         </Field>
                         <div className="flex gap-2">
                             <Button variant="outline" className="flex-1" onClick={() => setAdding(false)}>Back</Button>
-                            <Button className="flex-1" disabled={!form.name.trim() || save.isPending} onClick={() => save.mutate()}>Save {label}</Button>
+                            <Button loading={save.isPending} className="flex-1" disabled={!form.name.trim() || save.isPending} onClick={() => save.mutate()}>Save {label}</Button>
                         </div>
                     </div>
                 ) : (

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, Card, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
+import { AmountInput, Card, DateField, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { post } from '@/shared/api/client';
 import { rupee, toPaise, todayISO } from '@/shared/lib/format';
@@ -40,9 +40,9 @@ export default function AddExpense() {
                     <Field label={category === 'School fee' ? 'Note (whose fee, which month)' : 'Note (optional)'}>
                         <Input value={note} onChange={(e) => setNote(e.target.value)} className="h-11" />
                     </Field>
-                    <Field label="Date"><Input type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} className="h-11" /></Field>
+                    <Field label="Date"><DateField value={date} onChange={setDate} max={todayISO()} title="Expense date" /></Field>
                     <SaveBar>
-                        <Button className="w-full h-12 text-base" disabled={!category || !(paise > 0) || save.isPending} onClick={async () => { if (await confirmBalance(mode, paise)) save.mutate(); }}>
+                        <Button loading={save.isPending} className="w-full h-12 text-base" disabled={!category || !(paise > 0) || save.isPending} onClick={async () => { if (await confirmBalance(mode, paise)) save.mutate(); }}>
                             Save {paise > 0 ? rupee(paise) : ''}
                         </Button>
                     </SaveBar>

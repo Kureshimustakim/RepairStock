@@ -29,10 +29,14 @@ const DialogContent = React.forwardRef(({ className, children, hideClose = false
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-border bg-popover p-6 shadow-premium-xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.97] data-[state=open]:zoom-in-[0.97] data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] rounded-2xl",
+        // Phone: a sheet from the bottom, kept above the keyboard (--kb) and
+        // scrolling inside. Tablet / computer: a centred box.
+        "fixed inset-x-0 bottom-[var(--kb,0px)] mx-auto z-50 grid w-full gap-4 bg-popover border-t border-border p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] rounded-t-3xl max-h-[calc(100dvh-var(--kb,0px)-2rem)] overflow-y-auto overscroll-contain shadow-premium-xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom " +
+        "sm:bottom-auto sm:right-auto sm:left-[50%] sm:top-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:max-w-lg sm:border sm:rounded-2xl sm:p-6 sm:max-h-[90dvh] sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:zoom-in-[0.97] sm:data-[state=closed]:zoom-out-[0.97] sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%] sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%]",
         className
       )}
       {...props}>
+      <div aria-hidden="true" className="sm:hidden mx-auto -mt-2 h-1.5 w-10 rounded-full bg-muted" />
       {children}
       {!hideClose && (
         <DialogPrimitive.Close

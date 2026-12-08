@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Input } from '@/shared/ui/input';
-import { Card, Chip, Empty, Loading, PageHeader } from '@/shared/components';
+import { Card, Chip, DateRangeField, Empty, Loading, PageHeader } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { monthName, rupee, rupeeShort } from '@/shared/lib/format';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
@@ -14,10 +13,7 @@ const TABS = [
 
 function DateRange({ from, to, setFrom, setTo }) {
     return (
-        <div className="flex gap-2">
-            <label className="flex-1 text-xs text-muted-foreground">From<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 mt-1" /></label>
-            <label className="flex-1 text-xs text-muted-foreground">To<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-10 mt-1" /></label>
-        </div>
+        <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Report dates" />
     );
 }
 

@@ -28,7 +28,7 @@ export function PartPicker({ open, onOpenChange, onPick, inStockOnly = false, al
 
     return (
         <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setAdding(false); }}>
-            <DialogContent className="max-w-lg max-h-[90dvh] flex flex-col">
+            <DialogContent className="sm:max-w-lg flex flex-col">
                 <DialogHeader><DialogTitle>{adding ? 'New part' : title}</DialogTitle></DialogHeader>
                 {adding ? (
                     <div className="overflow-y-auto"><NewPartForm initialModel={q} onCancel={() => setAdding(false)} onSaved={(row) => { setAdding(false); onPick(row); onOpenChange(false); }} /></div>

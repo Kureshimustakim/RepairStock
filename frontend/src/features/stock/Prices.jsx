@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Chip, Empty, Field, Loading, PageHeader, SearchBox, selectClass, useDebounced } from '@/shared/components';
+import { AmountInput, Chip, Empty, Field, Loading, PageHeader, SearchBox, SelectField, useDebounced } from '@/shared/components';
 import { del, get, put } from '@/shared/api/client';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
 import { partTypeLabel, useMeta, useSave } from '@/shared/api/queries';
@@ -61,13 +61,12 @@ export default function Prices() {
             )}
             <Dialog open={!!form} onOpenChange={(v) => !v && setForm(null)}>
                 {form && (
-                    <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
+                    <DialogContent className="sm:max-w-md overflow-y-auto">
                         <DialogHeader><DialogTitle>{form.id ? 'Edit price' : 'New price'}</DialogTitle></DialogHeader>
                         <div className="space-y-3">
                             <Field label="Category">
-                                <select className={selectClass} value={form.part_type} onChange={set('part_type')} disabled={!!form.id}>
-                                    {meta?.part_types?.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-                                </select>
+                                <SelectField value={form.part_type} onChange={(v) => setForm({ ...form, part_type: v })} disabled={!!form.id} title="Category"
+                                    options={(meta?.part_types || []).map((p) => [p.key, p.label])} />
                             </Field>
                             <CompanyModelFields company={form.company} model={form.model_name} disabled={!!form.id}
                                 onChange={(v) => setForm({ ...form, company: v.company, model_name: v.model })} />
@@ -83,7 +82,7 @@ export default function Prices() {
                             <div className="grid grid-cols-2 gap-2"><Field label="Part price"><AmountInput value={form.dp} onChange={set('dp')} /></Field><Field label="Fitting"><AmountInput value={form.df} onChange={set('df')} /></Field></div>
                             <div className="flex gap-2 pt-1">
                                 {form.id && <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Delete" onClick={async () => (await askConfirm({ title: 'Remove this price?', confirmText: 'Remove' })) && remove.mutate(form.id)}><Trash2 className="w-4 h-4" /></Button>}
-                                <Button className="flex-1 h-11" disabled={!form.company.trim() || !form.model_name.trim() || bad || save.isPending} onClick={() => save.mutate()}>Save price</Button>
+                                <Button loading={save.isPending} className="flex-1 h-11" disabled={!form.company.trim() || !form.model_name.trim() || bad || save.isPending} onClick={() => save.mutate()}>Save price</Button>
                             </div>
                         </div>
                     </DialogContent>

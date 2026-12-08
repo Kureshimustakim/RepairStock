@@ -114,7 +114,7 @@ export function ShopProfileCard() {
                     ))}
                     <div className="grid grid-cols-2 gap-2 pt-1">
                         <Button variant="outline" onClick={() => setF(null)}>Cancel</Button>
-                        <Button disabled={!f.shop_name?.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button>
+                        <Button loading={save.isPending} disabled={!f.shop_name?.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button>
                     </div>
                 </div>
             )}

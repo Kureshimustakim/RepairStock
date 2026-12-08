@@ -8,6 +8,7 @@
     "@capacitor/cli": "^7.6.8",
     "@capacitor/core": "^7.6.8",
     "@capacitor/filesystem": "7",
+    "@capacitor/keyboard": "7",
     "@capacitor/share": "7",
     "@radix-ui/react-checkbox": "^1.2.3",
     "@radix-ui/react-dialog": "^1.1.11",

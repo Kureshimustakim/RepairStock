@@ -1185,6 +1185,11 @@
   dependencies:
     "@capacitor/synapse" "^1.0.3"
 
+"@capacitor/keyboard@7":
+  version "7.0.6"
+  resolved "https://registry.yarnpkg.com/@capacitor/keyboard/-/keyboard-7.0.6.tgz#730e0fd969f488a0562a98dc2a3f936f2a449c0c"
+  integrity sha512-mH9EHo4EnBA9zJAi6domGVB/PdEkcm0h27nJDHG4Y3fd2oKsheCxDRXlYrbgj8hcyQPe0cGWqAfzfwKzkWQoFQ==
+
 "@capacitor/share@7":
   version "7.0.4"
   resolved "https://registry.yarnpkg.com/@capacitor/share/-/share-7.0.4.tgz#8906308aad5d74be0fc3853e4f5262a74726d7d4"

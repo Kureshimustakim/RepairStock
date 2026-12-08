@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api import deps
 from app.db.session import db_manager
-from app.schemas.catalog import CategoryIn, CategoryUpdate, ModelIn, PriceIn, StockAdjust, StockIn, StockUpdate
+from app.schemas.catalog import StockDetails, CategoryIn, CategoryUpdate, ModelIn, PriceIn, StockAdjust, StockIn, StockUpdate
 from app.services import catalog as service
 
 
@@ -73,6 +73,11 @@ async def get_stock(stock_id: str):
 @router.put("/stock/{stock_id}")
 async def update_stock(stock_id: str, body: StockUpdate):
     return await service.update_stock(db_manager.db, stock_id=stock_id, body=body)
+
+
+@router.put("/stock/{stock_id}/details")
+async def edit_stock_details(stock_id: str, body: StockDetails):
+    return await service.edit_stock_details(db_manager.db, stock_id=stock_id, body=body)
 
 
 @router.post("/stock/{stock_id}/adjust")

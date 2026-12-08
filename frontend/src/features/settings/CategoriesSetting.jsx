@@ -51,7 +51,7 @@ export function CategoriesSetting() {
                     {form.in_use && <p className="text-xs text-muted-foreground">Mark / Quality can't change while stock or prices use this category.</p>}
                     <div className="grid grid-cols-2 gap-2">
                         <Button variant="outline" onClick={() => setForm(null)}>Cancel</Button>
-                        <Button disabled={!form.label?.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button>
+                        <Button loading={save.isPending} disabled={!form.label?.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button>
                     </div>
                 </div>
             ) : (

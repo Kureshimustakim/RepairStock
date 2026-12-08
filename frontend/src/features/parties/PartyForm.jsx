@@ -42,7 +42,7 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved }) 
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent className="sm:max-w-md">
                 <DialogHeader><DialogTitle>{party ? 'Edit' : 'New'} {type}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                     <Field label={type === 'retailer' ? 'Shop name' : 'Name'}><Input value={f.name} onChange={set('name')} className="h-11" autoFocus /></Field>
@@ -53,18 +53,18 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved }) 
                             <AmountInput value={f.opening} onChange={(v) => setF({ ...f, opening: v })} />
                         </Field>
                     )}
-                    <Button className="w-full h-11" disabled={!f.name.trim() || Number.isNaN(toPaise(f.opening)) || save.isPending} onClick={() => save.mutate()}>Save</Button>
+                    <Button loading={save.isPending} className="w-full h-11" disabled={!f.name.trim() || Number.isNaN(toPaise(f.opening)) || save.isPending} onClick={() => save.mutate()}>Save</Button>
                     {party && (
                         <div className="border-t border-border pt-4 mt-2 space-y-3">
                             <Field label="Opening balance" hint="Entered wrong? Correct it here. The ledger keeps the old entry and adds a correction.">
                                 <div className="flex gap-2">
                                     <AmountInput value={fix} onChange={setFix} />
-                                    <Button variant="outline" className="h-11" onClick={askFix}
+                                    <Button loading={fixOpening.isPending} variant="outline" className="h-11" onClick={askFix}
                                         disabled={Number.isNaN(fixPaise) || fixPaise === (party.opening_balance || 0) || fixOpening.isPending}>Correct</Button>
                                 </div>
                             </Field>
                             <div>
-                                <Button variant="outline" className="w-full h-11" disabled={setActive.isPending || (!inactive && party.balance !== 0)}
+                                <Button loading={setActive.isPending} variant="outline" className="w-full h-11" disabled={setActive.isPending || (!inactive && party.balance !== 0)}
                                     onClick={() => setActive.mutate()}>{inactive ? 'Make active again' : 'Make inactive'}</Button>
                                 <p className="text-xs text-muted-foreground mt-1">
                                     {!inactive && party.balance !== 0 ? 'The balance must be zero before making it inactive. ' : ''}
