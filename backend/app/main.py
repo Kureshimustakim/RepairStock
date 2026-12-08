@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime, timezone
 
 from app.services.common import BusinessError
+from app.services.categories import seed_defaults as seed_categories
 
 # Setup logging
 logging.basicConfig(
@@ -63,6 +64,10 @@ class SecurityHeadersMiddleware:
 async def lifespan(app: FastAPI):
     await db_manager.connect_to_database()
     await bootstrap_owner()
+    try:
+        await seed_categories(db_manager.db)
+    except Exception:  # never stop the server from starting over this
+        logger.exception("Could not create the default categories")
     yield
     await db_manager.close_database_connection()
 

@@ -9,6 +9,7 @@ import { get, post } from '../../lib/api';
 import { rupee, toPaise } from '../../lib/format';
 import { useSave, useShop } from '../../lib/queries';
 import { accountMessage, openWhatsApp } from '../../lib/whatsapp';
+import { confirmBalance } from '../../lib/money';
 
 /** Retailer pays any amount (part or full), or the owner pays a supplier. */
 export default function ReceivePayment({ type }) {
@@ -73,7 +74,7 @@ export default function ReceivePayment({ type }) {
                     </Field>
                     <ModeToggle value={mode} onChange={setMode} />
                     <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} className="h-11" /></Field>
-                    <Button className="w-full h-12 text-base" disabled={!party || !(paise > 0) || save.isPending} onClick={() => save.mutate()}>
+                    <Button className="w-full h-12 text-base" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate(); }}>
                         Save {paise > 0 ? rupee(paise) : ''}
                     </Button>
                 </div>

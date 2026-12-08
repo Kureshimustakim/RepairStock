@@ -8,6 +8,7 @@ import { PartPicker, PartyPicker } from '../../components/Pickers';
 import { get, post } from '../../lib/api';
 import { paiseToInput, rupee, toPaise } from '../../lib/format';
 import { useSave } from '../../lib/queries';
+import { confirmBalance } from '../../lib/money';
 
 /**
  * One bill, several parts. kind = "sale" (to a retailer, at the retailer
@@ -102,7 +103,7 @@ export default function BillForm({ kind }) {
                 </Field>
                 {paidPaise > 0 && <div className="mt-3"><ModeToggle value={mode} onChange={setMode} /></div>}
                 {paidPaise > total && <p className="text-sm text-red-500 mt-2">Paid now is more than the total.</p>}
-                <Button className="w-full h-12 text-base mt-4" disabled={!valid || save.isPending} onClick={() => save.mutate()}>Save {isSale ? 'bill' : 'purchase'}</Button>
+                <Button className="w-full h-12 text-base mt-4" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}</Button>
             </Card>
 
             <PartyPicker open={partyPicker} onOpenChange={setPartyPicker} type={partyType} onPick={setParty} />

@@ -13,11 +13,13 @@ logger = logging.getLogger(__name__)
 INDEXES = [
     ("users", "id", {"unique": True}),
     ("users", "username", {"unique": True}),
+    ("categories", "key", {"unique": True}),
     ("phone_models", "id", {"unique": True}),
     ("phone_models", "key", {"unique": True}),
     ("stock", "id", {"unique": True}),
     ("stock", "key", {"unique": True}),  # model + part type + mark + quality
     ("stock", [("model_key", 1), ("part_type", 1)], {}),
+    ("stock", [("company_key", 1)], {}),
     ("prices", "id", {"unique": True}),
     ("prices", "key", {"unique": True}),  # model + part type + quality
     ("retailers", "id", {"unique": True}),

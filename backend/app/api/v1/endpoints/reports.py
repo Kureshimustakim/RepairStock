@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends
 from app.api import deps
 from app.db.session import db_manager
 from app.services import cash, stock
-from app.services.common import PART_TYPE_MAP, today
+from app.services import categories as cat_service
+from app.services.common import today
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
@@ -42,11 +43,12 @@ async def home():
 async def stock_value():
     """Stock value at cost price, by part type, then mark."""
     db = db_manager.db
+    cats = await cat_service.category_map(db)
     groups = {}
     total = 0
     async for r in db.stock.find({"count": {"$gt": 0}}, {"_id": 0}):
         pt = groups.setdefault(r["part_type"], {
-            "part_type": r["part_type"], "label": PART_TYPE_MAP.get(r["part_type"], {}).get("label", r["part_type"]),
+            "part_type": r["part_type"], "label": cat_service.label_of(cats, r["part_type"]),
             "count": 0, "value": 0, "marks": {},
         })
         mark_name = r["mark"] or "-"
@@ -66,6 +68,7 @@ async def stock_value():
 async def loss_report(date_from: str = "", date_to: str = ""):
     """Loss (quantity and amount at cost) by part type, mark and quality, by month."""
     db = db_manager.db
+    cats = await cat_service.category_map(db)
     query = {"state": "loss"}
     if date_from or date_to:
         query["loss_date"] = {k: v for k, v in (("$gte", date_from), ("$lte", date_to)) if v}
@@ -76,7 +79,7 @@ async def loss_report(date_from: str = "", date_to: str = ""):
         key = (month, d["part_type"], d["mark"], d["quality"])
         row = rows.setdefault(key, {
             "month": month, "part_type": d["part_type"],
-            "part_label": PART_TYPE_MAP.get(d["part_type"], {}).get("label", d["part_type"]),
+            "part_label": cat_service.label_of(cats, d["part_type"]),
             "mark": d["mark"], "quality": d["quality"], "qty": 0, "amount": 0,
         })
         row["qty"] += d["qty"]

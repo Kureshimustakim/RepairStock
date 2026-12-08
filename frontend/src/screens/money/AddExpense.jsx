@@ -7,6 +7,7 @@ import { cn } from '../../lib/utils';
 import { post } from '../../lib/api';
 import { rupee, toPaise, todayISO } from '../../lib/format';
 import { useMeta, useSave } from '../../lib/queries';
+import { confirmBalance } from '../../lib/money';
 
 export default function AddExpense() {
     const navigate = useNavigate();
@@ -40,7 +41,7 @@ export default function AddExpense() {
                         <Input value={note} onChange={(e) => setNote(e.target.value)} className="h-11" />
                     </Field>
                     <Field label="Date"><Input type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} className="h-11" /></Field>
-                    <Button className="w-full h-12 text-base" disabled={!category || !(paise > 0) || save.isPending} onClick={() => save.mutate()}>
+                    <Button className="w-full h-12 text-base" disabled={!category || !(paise > 0) || save.isPending} onClick={async () => { if (await confirmBalance(mode, paise)) save.mutate(); }}>
                         Save {paise > 0 ? rupee(paise) : ''}
                     </Button>
                 </div>

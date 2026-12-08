@@ -28,6 +28,19 @@ class ExpenseIn(BaseModel):
     date: Optional[str] = None
 
 
+class OwnerMoney(BaseModel):
+    direction: str  # in = owner adds money, out = owner takes money
+    mode: str
+    amount: int = Field(gt=0)
+    note: str = Field(default="", max_length=200)
+
+
+class TransferIn(BaseModel):
+    from_mode: str  # cash -> gpay or gpay -> cash
+    amount: int = Field(gt=0)
+    note: str = Field(default="", max_length=200)
+
+
 class OpeningCash(BaseModel):
     cash: int = Field(default=0, ge=0)
     gpay: int = Field(default=0, ge=0)
@@ -73,6 +86,44 @@ async def add_expense(body: ExpenseIn):
             ref_type="payment", ref_id=pay_id, note=clean(body.note) or None, date=body.date or today(),
             payment_id=pay_id, session=s,
         )
+
+
+@router.post("/owner")
+async def owner_money(body: OwnerMoney):
+    """Owner's own money put into the shop (in) or taken out (out). Not
+    income or expense; it only moves the Cash or GPay balance."""
+    if body.direction not in ("in", "out"):
+        raise BusinessError("Choose Add money or Take money")
+    cash.check_mode(body.mode)
+    pay_id = new_id()
+    async with transaction() as s:
+        return await cash.record(
+            db_manager.db, body.direction, body.mode, body.amount,
+            purpose="owner_in" if body.direction == "in" else "owner_out",
+            ref_type="payment", ref_id=pay_id, note=clean(body.note) or None, payment_id=pay_id, session=s,
+        )
+
+
+@router.post("/transfer")
+async def transfer(body: TransferIn):
+    """Cash deposited into the bank (cash -> gpay) or withdrawn (gpay -> cash).
+    Two entries with the same reference, so Cancel undoes both."""
+    cash.check_mode(body.from_mode)
+    to_mode = "gpay" if body.from_mode == "cash" else "cash"
+    pay_id = new_id()
+    note = clean(body.note) or None
+    async with transaction() as s:
+        out = await cash.record(db_manager.db, "out", body.from_mode, body.amount, purpose="transfer",
+                                ref_type="payment", ref_id=pay_id, note=note, payment_id=pay_id, session=s)
+        await cash.record(db_manager.db, "in", to_mode, body.amount, purpose="transfer",
+                          ref_type="payment", ref_id=pay_id, note=note, session=s)
+    return out
+
+
+@router.get("/balances")
+async def current_balances():
+    """Current Cash and GPay balance, used to warn before going minus."""
+    return await cash.balances(db_manager.db)
 
 
 @router.post("/{payment_id}/cancel")

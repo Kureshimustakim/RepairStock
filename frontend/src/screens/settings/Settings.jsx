@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ChevronDown, Download, KeyRound, LogOut, MessageCircle, Pencil, Upload, Wallet } from 'lucide-react';
+import { ChevronDown, Download, KeyRound, LogOut, MessageCircle, Pencil, Plus, Tags, Trash2, Upload, Wallet } from 'lucide-react';
+import { Checkbox } from '../../components/ui/checkbox';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { AmountInput, Field, PageHeader } from '../../components/common';
 import { cn } from '../../lib/utils';
 import { getWhatsAppPref, setWhatsAppPref } from '../../lib/whatsapp';
-import { axiosInstance, get, post, put } from '../../lib/api';
+import { axiosInstance, del, get, post, put } from '../../lib/api';
 import { paiseToInput, toPaise, todayISO } from '../../lib/format';
 import { useSave, useShop } from '../../lib/queries';
 import { downloadCsv, downloadZip } from '../../lib/files';
@@ -147,6 +148,57 @@ function Section({ icon: Icon, title, subtitle, children }) {
     );
 }
 
+/** Categories: add, rename, delete (only if unused), with Mark / Quality ticks. */
+function CategoriesSetting() {
+    const { data: cats = [] } = useQuery({ queryKey: ['/catalog/categories'], queryFn: () => get('/catalog/categories') });
+    const [form, setForm] = useState(null); // { key?, label, has_mark, has_quality }
+    const save = useSave(() => (form.key
+        ? put(`/catalog/categories/${form.key}`, { label: form.label, has_mark: form.has_mark, has_quality: form.has_quality })
+        : post('/catalog/categories', { label: form.label, has_mark: form.has_mark, has_quality: form.has_quality })),
+    { success: 'Category saved', onDone: () => setForm(null) });
+    const remove = useSave((key) => del(`/catalog/categories/${key}`), { success: 'Category deleted' });
+    const tick = (field, label, locked) => (
+        <label className={cn('flex items-center gap-2 text-sm', locked && 'opacity-60')}>
+            <Checkbox checked={!!form[field]} disabled={locked} onCheckedChange={(v) => setForm({ ...form, [field]: !!v })} /> {label}
+        </label>
+    );
+    return (
+        <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">Part groups in Stock and Prices. Mark = brand of the part (Mercury, Ticon...). Quality = AAA, OLED...</p>
+            {cats.map((c) => (
+                <div key={c.key} className="flex items-center justify-between gap-2 py-2 border-b border-border last:border-0">
+                    <div className="min-w-0">
+                        <p className="font-semibold">{c.label}</p>
+                        <p className="text-xs text-muted-foreground">{[c.has_mark && 'Mark', c.has_quality && 'Quality'].filter(Boolean).join(' + ') || 'No mark or quality'}</p>
+                    </div>
+                    <div className="flex gap-1">
+                        <button type="button" aria-label={`Edit ${c.label}`} onClick={() => setForm({ ...c })} className="w-9 h-9 rounded-full hover:bg-muted flex items-center justify-center text-primary"><Pencil size={16} /></button>
+                        <button type="button" aria-label={`Delete ${c.label}`} disabled={c.in_use || remove.isPending}
+                            title={c.in_use ? 'Used by stock or prices' : 'Delete'}
+                            onClick={() => window.confirm(`Delete ${c.label}?`) && remove.mutate(c.key)}
+                            className="w-9 h-9 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground disabled:opacity-30"><Trash2 size={16} /></button>
+                    </div>
+                </div>
+            ))}
+            {form ? (
+                <div className="rounded-xl border border-border p-3 space-y-3">
+                    <Field label={form.key ? 'Rename category' : 'New category'}>
+                        <Input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Speaker" className="h-11" autoFocus />
+                    </Field>
+                    <div className="flex gap-4">{tick('has_mark', 'Has Mark', form.in_use)}{tick('has_quality', 'Has Quality', form.in_use)}</div>
+                    {form.in_use && <p className="text-xs text-muted-foreground">Mark / Quality can't change while stock or prices use this category.</p>}
+                    <div className="grid grid-cols-2 gap-2">
+                        <Button variant="outline" onClick={() => setForm(null)}>Cancel</Button>
+                        <Button disabled={!form.label?.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button>
+                    </div>
+                </div>
+            ) : (
+                <Button variant="outline" className="w-full" onClick={() => setForm({ label: '', has_mark: false, has_quality: false })}><Plus className="w-4 h-4 mr-1" /> Add category</Button>
+            )}
+        </div>
+    );
+}
+
 function WhatsAppSetting() {
     const [pref, setPref] = useState(getWhatsAppPref());
     const options = [['whatsapp', 'WhatsApp'], ['business', 'WhatsApp Business'], ['', 'Ask every time']];
@@ -247,6 +299,9 @@ export default function Settings({ onLogout }) {
             <div className="rounded-3xl bg-card border border-border shadow-sm overflow-hidden">
                 <Section icon={MessageCircle} title="WhatsApp" subtitle="Normal WhatsApp or WhatsApp Business">
                     <WhatsAppSetting />
+                </Section>
+                <Section icon={Tags} title="Categories" subtitle="Display, Battery, Middle...">
+                    <CategoriesSetting />
                 </Section>
                 <Section icon={Upload} title="Import from CSV" subtitle="Retailers, suppliers and stock">
                     <p className="text-xs text-muted-foreground mb-1">Download the sample, fill it in Excel or Google Sheets, save as CSV and import. Every row is checked first; if any row is wrong, nothing is saved.</p>

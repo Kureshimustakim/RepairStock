@@ -15,7 +15,8 @@ from app.api.v1.endpoints.catalog import find_or_create_stock, normalise_part
 from app.api.v1.endpoints.parties import PartyIn, create_party
 from app.db.session import db_manager, transaction
 from app.services import stock as stock_service
-from app.services.common import PART_TYPES, BusinessError, clean, norm_key, paise_to_rupees, rupees_to_paise, today
+from app.services import categories as cat_service
+from app.services.common import BusinessError, clean, norm_key, paise_to_rupees, rupees_to_paise, today
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
@@ -29,16 +30,15 @@ SAMPLES = {
         [["Mercury Parts", "9800000001", "Ahmedabad", "12000"]],
     ),
     "stock": (
-        ["phone_model", "part_type", "mark", "quality", "count", "cost_price", "low_limit"],
+        ["category", "company", "model", "mark", "quality", "count", "cost_price", "low_limit"],
         [
-            ["Vivo Y200", "Display", "Mercury", "AAA", "2", "650", "1"],
-            ["Vivo Y200", "Display", "Mercury", "OLED", "5", "1100", "2"],
-            ["Vivo Y200", "Battery", "Ticon", "", "3", "350", "1"],
-            ["Vivo Y200", "Charging port", "", "", "4", "60", "2"],
+            ["Display", "Vivo", "Y200", "Mercury", "AAA", "2", "650", "1"],
+            ["Display", "Samsung", "S24 Ultra", "FLYCDI", "AMOLED", "1", "4500", "1"],
+            ["Battery", "Vivo", "Y200", "Ticon", "", "3", "350", "1"],
+            ["Middle", "Vivo", "Y200", "", "", "4", "200", "2"],
         ],
     ),
 }
-PART_BY_LABEL = {norm_key(p["label"]): p["key"] for p in PART_TYPES} | {p["key"]: p["key"] for p in PART_TYPES}
 MAX_ROWS = 5000
 
 
@@ -139,28 +139,33 @@ async def import_csv(kind: str, file: UploadFile = File(...)):
         return {"saved": len(parsed), "errors": []}
 
     # stock
+    cats = await cat_service.list_categories(db)
+    by_label = {norm_key(c["label"]): c["key"] for c in cats} | {c["key"]: c["key"] for c in cats}
     seen = set()
     for i, row in enumerate(rows, start=2):
-        part_type = PART_BY_LABEL.get(norm_key(row.get("part_type")))
-        if not row.get("phone_model"):
-            errors.append(f"Row {i}: phone_model is empty")
+        part_type = by_label.get(norm_key(row.get("category")))
+        if not clean(row.get("company")):
+            errors.append(f"Row {i}: company is empty")
+        if not clean(row.get("model")):
+            errors.append(f"Row {i}: model is empty")
         if not part_type:
-            errors.append(f"Row {i}: part_type '{row.get('part_type')}' is not one of Display, Battery, Charging port, Back panel, Middle, Camera glass")
+            names = ", ".join(c["label"] for c in cats)
+            errors.append(f"Row {i}: category '{row.get('category')}' is not one of {names}")
             continue
-        mark, quality = normalise_part(part_type, row.get("mark", ""), row.get("quality", ""))
-        key = (norm_key(row.get("phone_model")), part_type, norm_key(mark), norm_key(quality))
+        _, mark, quality = await normalise_part(db, part_type, row.get("mark", ""), row.get("quality", ""))
+        key = (norm_key(f"{row.get('company')} {row.get('model')}"), part_type, norm_key(mark), norm_key(quality))
         if key in seen:
             errors.append(f"Row {i}: the same part appears twice")
         seen.add(key)
         count = _count(row.get("count"), errors, i, "count")
         cost = _amount(row.get("cost_price"), errors, i, "cost_price")
         low = _count(row.get("low_limit"), errors, i, "low_limit")
-        parsed.append((row.get("phone_model", "")[:60], part_type, mark, quality, count, cost, low))
+        parsed.append((clean(row.get("company"))[:40], clean(row.get("model"))[:60], part_type, mark, quality, count, cost, low))
     if errors:
         return {"saved": 0, "errors": errors[:50]}
     async with transaction() as s:
-        for model_name, part_type, mark, quality, count, cost, low in parsed:
-            row = await find_or_create_stock(db, model_name, part_type, mark, quality, low, s)
+        for company, model, part_type, mark, quality, count, cost, low in parsed:
+            row = await find_or_create_stock(db, company, model, part_type, mark, quality, low, s)
             if low:
                 await db.stock.update_one({"id": row["id"]}, {"$set": {"low_limit": low}}, session=s)
             if count:
@@ -174,7 +179,7 @@ EXPORTS = {
     "retailers.csv": ("retailers", ["name", "mobile", "address", "opening_balance", "balance"], ["opening_balance", "balance"]),
     "suppliers.csv": ("suppliers", ["name", "mobile", "address", "opening_balance", "balance"], ["opening_balance", "balance"]),
     "ledgers.csv": ("ledger_lines", ["date", "party_type", "party_name", "kind", "amount", "balance_after", "mode", "note"], ["amount", "balance_after"]),
-    "stock.csv": ("stock", ["model_name", "part_type", "mark", "quality", "count", "total_cost", "low_limit"], ["total_cost"]),
+    "stock.csv": ("stock", ["part_type", "company", "model_name", "mark", "quality", "count", "total_cost", "low_limit"], ["total_cost"]),
     "cash_gpay_flow.csv": ("payments", ["date", "direction", "mode", "amount", "purpose", "category", "party_name", "note"], ["amount"]),
     "repairs.csv": ("repairs", ["date", "token", "customer_type", "customer_name", "customer_phone", "retailer_name", "phone_model", "problem", "status", "total", "paid_now", "mode"], ["total", "paid_now"]),
     "sales.csv": ("sales", ["date", "bill_no", "retailer_name", "total", "paid_now", "mode", "status"], ["total", "paid_now"]),

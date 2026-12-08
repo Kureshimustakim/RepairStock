@@ -81,3 +81,10 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
 - [x] Receipt/slip share opens the customer's WhatsApp chat with the PDF attached (jid intent), share sheet fallback
 - [x] Settings: Samsung-style shop profile card (logo/initials), tap to expand read-only details, pen to edit; missing UPI/mobile hint; other sections as icon rows
 - Sales, purchases, stock, reports unchanged.
+
+## Round 3 - Stock view, categories, company, Cash/GPay (built 2026-12-08; waiting for APK #4 test)
+- [x] Categories in DB (Settings: add / rename / delete-if-unused, has Mark / has Quality). Start: Display (mark+quality), Battery (mark), Middle (none). UI says "Category" (API keeps part_type)
+- [x] Company + Model split (free text with suggestions) in Add part, purchase, prices, pickers, CSV
+- [x] Stock screen: List | Table switch (remembered), filters (category, company, low, search), sort (category, company, model, count, value)
+- [x] Cash/GPay: warn before going minus (continue/cancel); owner Add/Take money; Transfer Cash<->GPay; minus in red (Home, Money); new entries cancellable
+- [x] Push the committed workflow v5 change with this batch

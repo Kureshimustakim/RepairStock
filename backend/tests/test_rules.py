@@ -33,11 +33,11 @@ def test_login_is_owner_only(client, mongo):
 
 @pytest.fixture(scope="module")
 def setup(api):
-    display = api.post("/catalog/stock", {"model_name": "Vivo Y200", "part_type": "display", "mark": "Mercury",
+    display = api.post("/catalog/stock", {"company": "Vivo", "model_name": "Y200", "part_type": "display", "mark": "Mercury",
                                           "quality": "AAA", "count": 2, "unit_cost": 600 * R, "low_limit": 1})
-    battery = api.post("/catalog/stock", {"model_name": "vivo y200", "part_type": "battery", "mark": "Ticon",
+    battery = api.post("/catalog/stock", {"company": "vivo", "model_name": "y200", "part_type": "battery", "mark": "Ticon",
                                           "quality": "ignored", "low_limit": 2})
-    api.put("/catalog/prices", {"model_name": "Vivo Y200", "part_type": "display", "quality": "AAA",
+    api.put("/catalog/prices", {"company": "Vivo", "model_name": "Y200", "part_type": "display", "quality": "AAA",
                                 "retailer": {"part": 700 * R, "fitting": 200 * R},
                                 "direct": {"part": 900 * R, "fitting": 300 * R}})
     retailer = api.post("/retailers", {"name": "Shree Mobile", "mobile": "9876543210", "opening_balance": 1000 * R})
@@ -58,7 +58,7 @@ def test_stock_structure(api, setup):
     assert setup["display"]["label"] == "Vivo Y200 Display Mercury AAA"
     assert setup["display"]["count"] == 2 and setup["display"]["avg_cost"] == 600 * R
     # Battery has a mark only; the model name is matched case-insensitively.
-    assert setup["battery"]["quality"] == "" and setup["battery"]["model_name"] == "Vivo Y200"
+    assert setup["battery"]["quality"] == "" and setup["battery"]["model_name"] == "Y200" and setup["battery"]["company"] == "Vivo"
     assert len(api.get("/catalog/models")) == 1
     low = api.get("/catalog/stock?low=true")
     assert [r["id"] for r in low] == [setup["battery"]["id"]]  # 0 <= 2; display 2 > 1
@@ -216,14 +216,14 @@ def test_history_explains_every_count(api, setup, mongo):
 
 def test_csv_import_checks_every_row(api, mongo):
     sample = api.get("/data/sample/stock").content.decode("utf-8-sig")
-    assert sample.startswith("phone_model,part_type,mark,quality,count,cost_price")
-    bad = "phone_model,part_type,mark,quality,count,cost_price\nRedmi 12,Display,Mercury,OLED,2,1100\nRedmi 12,Speaker,,,1,50\n"
+    assert sample.startswith("category,company,model,mark,quality,count,cost_price")
+    bad = "category,company,model,mark,quality,count,cost_price\nDisplay,Redmi,12,Mercury,OLED,2,1100\nSpeaker,Redmi,12,,,1,50\n"
     res = api.post("/data/import/stock", files={"file": ("s.csv", bad, "text/csv")})
     assert res["saved"] == 0 and "Speaker" in res["errors"][0]
     assert mongo.phone_models.count_documents({"key": "redmi 12"}) == 0  # nothing saved
-    good = "phone_model,part_type,mark,quality,count,cost_price\nRedmi 12,Display,Mercury,OLED,2,1100.50\nRedmi 12,Charging port,x,y,3,40\n"
+    good = "category,company,model,mark,quality,count,cost_price\nDisplay,Redmi,12,Mercury,OLED,2,1100.50\nMiddle,Redmi,12,x,y,3,40\n"
     assert api.post("/data/import/stock", files={"file": ("s.csv", good, "text/csv")})["saved"] == 2
-    port = next(r for r in api.get("/catalog/stock?q=redmi port"))
+    port = next(r for r in api.get("/catalog/stock?q=redmi middle"))
     assert port["mark"] == "" and port["count"] == 3 and port["total_cost"] == 120 * R
     retailers = "shop_name,mobile,address,opening_balance\nOm Telecom,9123456780,Station Road,250.75\n"
     assert api.post("/data/import/retailers", files={"file": ("r.csv", retailers, "text/csv")})["saved"] == 1
@@ -253,6 +253,8 @@ def test_screen_endpoints(api, setup):
     assert api.get(f"/catalog/stock/{setup['battery']['id']}/price")["total"] is None  # no price for battery yet
     assert api.get(f"/catalog/stock/{setup['display']['id']}/history")[0]["count_after"] == row["count"]
     assert api.get("/catalog/models?q=y200")[0]["name"] == "Vivo Y200"
+    assert "Vivo" in meta["companies"]
+    assert all(r["company"] == "Vivo" for r in api.get("/catalog/stock", params={"company": "vivo"}))
     assert api.get("/payments/opening") == {"cash": 5000 * R, "gpay": 2000 * R}
     counts = api.get("/repairs/counts")
     assert counts["delivered"] >= 2 and counts["returned"] == 1
@@ -264,3 +266,32 @@ def test_screen_endpoints(api, setup):
     bill = api.get(f"/documents/sale/{setup['sale']['id']}")
     assert bill.content[:4] == b"%PDF"
     assert api.post("/auth/change-password", expect=400, json={"current_password": "wrong", "new_password": "x"})
+
+
+def test_categories_can_be_added_renamed_and_deleted(api, setup):
+    cats = api.get("/catalog/categories")
+    assert [c["key"] for c in cats][:3] == ["display", "battery", "middle"]
+    assert next(c for c in cats if c["key"] == "display")["in_use"]
+    spk = api.post("/catalog/categories", {"label": "Speaker", "has_mark": True})
+    api.post("/catalog/categories", expect=400, json={"label": "speaker"})  # duplicate
+    row = api.post("/catalog/stock", {"company": "Oppo", "model_name": "A78", "part_type": spk["key"], "mark": "Ticon",
+                                      "quality": "dropped"})
+    assert row["label"] == "Oppo A78 Speaker Ticon" and row["quality"] == ""
+    api.put(f"/catalog/categories/{spk['key']}", expect=400, json={"has_quality": True})  # in use
+    api.put(f"/catalog/categories/{spk['key']}", {"label": "Loud speaker"})
+    assert api.get(f"/catalog/stock/{row['id']}")["label"] == "Oppo A78 Loud speaker Ticon"
+    api.delete(f"/catalog/categories/{spk['key']}", expect=400)  # in use
+    tmp = api.post("/catalog/categories", {"label": "Camera glass"})
+    api.delete(f"/catalog/categories/{tmp['key']}")
+    assert tmp["key"] not in [c["key"] for c in api.get("/catalog/categories")]
+
+
+def test_owner_money_and_transfer(api, setup):
+    before = api.get("/payments/balances")
+    api.post("/payments/owner", {"direction": "in", "mode": "cash", "amount": 1000 * R, "note": "From home"})
+    t = api.post("/payments/transfer", {"from_mode": "cash", "amount": 400 * R})
+    after = api.get("/payments/balances")
+    assert after == {"cash": before["cash"] + 600 * R, "gpay": before["gpay"] + 400 * R}
+    api.post(f"/payments/{t['id']}/cancel")  # both sides of the transfer are undone
+    assert api.get("/payments/balances") == {"cash": before["cash"] + 1000 * R, "gpay": before["gpay"]}
+    api.post("/payments/owner", expect=400, json={"direction": "sideways", "mode": "cash", "amount": 1})

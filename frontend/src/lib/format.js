@@ -4,15 +4,16 @@ const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 
 export function rupee(paise) {
     const value = (paise || 0) / 100;
-    return `₹${inr.format(value)}`;
+    return `${value < 0 ? '-' : ''}₹${inr.format(Math.abs(value))}`;
 }
 
 /** Big amounts the Indian way: ₹1.25 L, ₹2.4 Cr. */
 export function rupeeShort(paise) {
     const value = (paise || 0) / 100;
     const abs = Math.abs(value);
-    if (abs >= 1e7) return `₹${(value / 1e7).toFixed(2).replace(/\.?0+$/, '')} Cr`;
-    if (abs >= 1e5) return `₹${(value / 1e5).toFixed(2).replace(/\.?0+$/, '')} L`;
+    const sign = value < 0 ? '-' : '';
+    if (abs >= 1e7) return `${sign}₹${(abs / 1e7).toFixed(2).replace(/\.?0+$/, '')} Cr`;
+    if (abs >= 1e5) return `${sign}₹${(abs / 1e5).toFixed(2).replace(/\.?0+$/, '')} L`;
     return rupee(paise);
 }
 

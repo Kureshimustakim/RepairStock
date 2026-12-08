@@ -12,16 +12,6 @@ from pymongo import ReturnDocument
 
 SHOP_TZ = ZoneInfo("Asia/Kolkata")
 
-PART_TYPES = [
-    {"key": "display", "label": "Display", "has_mark": True, "has_quality": True},
-    {"key": "battery", "label": "Battery", "has_mark": True, "has_quality": False},
-    {"key": "charging_port", "label": "Charging port", "has_mark": False, "has_quality": False},
-    {"key": "back_panel", "label": "Back panel", "has_mark": False, "has_quality": False},
-    {"key": "middle", "label": "Middle", "has_mark": False, "has_quality": False},
-    {"key": "camera_glass", "label": "Camera glass", "has_mark": False, "has_quality": False},
-]
-PART_TYPE_MAP = {p["key"]: p for p in PART_TYPES}
-
 EXPENSE_CATEGORIES = [
     "EMI", "Electricity", "Transport", "Shop items", "Tea and food", "School fee", "Others",
 ]
@@ -79,10 +69,9 @@ def paise_to_rupees(paise: int) -> str:
     return f"{sign}{paise // 100}.{paise % 100:02d}"
 
 
-def part_label(model_name: str, part_type: str, mark: str = "", quality: str = "") -> str:
-    label = PART_TYPE_MAP.get(part_type, {}).get("label", part_type)
-    bits = [model_name, label] + [b for b in (mark, quality) if b]
-    return " ".join(bits)
+def part_label(company: str, model: str, category_label: str, mark: str = "", quality: str = "") -> str:
+    """'Vivo Y200 Display Mercury AAA'."""
+    return " ".join(b for b in (company, model, category_label, mark, quality) if b)
 
 
 async def next_number(db, name: str, session=None) -> int:

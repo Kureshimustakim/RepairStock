@@ -1,8 +1,9 @@
-"""Phone models, stock rows and the price list.
+"""Categories, phone models (company + model), stock rows and the price list.
 
-Stock structure: Display = model > mark > quality, Battery = model > mark,
-other parts = model only. Price = model + part type + quality (not mark),
-with separate Retailer and Direct prices, each part price + fitting.
+Stock item = company + model + category + mark + quality. Which of mark and
+quality a category uses is set per category (Display: both, Battery: mark).
+Price = company + model + category + quality (not mark), with separate
+Retailer and Direct prices, each part price + fitting.
 """
 import re
 from typing import Optional
@@ -13,32 +14,38 @@ from pymongo import ReturnDocument
 
 from app.api import deps
 from app.db.session import db_manager, transaction
+from app.services import categories as cat_service
 from app.services import stock as stock_service
-from app.services.common import (
-    EXPENSE_CATEGORIES, PART_TYPE_MAP, PART_TYPES, BusinessError, clean, new_id, norm_key, now_iso, part_label,
-)
+from app.services.common import EXPENSE_CATEGORIES, BusinessError, clean, new_id, norm_key, now_iso, part_label
 
 router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
 
 # ---------- helpers used by other modules too ----------
 
-def normalise_part(part_type: str, mark: str = "", quality: str = ""):
-    spec = PART_TYPE_MAP.get(part_type)
-    if not spec:
-        raise BusinessError("Unknown part type")
-    mark = clean(mark) if spec["has_mark"] else ""
-    quality = clean(quality) if spec["has_quality"] else ""
-    return mark, quality
+async def normalise_part(db, part_type: str, mark: str = "", quality: str = "", session=None):
+    """Drops mark / quality when the category does not use them."""
+    cat = await cat_service.get_category(db, part_type, session)
+    mark = clean(mark) if cat["has_mark"] else ""
+    quality = clean(quality) if cat["has_quality"] else ""
+    return cat, mark, quality
 
 
-async def ensure_model(db, name: str, session=None) -> dict:
-    name = clean(name)
-    if not name:
-        raise BusinessError("Phone model is needed")
+def model_key_of(company: str, model: str) -> str:
+    return norm_key(f"{company} {model}")
+
+
+async def ensure_model(db, company: str, model: str, session=None) -> dict:
+    company, model = clean(company), clean(model)
+    if not company:
+        raise BusinessError("Company is needed (e.g. Vivo)")
+    if not model:
+        raise BusinessError("Model is needed (e.g. Y200)")
+    key = model_key_of(company, model)
     return await db.phone_models.find_one_and_update(
-        {"key": norm_key(name)},
-        {"$setOnInsert": {"id": new_id(), "name": name, "key": norm_key(name), "created_at": now_iso()}},
+        {"key": key},
+        {"$setOnInsert": {"id": new_id(), "company": company, "company_key": norm_key(company), "model": model,
+                          "name": f"{company} {model}", "key": key, "created_at": now_iso()}},
         upsert=True,
         projection={"_id": 0},
         return_document=ReturnDocument.AFTER,
@@ -54,16 +61,16 @@ def price_key(model_key, part_type, quality):
     return "|".join([model_key, part_type, norm_key(quality)])
 
 
-async def find_or_create_stock(db, model_name, part_type, mark="", quality="", low_limit=0, session=None) -> dict:
-    mark, quality = normalise_part(part_type, mark, quality)
-    model = await ensure_model(db, model_name, session)
-    key = stock_key(model["key"], part_type, mark, quality)
+async def find_or_create_stock(db, company, model, part_type, mark="", quality="", low_limit=0, session=None) -> dict:
+    cat, mark, quality = await normalise_part(db, part_type, mark, quality, session)
+    m = await ensure_model(db, company, model, session)
+    key = stock_key(m["key"], part_type, mark, quality)
     return await db.stock.find_one_and_update(
         {"key": key},
         {"$setOnInsert": {
-            "id": new_id(), "key": key, "model_id": model["id"], "model_name": model["name"],
-            "model_key": model["key"], "part_type": part_type, "mark": mark, "quality": quality,
-            "label": part_label(model["name"], part_type, mark, quality),
+            "id": new_id(), "key": key, "model_id": m["id"], "company": m["company"], "company_key": m["company_key"],
+            "model_name": m["model"], "model_key": m["key"], "part_type": part_type, "mark": mark, "quality": quality,
+            "label": part_label(m["company"], m["model"], cat["label"], mark, quality),
             "count": 0, "total_cost": 0, "low_limit": max(0, int(low_limit or 0)), "created_at": now_iso(),
         }},
         upsert=True,
@@ -97,34 +104,126 @@ async def meta():
     db = db_manager.db
     marks = sorted(m for m in await db.stock.distinct("mark") if m)
     qualities = sorted(q for q in await db.stock.distinct("quality") if q)
+    companies = sorted({c for c in await db.phone_models.distinct("company") if c}, key=str.lower)
     return {
-        "part_types": PART_TYPES,
+        "part_types": await cat_service.list_categories(db),
         "expense_categories": EXPENSE_CATEGORIES,
-        "marks": marks,
-        "qualities": qualities or ["AAA", "OLED", "AMOLED", "Universal", "OG"],
+        "companies": companies,
+        "marks": marks or ["Mercury", "Ticon", "FLYCDI"],
+        "qualities": qualities or ["AAA", "OLED", "AMOLED"],
     }
+
+
+# ---------- categories ----------
+
+class CategoryIn(BaseModel):
+    label: str = Field(min_length=1, max_length=40)
+    has_mark: bool = False
+    has_quality: bool = False
+
+
+class CategoryUpdate(BaseModel):
+    label: Optional[str] = Field(default=None, min_length=1, max_length=40)
+    has_mark: Optional[bool] = None
+    has_quality: Optional[bool] = None
+
+
+async def _category_in_use(db, key: str) -> bool:
+    return bool(await db.stock.find_one({"part_type": key}, {"_id": 1}) or await db.prices.find_one({"part_type": key}, {"_id": 1}))
+
+
+@router.get("/categories")
+async def list_categories():
+    db = db_manager.db
+    out = []
+    for c in await cat_service.list_categories(db):
+        out.append({**c, "in_use": await _category_in_use(db, c["key"])})
+    return out
+
+
+@router.post("/categories")
+async def add_category(body: CategoryIn):
+    db = db_manager.db
+    label = clean(body.label)
+    cats = await cat_service.list_categories(db)
+    if any(norm_key(c["label"]) == norm_key(label) for c in cats):
+        raise BusinessError(f"{label} already exists")
+    key = cat_service.new_key(label)
+    while any(c["key"] == key for c in cats):
+        key += "_2"
+    doc = {"key": key, "label": label, "has_mark": body.has_mark, "has_quality": body.has_quality,
+           "order": max([c.get("order", 0) for c in cats] or [0]) + 1, "created_at": now_iso()}
+    await db.categories.insert_one(dict(doc))
+    return doc
+
+
+@router.put("/categories/{key}")
+async def update_category(key: str, body: CategoryUpdate):
+    """Rename always works (stock and price names follow). Mark / Quality
+    can only be switched while no stock or price uses the category."""
+    db = db_manager.db
+    cat = await cat_service.get_category(db, key)
+    changes = {}
+    if body.label is not None and clean(body.label) != cat["label"]:
+        label = clean(body.label)
+        others = [c for c in await cat_service.list_categories(db) if c["key"] != key]
+        if any(norm_key(c["label"]) == norm_key(label) for c in others):
+            raise BusinessError(f"{label} already exists")
+        changes["label"] = label
+    for field in ("has_mark", "has_quality"):
+        value = getattr(body, field)
+        if value is not None and value != cat[field]:
+            if await _category_in_use(db, key):
+                raise BusinessError("Mark / Quality can't be changed while stock or prices use this category")
+            changes[field] = value
+    if changes:
+        await db.categories.update_one({"key": key}, {"$set": changes})
+        if "label" in changes:
+            async for r in db.stock.find({"part_type": key}, {"_id": 0}):
+                await db.stock.update_one({"id": r["id"]}, {"$set": {"label": part_label(
+                    r.get("company", ""), r["model_name"], changes["label"], r["mark"], r["quality"])}})
+            async for r in db.prices.find({"part_type": key}, {"_id": 0}):
+                await db.prices.update_one({"id": r["id"]}, {"$set": {"label": part_label(
+                    r.get("company", ""), r["model_name"], changes["label"], "", r["quality"])}})
+    return await cat_service.get_category(db, key)
+
+
+@router.delete("/categories/{key}")
+async def delete_category(key: str):
+    db = db_manager.db
+    cat = await cat_service.get_category(db, key)
+    if await _category_in_use(db, key):
+        raise BusinessError(f"{cat['label']} is used by stock or prices, so it can't be deleted")
+    await db.categories.delete_one({"key": key})
+    return {"deleted": True}
 
 
 # ---------- phone models ----------
 
 class ModelIn(BaseModel):
-    name: str = Field(min_length=1, max_length=60)
+    company: str = Field(min_length=1, max_length=40)
+    model: str = Field(min_length=1, max_length=60)
 
 
 @router.get("/models")
-async def list_models(q: str = ""):
-    query = {"key": {"$regex": re.escape(norm_key(q))}} if q else {}
+async def list_models(q: str = "", company: str = ""):
+    query = {}
+    if q:
+        query["key"] = {"$regex": re.escape(norm_key(q))}
+    if company:
+        query["company_key"] = norm_key(company)
     return [m async for m in db_manager.db.phone_models.find(query, {"_id": 0}).sort("name", 1).limit(500)]
 
 
 @router.post("/models")
 async def add_model(body: ModelIn):
-    return await ensure_model(db_manager.db, body.name)
+    return await ensure_model(db_manager.db, body.company, body.model)
 
 
 # ---------- stock ----------
 
 class StockIn(BaseModel):
+    company: str = Field(min_length=1, max_length=40)
     model_name: str = Field(min_length=1, max_length=60)
     part_type: str
     mark: str = ""
@@ -151,6 +250,7 @@ async def list_stock(
     part_type: str = "",
     low: bool = False,
     in_stock: bool = False,
+    company: str = "",
     price_for_type: str = Query("", alias="price_for"),  # direct or retailer: add each row's price
     skip: int = Query(0, ge=0),
     limit: int = Query(500, ge=1, le=2000),
@@ -160,6 +260,8 @@ async def list_stock(
         query["model_key"] = norm_key(model)
     if part_type:
         query["part_type"] = part_type
+    if company:
+        query["company_key"] = norm_key(company)
     if in_stock:
         query["count"] = {"$gt": 0}
     if low:
@@ -167,7 +269,7 @@ async def list_stock(
     if q:
         words = [w for w in norm_key(q).split() if w]
         query["$and"] = [{"label": {"$regex": re.escape(w), "$options": "i"}} for w in words]
-    cursor = db_manager.db.stock.find(query, {"_id": 0}).sort([("model_name", 1), ("part_type", 1), ("mark", 1), ("quality", 1)])
+    cursor = db_manager.db.stock.find(query, {"_id": 0}).sort([("company", 1), ("model_name", 1), ("part_type", 1), ("mark", 1), ("quality", 1)])
     rows = [stock_service.with_avg(r) async for r in cursor.skip(skip).limit(limit)]
     if price_for_type in ("direct", "retailer") and rows:
         keys = {price_key(r["model_key"], r["part_type"], r.get("quality", "")) for r in rows}
@@ -183,7 +285,7 @@ async def list_stock(
 async def add_stock(body: StockIn):
     db = db_manager.db
     async with transaction() as s:
-        row = await find_or_create_stock(db, body.model_name, body.part_type, body.mark, body.quality, body.low_limit, s)
+        row = await find_or_create_stock(db, body.company, body.model_name, body.part_type, body.mark, body.quality, body.low_limit, s)
         if body.low_limit and body.low_limit != row["low_limit"]:
             await db.stock.update_one({"id": row["id"]}, {"$set": {"low_limit": body.low_limit}}, session=s)
         if body.count:
@@ -242,6 +344,7 @@ class PriceSide(BaseModel):
 
 
 class PriceIn(BaseModel):
+    company: str = Field(min_length=1, max_length=40)
     model_name: str = Field(min_length=1, max_length=60)
     part_type: str
     quality: str = ""
@@ -256,20 +359,20 @@ async def list_prices(q: str = "", part_type: str = ""):
         query["part_type"] = part_type
     if q:
         query["model_key"] = {"$regex": re.escape(norm_key(q))}
-    cursor = db_manager.db.prices.find(query, {"_id": 0}).sort([("model_name", 1), ("part_type", 1), ("quality", 1)])
+    cursor = db_manager.db.prices.find(query, {"_id": 0}).sort([("company", 1), ("model_name", 1), ("part_type", 1), ("quality", 1)])
     return [p async for p in cursor.limit(2000)]
 
 
 @router.put("/prices")
 async def save_price(body: PriceIn):
     db = db_manager.db
-    _, quality = normalise_part(body.part_type, "", body.quality)
-    model = await ensure_model(db, body.model_name)
-    key = price_key(model["key"], body.part_type, quality)
+    cat, _, quality = await normalise_part(db, body.part_type, "", body.quality)
+    m = await ensure_model(db, body.company, body.model_name)
+    key = price_key(m["key"], body.part_type, quality)
     doc = {
-        "key": key, "model_id": model["id"], "model_name": model["name"], "model_key": model["key"],
+        "key": key, "model_id": m["id"], "company": m["company"], "model_name": m["model"], "model_key": m["key"],
         "part_type": body.part_type, "quality": quality,
-        "label": part_label(model["name"], body.part_type, "", quality),
+        "label": part_label(m["company"], m["model"], cat["label"], "", quality),
         "retailer": body.retailer.model_dump(), "direct": body.direct.model_dump(), "updated_at": now_iso(),
     }
     return await db.prices.find_one_and_update(

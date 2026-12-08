@@ -1,18 +1,87 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ReceiptIndianRupee, Truck, X } from 'lucide-react';
+import { ArrowLeftRight, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
-import { Card, Chip, Empty, Loading, PageHeader } from '../../components/common';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { AmountInput, Card, Chip, Empty, Field, Loading, ModeToggle, PageHeader } from '../../components/common';
+import { cn } from '../../lib/utils';
+import { balanceClass, confirmBalance } from '../../lib/money';
 import { get, post } from '../../lib/api';
-import { MODE_LABEL, monthStartISO, rupee, shortDate, todayISO } from '../../lib/format';
+import { MODE_LABEL, monthStartISO, rupee, shortDate, toPaise, todayISO } from '../../lib/format';
 import { useSave } from '../../lib/queries';
 
 const PURPOSE = {
     repair: 'Repair', sale: 'Parts bill', retailer_payment: 'Retailer payment', purchase: 'Purchase',
     supplier_payment: 'Supplier payment', expense: 'Expense', opening: 'Opening balance', reversal: 'Cancelled',
+    owner_in: 'Owner added money', owner_out: 'Owner took money', transfer: 'Transfer',
 };
+
+/** Owner's own money in or out of Cash / GPay. */
+function OwnerMoneyDialog({ open, onOpenChange }) {
+    const [f, setF] = useState({ direction: 'in', mode: 'cash', amount: '', note: '' });
+    const amount = toPaise(f.amount);
+    const save = useSave(() => post('/payments/owner', { ...f, amount }), {
+        success: 'Saved', onDone: () => { onOpenChange(false); setF({ direction: 'in', mode: 'cash', amount: '', note: '' }); },
+    });
+    const submit = async () => {
+        if (f.direction === 'out' && !(await confirmBalance(f.mode, amount))) return;
+        save.mutate();
+    };
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-sm">
+                <DialogHeader><DialogTitle>Owner money</DialogTitle></DialogHeader>
+                <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                        {[['in', 'Add money'], ['out', 'Take money']].map(([key, label]) => (
+                            <button key={key} type="button" onClick={() => setF({ ...f, direction: key })}
+                                className={cn('h-11 rounded-xl border text-sm font-semibold', f.direction === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-muted')}>{label}</button>
+                        ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{f.direction === 'in' ? 'Your own money put into the shop.' : 'Money you take out of the shop for yourself.'} Not counted as income or expense.</p>
+                    <ModeToggle value={f.mode} onChange={(mode) => setF({ ...f, mode })} />
+                    <Field label="Amount"><AmountInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} /></Field>
+                    <Field label="Note (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className="h-11" /></Field>
+                    <Button className="w-full h-11" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save</Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** Cash deposited into the bank (Cash -> GPay) or withdrawn (GPay -> Cash). */
+function TransferDialog({ open, onOpenChange }) {
+    const [f, setF] = useState({ from_mode: 'cash', amount: '', note: '' });
+    const amount = toPaise(f.amount);
+    const save = useSave(() => post('/payments/transfer', { ...f, amount }), {
+        success: 'Transfer saved', onDone: () => { onOpenChange(false); setF({ from_mode: 'cash', amount: '', note: '' }); },
+    });
+    const submit = async () => {
+        if (!(await confirmBalance(f.from_mode, amount))) return;
+        save.mutate();
+    };
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-sm">
+                <DialogHeader><DialogTitle>Transfer</DialogTitle></DialogHeader>
+                <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                        {[['cash', 'Cash → GPay'], ['gpay', 'GPay → Cash']].map(([key, label]) => (
+                            <button key={key} type="button" onClick={() => setF({ ...f, from_mode: key })}
+                                className={cn('h-11 rounded-xl border text-sm font-semibold', f.from_mode === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-muted')}>{label}</button>
+                        ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{f.from_mode === 'cash' ? 'Cash deposited into the bank / GPay.' : 'Money withdrawn from the bank as cash.'}</p>
+                    <Field label="Amount"><AmountInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} /></Field>
+                    <Field label="Note (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className="h-11" /></Field>
+                    <Button className="w-full h-11" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save transfer</Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 export default function Money() {
     const navigate = useNavigate();
@@ -25,13 +94,18 @@ export default function Money() {
         queryFn: () => get('/payments', { date_from: from, date_to: to, mode, limit: 300 }),
     });
     const cancel = useSave((id) => post(`/payments/${id}/cancel`), { success: 'Cancelled with a reversing entry' });
+    const [ownerOpen, setOwnerOpen] = useState(false);
+    const [transferOpen, setTransferOpen] = useState(false);
 
     return (
         <div className="space-y-4">
-            <PageHeader title="Cash and GPay" actions={<>
+            <PageHeader title="Cash and GPay" />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <Button variant="outline" onClick={() => navigate('/payments/pay-supplier')}><Truck className="w-4 h-4 mr-1" /> Pay supplier</Button>
-                <Button onClick={() => navigate('/expenses/new')}><ReceiptIndianRupee className="w-4 h-4 mr-1" /> Expense</Button>
-            </>} />
+                <Button variant="outline" onClick={() => navigate('/expenses/new')}><ReceiptIndianRupee className="w-4 h-4 mr-1" /> Expense</Button>
+                <Button variant="outline" onClick={() => setOwnerOpen(true)}><Wallet className="w-4 h-4 mr-1" /> Owner money</Button>
+                <Button variant="outline" onClick={() => setTransferOpen(true)}><ArrowLeftRight className="w-4 h-4 mr-1" /> Transfer</Button>
+            </div>
             <div className="flex gap-2 items-end">
                 <label className="flex-1 text-xs text-muted-foreground">From<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 mt-1" /></label>
                 <label className="flex-1 text-xs text-muted-foreground">To<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-10 mt-1" /></label>
@@ -43,10 +117,10 @@ export default function Money() {
                         return (
                             <Card key={m} title={MODE_LABEL[m]}>
                                 <div className="grid grid-cols-2 gap-y-1 text-sm">
-                                    <span className="text-muted-foreground">Opening</span><span className="text-right tabular-nums">{rupee(s.opening)}</span>
+                                    <span className="text-muted-foreground">Opening</span><span className={cn('text-right tabular-nums', balanceClass(s.opening))}>{rupee(s.opening)}</span>
                                     <span className="text-muted-foreground">Money in</span><span className="text-right tabular-nums text-green-600">+{rupee(s.in)}</span>
                                     <span className="text-muted-foreground">Money out</span><span className="text-right tabular-nums text-red-600">-{rupee(s.out)}</span>
-                                    <span className="font-bold pt-1 border-t border-border">Balance</span><span className="text-right font-extrabold tabular-nums pt-1 border-t border-border">{rupee(s.balance)}</span>
+                                    <span className="font-bold pt-1 border-t border-border">Balance</span><span className={cn('text-right font-extrabold tabular-nums pt-1 border-t border-border', balanceClass(s.balance))}>{rupee(s.balance)}</span>
                                 </div>
                             </Card>
                         );
@@ -92,6 +166,8 @@ export default function Money() {
                     </div>
                 )}
             </Card>
+            <OwnerMoneyDialog open={ownerOpen} onOpenChange={setOwnerOpen} />
+            <TransferDialog open={transferOpen} onOpenChange={setTransferOpen} />
         </div>
     );
 }

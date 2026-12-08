@@ -64,26 +64,60 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
     );
 }
 
-/** New stock row form (model, part type, mark, quality). Used by the
- * picker and the Stock screen. */
+/** "vivo y200" -> { company: 'Vivo', model: 'Y200' } when the first word is a known company. */
+export function splitCompanyModel(text, companies = []) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const known = companies.find((c) => c.toLowerCase() === (words[0] || '').toLowerCase());
+    return known ? { company: known, model: words.slice(1).join(' ') } : { company: '', model: words.join(' ') };
+}
+
+/** Company and Model inputs, each suggesting names already used. */
+export function CompanyModelFields({ company, model, onChange, disabled = false, autoFocus = false }) {
+    const { data: meta } = useMeta();
+    const { data: models = [] } = useQuery({
+        queryKey: ['/catalog/models', company],
+        queryFn: () => get('/catalog/models', { company }),
+        enabled: !!company.trim(),
+    });
+    return (
+        <div className="grid grid-cols-2 gap-2">
+            <Field label="Company">
+                <Input value={company} onChange={(e) => onChange({ company: e.target.value, model })} list="companies-list"
+                    placeholder="e.g. Vivo" className="h-11" disabled={disabled} autoFocus={autoFocus} />
+                <datalist id="companies-list">{meta?.companies?.map((c) => <option key={c} value={c} />)}</datalist>
+            </Field>
+            <Field label="Model">
+                <Input value={model} onChange={(e) => onChange({ company, model: e.target.value })} list="models-list"
+                    placeholder="e.g. Y200" className="h-11" disabled={disabled} />
+                <datalist id="models-list">{models.map((m) => <option key={m.id} value={m.model} />)}</datalist>
+            </Field>
+        </div>
+    );
+}
+
+/** New stock row form (company, model, category, mark, quality). Used by
+ * the picker and the Stock screen. */
 export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = false }) {
     const { data: meta } = useMeta();
-    const [f, setF] = useState({ model_name: initialModel, part_type: 'display', mark: '', quality: '', low_limit: '', count: '', unit_cost: '' });
+    const [f, setF] = useState(() => ({
+        ...splitCompanyModel(initialModel, meta?.companies), part_type: meta?.part_types?.[0]?.key || 'display',
+        mark: '', quality: '', low_limit: '', count: '', unit_cost: '',
+    }));
     const spec = meta?.part_types?.find((p) => p.key === f.part_type) || {};
     const save = useSave(() => post('/catalog/stock', {
-        model_name: f.model_name, part_type: f.part_type, mark: f.mark, quality: f.quality,
+        company: f.company, model_name: f.model, part_type: f.part_type, mark: f.mark, quality: f.quality,
         low_limit: Number(f.low_limit || 0), count: Number(f.count || 0), unit_cost: Math.round(Number(f.unit_cost || 0) * 100),
     }), { success: 'Part saved', onDone: onSaved });
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
     return (
         <div className="space-y-3">
-            <Field label="Phone model"><Input value={f.model_name} onChange={set('model_name')} placeholder="e.g. Vivo Y200" className="h-11" autoFocus /></Field>
-            <Field label="Part type">
+            <Field label="Category">
                 <select className={selectClass} value={f.part_type} onChange={set('part_type')}>
                     {meta?.part_types?.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
                 </select>
             </Field>
+            <CompanyModelFields company={f.company} model={f.model} autoFocus onChange={(v) => setF({ ...f, ...v })} />
             {spec.has_mark && (
                 <Field label="Mark">
                     <Input value={f.mark} onChange={set('mark')} list="marks-list" placeholder="e.g. Mercury" className="h-11" />
@@ -103,14 +137,14 @@ export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = 
             </div>
             <div className="flex gap-2">
                 {onCancel && <Button variant="outline" className="flex-1" onClick={onCancel}>Back</Button>}
-                <Button className="flex-1" disabled={!f.model_name.trim() || save.isPending} onClick={() => save.mutate()}>Save part</Button>
+                <Button className="flex-1" disabled={!f.company.trim() || !f.model.trim() || save.isPending} onClick={() => save.mutate()}>Save part</Button>
             </div>
         </div>
     );
 }
 
 /**
- * Easy part picking: search, filter by part type, then tap the row.
+ * Easy part picking: search, filter by category, then tap the row.
  * inStockOnly hides empty rows (sales, repairs, damaged).
  * customerType shows the price for retailer or direct.
  */

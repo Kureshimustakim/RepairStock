@@ -5,6 +5,7 @@ import { Card, Loading } from '../components/common';
 import { get } from '../lib/api';
 import { rupee, rupeeShort } from '../lib/format';
 import { useShop } from '../lib/queries';
+import { balanceClass } from '../lib/money';
 
 function CardLink({ to, children }) {
     return (
@@ -76,7 +77,7 @@ export default function Home() {
                             {[['cash', 'Cash'], ['gpay', 'GPay']].map(([key, label]) => (
                                 <div key={key} className="rounded-xl bg-muted p-3">
                                     <p className="text-xs text-muted-foreground font-medium">{label}</p>
-                                    <p className="text-xl font-extrabold tabular-nums">{rupeeShort(data.money[key])}</p>
+                                    <p className={`text-xl font-extrabold tabular-nums ${balanceClass(data.money[key])}`}>{rupeeShort(data.money[key])}</p>
                                 </div>
                             ))}
                         </div>
