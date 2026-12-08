@@ -151,3 +151,12 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Search and filters stay at the top while scrolling (Repairs, Retailers, Suppliers, Bills, Stock)
 - [x] Save stays at the bottom on form screens (New repair, New sale/purchase, Receive payment, Add expense); the bottom bar is hidden there; bill Save shows the total
 - [x] Empty screens with an icon, a line and an action button
+
+## Feedback round (2026-12-08)
+- [x] Stock rows on two lines: company, model and mark; then category, quality, Avg and Value; count in a badge
+- [x] Compact Stock page: Stock | Damaged switch, list/table and export icons on one row; search with a Filter sheet (show, category, company, sort) and removable filter chips
+- [x] Pop-ups are bottom sheets that stay above the keyboard (Capacitor keyboard plugin, adjustResize); the tapped field scrolls into view
+- [x] Edit name on a stock part: company, model, mark, quality (`PUT /catalog/stock/{id}/details`); refused if that part already exists
+- [x] Thin loading line on every request; save buttons show "Saving…"; "Server is waking up" only after 14+ minutes without an answer and an 8-second wait
+- [x] Espresso calendar (one date and date range with quick chips) and choice sheets replace the phone's plain date and dropdown pickers
+- [x] App icon: white border around the black square everywhere (launcher and Downloads)
