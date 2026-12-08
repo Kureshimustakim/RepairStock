@@ -58,7 +58,7 @@ export default function Home() {
                     </Card>
 
                     {/* 3. Phones waiting / ready */}
-                    <Card title={<span className="flex items-center gap-2"><Smartphone size={18} className="text-blue-500" /> Phones</span>}
+                    <Card title={<span className="flex items-center gap-2"><Smartphone size={18} className="text-primary" /> Phones</span>}
                         action={<CardLink to="/repairs">Repairs</CardLink>}>
                         <div className="grid grid-cols-3 gap-2 text-center">
                             {[['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready']].map(([key, label]) => (

@@ -50,7 +50,7 @@ function initials(name) {
 function Logo({ src, name, size = 'w-16 h-16 text-xl' }) {
     return src
         ? <img src={src} alt="Logo" className={cn(size, 'rounded-full object-cover border border-border bg-white flex-shrink-0')} />
-        : <div className={cn(size, 'rounded-full bg-gradient-to-br from-[#7c3aed] to-[#4f46e5] text-white font-bold flex items-center justify-center flex-shrink-0')}>{initials(name)}</div>;
+        : <div className={cn(size, 'rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center flex-shrink-0')}>{initials(name)}</div>;
 }
 
 /** Shop profile like a phone's account card: tap to see details, pen to edit. */

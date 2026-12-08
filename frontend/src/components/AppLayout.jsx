@@ -75,7 +75,7 @@ export default function AppLayout({ children, onLogout }) {
                 <div className="grid gap-1.5">
                     {QUICK_ACTIONS.map(({ name, href, Icon }) => (
                         <button key={href} onClick={() => navigate(href)}
-                            className="flex items-center gap-2 px-3 h-9 rounded-xl text-sm font-semibold bg-gradient-to-r from-[#7c3aed] to-[#4f46e5] text-white hover:opacity-90">
+                            className="flex items-center gap-2 px-3 h-9 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90">
                             <Icon size={16} /> {name}
                         </button>
                     ))}
@@ -121,25 +121,25 @@ export default function AppLayout({ children, onLogout }) {
                         {QUICK_ACTIONS.map(({ name, href, Icon }) => (
                             <button key={href} onClick={() => navigate(href)}
                                 className="flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-card shadow-lg border border-border text-sm font-semibold whitespace-nowrap">
-                                <Icon size={16} className="text-[#7c3aed]" /> {name}
+                                <Icon size={16} className="text-primary" /> {name}
                             </button>
                         ))}
                     </div>
                 )}
                 <div className="relative flex items-center justify-between h-16 px-6 rounded-full bg-card shadow-xl border border-border">
                     {DOCK.slice(0, 2).map(({ name, href, Icon }) => (
-                        <Link key={href} to={href} replace className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-[#7c3aed]' : 'text-muted-foreground')}>
+                        <Link key={href} to={href} replace className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-primary' : 'text-muted-foreground')}>
                             <Icon size={20} /><span className="text-[10px] font-medium">{name}</span>
                         </Link>
                     ))}
                     <div className="w-14 flex-shrink-0" />
                     {DOCK.slice(2).map(({ name, href, Icon }) => (
-                        <Link key={href} to={href} replace className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-[#7c3aed]' : 'text-muted-foreground')}>
+                        <Link key={href} to={href} replace className={cn('flex flex-col items-center gap-0.5 px-2', isActive(location.pathname, href) ? 'text-primary' : 'text-muted-foreground')}>
                             <Icon size={20} /><span className="text-[10px] font-medium">{name}</span>
                         </Link>
                     ))}
                     <button aria-label={fabOpen ? 'Close quick actions' : 'Quick actions'} onClick={() => setFabOpen((v) => !v)}
-                        className="absolute left-1/2 -top-6 -translate-x-1/2 w-14 h-14 rounded-full bg-gradient-to-r from-[#7c3aed] to-[#4f46e5] shadow-lg flex items-center justify-center text-white">
+                        className="absolute left-1/2 -top-6 -translate-x-1/2 w-14 h-14 rounded-full bg-primary shadow-lg flex items-center justify-center text-primary-foreground">
                         {fabOpen ? <X size={24} /> : <Plus size={24} />}
                     </button>
                 </div>

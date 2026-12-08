@@ -8,7 +8,7 @@ export default function AuthLayout({ children }) {
             <div
                 className="hidden lg:flex fixed top-0 left-0 bottom-0 w-[48%] flex-col justify-between z-10"
                 style={{
-                    background: '#0a0f1a',
+                    background: '#313851',
                     borderRadius: '0 50% 50% 0',
                     boxShadow: '20px 0 60px rgba(0,0,0,0.3)',
                 }}
