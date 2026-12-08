@@ -5,7 +5,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from app.api.v1.api import api_router
 from app.core.config import settings
-from app.db.session import db_manager
+from app.db.session import db_manager, request_context
 import logging
 import uuid
 from datetime import datetime, timezone
@@ -36,6 +36,25 @@ SECURITY_HEADERS = [
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
     (b"permissions-policy", b"geolocation=(), microphone=(), camera=()"),
 ]
+
+
+class RequestIdMiddleware:
+    """Makes the app's X-Request-Id available to transaction() (see
+    db/session.py), so a retried save is not saved twice."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        rid = dict(scope.get("headers") or []).get(b"x-request-id", b"").decode("latin-1").strip()[:100]
+        token = request_context.set({"id": rid or None, "claimed": False})
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            request_context.reset(token)
 
 
 # Security Headers Middleware - plain ASGI middleware (not BaseHTTPMiddleware,
@@ -94,8 +113,6 @@ async def bootstrap_owner():
             "role": "admin",
             "hashed_password": security.get_password_hash(settings.BOOTSTRAP_ADMIN_PASSWORD),
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "failed_login_attempts": 0,
-            "lockout_until": None,
         })
         logger.warning("Created the owner account from environment settings.")
     except Exception as e:
@@ -128,13 +145,17 @@ def create_application() -> FastAPI:
         allow_headers=["*"],
     )
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestIdMiddleware)
     # Compresses list-heavy JSON responses
     # before they go out over the wire -- meaningful on mobile data, free.
     app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     @app.exception_handler(BusinessError)
     async def business_error_handler(request, exc: BusinessError):
-        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+        content = {"detail": exc.message}
+        if exc.code:
+            content["code"] = exc.code
+        return JSONResponse(status_code=exc.status_code, content=content)
 
     # Routes
     app.include_router(api_router, prefix=settings.API_V1_STR)

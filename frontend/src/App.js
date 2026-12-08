@@ -4,8 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 
 import Login from './features/auth/Login';
-import ForgotPassword from './features/auth/ForgotPassword';
-import ResetPassword from './features/auth/ResetPassword';
 import AppLayout from './components/AppLayout';
 import Home from './screens/Home';
 import Repairs from './screens/repairs/Repairs';
@@ -102,8 +100,6 @@ export default function App() {
                     <WakingBanner />
                     <Routes>
                         <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login setUser={setUser} />} />
-                        <Route path="/forgot-password" element={<ForgotPassword />} />
-                        <Route path="/reset-password" element={<ResetPassword />} />
 
                         <Route path="/" element={page(<Home />)} />
                         <Route path="/repairs" element={page(<Repairs />)} />

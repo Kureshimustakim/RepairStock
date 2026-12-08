@@ -42,14 +42,6 @@ class Settings(BaseSettings):
         "http://localhost:3000,http://127.0.0.1:3000",
     )
 
-    # Email (SMTP), optional; password reset emails are sent only if SMTP_HOST is set
-    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
-    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
-    SMTP_USER: str = os.getenv("SMTP_USER", "")
-    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
-    SMTP_FROM: str = os.getenv("SMTP_FROM", "noreply@repairstock.com")
-    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3000")
-
     class Config:
         case_sensitive = True
 

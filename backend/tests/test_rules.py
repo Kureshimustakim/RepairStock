@@ -304,3 +304,44 @@ def test_price_lookup_for_add_part_and_stock_item(api, setup):
     assert api.get("/catalog/prices/lookup", params={"company": "", "model_name": "Y200", "part_type": "display"}) is None
     assert api.get(f"/catalog/stock/{setup['display']['id']}/price-entry")["direct"]["part"] == 900 * R
     assert api.get(f"/catalog/stock/{setup['battery']['id']}/price-entry") is None
+
+
+def test_retried_save_is_not_saved_twice(api, setup, mongo):
+    body = {"category": "Others", "amount": 77 * R, "mode": "cash", "note": "retry-test"}
+    api.post("/payments/expense", body, headers={"X-Request-Id": "retry-1"})
+    again = api.post("/payments/expense", expect=409, json=body, headers={"X-Request-Id": "retry-1"})
+    assert again["code"] == "already_saved"
+    assert mongo.payments.count_documents({"note": "retry-test"}) == 1
+    api.post("/payments/expense", body, headers={"X-Request-Id": "retry-2"})  # a new save
+    assert mongo.payments.count_documents({"note": "retry-test"}) == 2
+    # A save refused half-way changes nothing and does not use up its id.
+    part = api.post("/catalog/stock", {"company": "Oppo", "model_name": "F1", "part_type": "middle"})
+    buy = api.post("/purchases", {"supplier_id": setup["supplier"]["id"], "lines": [{"stock_id": part["id"], "qty": 1, "cost": 50 * R}]})
+    api.post("/sales", {"retailer_id": setup["retailer"]["id"], "lines": [{"stock_id": part["id"], "qty": 1, "rate": 80 * R}]})
+    api.post(f"/purchases/{buy['id']}/cancel", expect=400, headers={"X-Request-Id": "retry-3"})  # the piece is sold
+    assert api.get(f"/purchases/{buy['id']}")["status"] != "cancelled"
+    api.post("/payments/expense", body, headers={"X-Request-Id": "retry-3"})
+
+
+def test_close_and_cancel_happen_only_once(api, setup):
+    sale = api.post("/sales", {"retailer_id": setup["retailer"]["id"], "lines": [{"stock_id": setup["display"]["id"], "qty": 1, "rate": 900 * R}]})
+    api.post(f"/sales/{sale['id']}/cancel")
+    api.post(f"/sales/{sale['id']}/cancel", expect=400)
+    repair = api.post("/repairs", {"customer_type": "direct", "customer_name": "Once", "phone_model": "Y200", "problem": "x"})
+    api.post(f"/repairs/{repair['id']}/return")
+    api.post(f"/repairs/{repair['id']}/deliver", expect=400, json={"paid_now": 0})
+    pay = api.post("/payments/receive", {"party_id": setup["retailer"]["id"], "amount": 10 * R, "mode": "cash"})
+    api.post(f"/payments/{pay['payment']['id']}/cancel")
+    api.post(f"/payments/{pay['payment']['id']}/cancel", expect=400)
+
+
+def test_wrong_passwords_lock_only_that_device(client):
+    bad = {"username": "owner", "password": "Wrong-Pass-1!"}
+    good = {"username": "owner", "password": "Owner-Test-123!"}
+    attacker, owner_phone = {"X-Forwarded-For": "203.0.113.9"}, {"X-Forwarded-For": "198.51.100.7"}
+    for _ in range(5):
+        assert client.post("/api/v1/auth/login", data=bad, headers=attacker).status_code == 401
+    locked = client.post("/api/v1/auth/login", data=good, headers=attacker)
+    assert locked.status_code == 429 and "minute" in locked.json()["detail"]
+    assert client.post("/api/v1/auth/login", data=good, headers=owner_phone).status_code == 200
+    assert client.post("/api/v1/auth/forgot-password", json={"email": "owner@example.com"}).status_code == 404

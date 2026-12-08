@@ -140,7 +140,21 @@ async def cancel_payment(payment_id: str):
     if payment["reversed"]:
         raise BusinessError("Already cancelled")
     async with transaction() as s:
-        await reversal.reverse_ref(db, "payment", payment["ref_id"], note="Payment cancelled", session=s)
+        # First write: only one save can cancel this payment (and a transfer's other half).
+        claimed = await db.payments.update_many(
+            {"ref_type": "payment", "ref_id": payment["ref_id"], "reversal_of": None, "reversed": False, "cancelling": {"$ne": True}},
+            {"$set": {"cancelling": True}}, session=s,
+        )
+        if not claimed.modified_count:
+            raise BusinessError("Already cancelled. Refresh to see it.", 409)
+        unclaim = ({"ref_type": "payment", "ref_id": payment["ref_id"]}, {"$unset": {"cancelling": ""}})
+        try:
+            await reversal.reverse_ref(db, "payment", payment["ref_id"], note="Payment cancelled", session=s)
+        except BaseException:
+            if s is None:  # no transaction (local MongoDB): undo the claim by hand
+                await db.payments.update_many(*unclaim)
+            raise
+        await db.payments.update_many(*unclaim, session=s)
     return {"cancelled": True}
 
 

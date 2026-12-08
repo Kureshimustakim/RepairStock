@@ -40,7 +40,8 @@ def api(client):
         raw = client
 
         def _call(self, method, path, expect=200, **kw):
-            r = client.request(method, "/api/v1" + path, headers={"Authorization": f"Bearer {token}"}, **kw)
+            headers = {"Authorization": f"Bearer {token}", **kw.pop("headers", {})}
+            r = client.request(method, "/api/v1" + path, headers=headers, **kw)
             assert r.status_code == expect, f"{method} {path} -> {r.status_code}: {r.text}"
             return r.json() if r.headers.get("content-type", "").startswith("application/json") else r
 

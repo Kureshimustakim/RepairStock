@@ -34,7 +34,7 @@ reports. It runs as an Android app and as a website from the same code.
 backend/app/
   services/   common (paise, part types), stock, ledger, cash, reversal, crypto, pdf
   api/v1/endpoints/
-    auth        owner login, change / forgot / reset password
+    auth        owner login (lock per device), change password; forgotten password: backend/scripts/reset_owner_password.py
     shop        shop profile (name, UPI ID, logo...)
     catalog     phone models, stock rows, price list
     parties     retailers and suppliers with ledgers

@@ -15,7 +15,7 @@ Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh star
 
 ## Phase 1 - Clean-up and foundation
 - [x] Remove offline mode, retailer portal, staff/users, signup, old pages and unused backend endpoints/models
-- [x] Owner-only login (admin role), keep forgot/reset password and env bootstrap of the first admin
+- [x] Owner-only login (admin role) and env bootstrap of the first admin (email reset removed in Round 5: no SMTP on free Render)
 - [x] Backend tests set up (pytest, throwaway DB)
 
 ## Phase 2 - Data model and core services
@@ -110,3 +110,8 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Stock: Total row in the table; Export CSV of the current (filtered, sorted) list
 - [x] Screens already share one Card style (Settings keeps its Samsung-style look)
 - [x] Darker red/amber/green text for readability; dark-mode leftovers removed; label on the password show/hide button
+
+### #11 #16 #17 (done)
+- [x] #11 No double saves: the app sends X-Request-Id with every save (same id when the same save is sent again); transaction() stores it (request_ids, kept 2 days) and answers 409 "already saved". Deliver / Return / Cancel bill / Cancel payment / Damaged replaced+loss claim their status as the first write. Two saves at the same moment: one is undone with a clear message
+- [x] #16 Login lock per account + device address (5 wrong = 15 min, never longer); 30 wrong in an hour from all addresses locks the account 15 min; real address from X-Forwarded-For (Render proxy); 423 no longer logs the app out
+- [x] #17 Email reset removed (no SMTP on free Render, and the link could not open the APK): Forgot password? shows "ask the person who set up RepairStock"; backend/scripts/reset_owner_password.py resets it by hand

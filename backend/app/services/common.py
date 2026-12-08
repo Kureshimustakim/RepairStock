@@ -23,10 +23,11 @@ class BusinessError(Exception):
     """A rule was broken (not enough stock, unknown retailer...). Shown to the
     owner as a 400 with this message."""
 
-    def __init__(self, message: str, status_code: int = 400):
+    def __init__(self, message: str, status_code: int = 400, code: str = None):
         super().__init__(message)
         self.message = message
         self.status_code = status_code
+        self.code = code  # for the app to tell errors apart, e.g. "already_saved"
 
 
 def new_id() -> str:

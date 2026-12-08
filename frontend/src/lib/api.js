@@ -57,7 +57,7 @@ axiosInstance.interceptors.response.use(
         stopSlowTimer(error.config);
         const status = error.response?.status;
         const url = error.config?.url || '';
-        if ((status === 401 || status === 423) && !url.includes('/auth/')) {
+        if (status === 401 && !url.includes('/auth/')) {
             removeToken();
             if (window.location.pathname !== '/login') window.location.href = '/login';
         }
@@ -65,11 +65,42 @@ axiosInstance.interceptors.response.use(
     },
 );
 
+// Saves carry an X-Request-Id. The same save sent again (after a timeout)
+// has the same id, and the server answers "already saved" instead of saving
+// it twice. The id = the save button's scope + what is being sent.
+let saveScope = null;
+
+/** Run fn with a save scope; requests started right away get the id. */
+export function withSaveScope(scope, fn) {
+    saveScope = scope;
+    try {
+        return fn();
+    } finally {
+        saveScope = null;
+    }
+}
+
+export const newSaveScope = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+function hash(text) {
+    let h = 5381;
+    for (let i = 0; i < text.length; i += 1) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+}
+
+function saveConfig(method, url, body) {
+    if (!saveScope) return {};
+    return { headers: { 'X-Request-Id': `${saveScope}-${hash(`${method} ${url} ${JSON.stringify(body ?? null)}`)}` } };
+}
+
+/** True when the server says this save was already done. */
+export const isAlreadySaved = (error) => error?.response?.data?.code === 'already_saved';
+
 export const get = async (url, params) => (await axiosInstance.get(url, { params })).data;
-export const post = async (url, body) => (await axiosInstance.post(url, body)).data;
-export const put = async (url, body) => (await axiosInstance.put(url, body)).data;
-export const patch = async (url, body) => (await axiosInstance.patch(url, body)).data;
-export const del = async (url) => (await axiosInstance.delete(url)).data;
+export const post = async (url, body) => (await axiosInstance.post(url, body, saveConfig('post', url, body))).data;
+export const put = async (url, body) => (await axiosInstance.put(url, body, saveConfig('put', url, body))).data;
+export const patch = async (url, body) => (await axiosInstance.patch(url, body, saveConfig('patch', url, body))).data;
+export const del = async (url) => (await axiosInstance.delete(url, saveConfig('delete', url))).data;
 
 /** Wakes the server; resolves true when it answers. */
 export async function wakeServer() {

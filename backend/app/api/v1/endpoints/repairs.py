@@ -83,6 +83,15 @@ def require_open(repair: dict):
         raise BusinessError(f"This repair is already {STATUS_LABELS[repair['status']].lower()}")
 
 
+async def claim_close(db, repair_id: str, status: str, session):
+    """First write of Deliver / Return: only one save can close the repair,
+    even if the button is pressed twice or the request is sent again."""
+    if not await db.repairs.find_one_and_update(
+        {"id": repair_id, "status": {"$in": list(OPEN_STATUSES)}}, {"$set": {"status": status}}, session=session,
+    ):
+        raise BusinessError("This repair is already closed. Refresh to see it.", 409)
+
+
 def history_entry(text: str) -> dict:
     return {"at": now_iso(), "text": text}
 
@@ -253,6 +262,7 @@ async def deliver(repair_id: str, body: DeliverIn):
 
     balance_before = balance_after = None
     async with transaction() as s:
+        await claim_close(db, repair_id, "delivered", s)
         if repair["customer_type"] == "retailer":
             line = await ledger.add_line(db, "retailer", repair["retailer_id"], total, kind="repair", ref_type="repair",
                                          ref_id=repair_id, note=f"Repair token #{repair['token']} ({repair['phone_model']})",
@@ -289,6 +299,7 @@ async def return_without_repair(repair_id: str):
     repair = await load(db, repair_id)
     require_open(repair)
     async with transaction() as s:
+        await claim_close(db, repair_id, "returned", s)
         for part in repair["parts"]:
             await _return_part(db, repair, part, "Returned without repair", s)
         await db.repairs.update_one(

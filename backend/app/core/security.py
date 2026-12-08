@@ -16,7 +16,7 @@ class BoundedRateLimiter:
 
     Shared by any endpoint that needs IP-based throttling on top of (or
     instead of) per-account lockout -- e.g. public repair tracking, and
-    login/register/forgot-password where a distributed attempt across many
+    login, where a distributed attempt across many
     different accounts isn't caught by per-account lockout alone.
     """
 
@@ -116,30 +116,3 @@ def sanitize_input(value: str, max_length: Optional[int] = None) -> str:
         sanitized = sanitized[:max_length]
     
     return sanitized.strip()
-
-def check_account_locked(lockout_until: Optional[str], max_attempts: int = 5) -> Tuple[bool, Optional[str]]:
-    """
-    Check if account is locked due to failed login attempts.
-    Returns (is_locked, lockout_message)
-    """
-    if not lockout_until:
-        return False, None
-    
-    try:
-        lockout_time = datetime.fromisoformat(lockout_until)
-        if lockout_time > datetime.now(timezone.utc):
-            remaining_minutes = int((lockout_time - datetime.now(timezone.utc)).total_seconds() / 60)
-            return True, f"Account locked due to {max_attempts} failed login attempts. Try again in {remaining_minutes} minutes."
-    except (ValueError, TypeError):
-        # Invalid lockout_until format, treat as not locked
-        return False, None
-    
-    return False, None
-
-def calculate_lockout_time(failed_attempts: int, base_minutes: int = 15) -> datetime:
-    """
-    Calculate lockout time based on failed attempts (exponential backoff).
-    """
-    # Exponential backoff: 15min, 30min, 60min, 120min, max 240min
-    lockout_minutes = min(base_minutes * (2 ** (failed_attempts - 1)), 240)
-    return datetime.now(timezone.utc) + timedelta(minutes=lockout_minutes)

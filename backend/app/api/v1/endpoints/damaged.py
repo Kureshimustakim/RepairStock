@@ -72,9 +72,12 @@ async def mark_replaced(damaged_id: str):
     if doc["state"] != "waiting":
         raise BusinessError("Only parts waiting for replacement can be marked replaced")
     async with transaction() as s:
+        if not await db.damaged_parts.find_one_and_update(
+            {"id": damaged_id, "state": "waiting"}, {"$set": {"state": "replaced", "replaced_at": now_iso()}}, session=s,
+        ):
+            raise BusinessError("Already done. Refresh to see it.", 409)
         await stock.change_stock(db, doc["stock_id"], doc["qty"], cost=doc["cost"], reason="replaced",
                                  ref_type="damaged_replaced", ref_id=damaged_id, note="Replacement received", session=s)
-        await db.damaged_parts.update_one({"id": damaged_id}, {"$set": {"state": "replaced", "replaced_at": now_iso()}}, session=s)
     return await load(db, damaged_id)
 
 
@@ -85,5 +88,7 @@ async def mark_loss(damaged_id: str):
     doc = await load(db, damaged_id)
     if doc["state"] != "waiting":
         raise BusinessError("Only parts waiting for replacement can be turned into a loss")
-    await db.damaged_parts.update_one({"id": damaged_id}, {"$set": {"state": "loss", "loss_date": today()}})
+    done = await db.damaged_parts.update_one({"id": damaged_id, "state": "waiting"}, {"$set": {"state": "loss", "loss_date": today()}})
+    if not done.modified_count:
+        raise BusinessError("Already done. Refresh to see it.", 409)
     return await load(db, damaged_id)

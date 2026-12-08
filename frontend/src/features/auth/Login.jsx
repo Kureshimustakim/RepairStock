@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import AuthLayout from './AuthLayout';
@@ -15,6 +14,7 @@ export default function Login({ setUser }) {
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [rememberMe, setRememberMe] = useState(true);
+    const [forgot, setForgot] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const handleLogin = async (e) => {
@@ -32,9 +32,8 @@ export default function Login({ setUser }) {
             setUser(res.data.user);
         } catch (error) {
             const status = error.response?.status;
-            if (status === 429) toast.error('Too many attempts. Try again later.');
+            if (status === 429) toast.error(getErrorMessage(error, 'Too many attempts. Try again later.'));
             else if (status === 401) toast.error('Wrong username or password.');
-            else if (status === 423) toast.error(getErrorMessage(error, 'Account temporarily locked.'));
             else if (!error.response) toast.error('Cannot reach the server. It may be starting up, please try again in a moment.');
             else toast.error(getErrorMessage(error, 'Login failed'));
         } finally {
@@ -57,7 +56,8 @@ export default function Login({ setUser }) {
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                         <label htmlFor="password" className="text-sm font-semibold text-foreground">Password</label>
-                        <Link to="/forgot-password" className="text-sm text-muted-foreground hover:text-foreground">Forgot password?</Link>
+                        <button type="button" onClick={() => setForgot((f) => !f)} aria-expanded={forgot}
+                            className="text-sm text-muted-foreground hover:text-foreground">Forgot password?</button>
                     </div>
                     <div className="relative">
                         <Input id="password" type={showPassword ? 'text' : 'password'} value={password} required autoComplete="current-password"
@@ -67,6 +67,11 @@ export default function Login({ setUser }) {
                             {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                         </button>
                     </div>
+                    {forgot && (
+                        <p className="text-sm text-muted-foreground bg-muted rounded-lg p-3">
+                            Ask the person who set up RepairStock for you. They can reset your password.
+                        </p>
+                    )}
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                     <Checkbox checked={rememberMe} onCheckedChange={(c) => setRememberMe(c === true)} />

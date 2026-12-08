@@ -1,10 +1,14 @@
 import logging
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
+from datetime import datetime, timezone
 
 import certifi
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from app.core.config import settings
+from app.services.common import BusinessError
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +17,10 @@ logger = logging.getLogger(__name__)
 INDEXES = [
     ("users", "id", {"unique": True}),
     ("users", "username", {"unique": True}),
+    # Saves already done, by the app's request id (kept 2 days): stops a retried save being saved twice.
+    ("request_ids", "at", {"expireAfterSeconds": 2 * 24 * 3600}),
+    # Wrong passwords per account + device; removed when the lock ends.
+    ("login_failures", "expires_at", {"expireAfterSeconds": 0}),
     ("categories", "key", {"unique": True}),
     ("phone_models", "id", {"unique": True}),
     ("phone_models", "key", {"unique": True}),
@@ -97,6 +105,29 @@ class Database:
 db_manager = Database()
 
 
+# The current request: its X-Request-Id (sent by the app with every save)
+# and whether a save in this request has already used it.
+request_context: ContextVar[dict] = ContextVar("request_context", default=None)
+
+ALREADY_SAVED = "This was already saved. Refresh to see it."
+
+
+async def _claim_request(session):
+    """Remember this request's id. A second save with the same id (the app
+    retrying after a timeout) is refused instead of being saved twice."""
+    ctx = request_context.get()
+    if not ctx or not ctx.get("id") or ctx.get("claimed"):
+        return None
+    ctx["claimed"] = True
+    try:
+        await db_manager.db.request_ids.insert_one(
+            {"_id": ctx["id"], "at": datetime.now(timezone.utc)}, session=session,
+        )
+    except DuplicateKeyError:
+        raise BusinessError(ALREADY_SAVED, 409, code="already_saved")
+    return ctx["id"]
+
+
 @asynccontextmanager
 async def transaction():
     """All-or-nothing save. Yields a session to pass to every write, or None
@@ -104,8 +135,22 @@ async def transaction():
     validate everything before the first write, so even without a
     transaction a refused save changes nothing."""
     if not db_manager.supports_transactions:
-        yield None
+        claimed = await _claim_request(None)
+        try:
+            yield None
+        except BaseException:
+            if claimed:  # nothing was saved, so the app may try again
+                await db_manager.db.request_ids.delete_one({"_id": claimed})
+            raise
         return
-    async with await db_manager.client.start_session() as session:
-        async with session.start_transaction():
-            yield session
+    try:
+        async with await db_manager.client.start_session() as session:
+            async with session.start_transaction():
+                await _claim_request(session)
+                yield session
+    except PyMongoError as e:
+        # Two saves touched the same record at the same moment (a double tap):
+        # this one was undone completely.
+        if e.has_error_label("TransientTransactionError"):
+            raise BusinessError("This was just changed by another save. Refresh and check.", 409)
+        raise

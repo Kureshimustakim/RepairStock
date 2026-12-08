@@ -52,6 +52,14 @@ sales_router = APIRouter(dependencies=[Depends(deps.get_owner)])
 purchases_router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
 
+async def claim_cancel(collection, doc_id: str, session):
+    """First write of a cancel: only one save can cancel the bill."""
+    if not await collection.find_one_and_update(
+        {"id": doc_id, "status": {"$ne": "cancelled"}}, {"$set": {"status": "cancelled", "cancelled_at": now_iso()}}, session=session,
+    ):
+        raise BusinessError("Already cancelled. Refresh to see it.", 409)
+
+
 @sales_router.post("")
 async def create_sale(body: SaleIn):
     db = db_manager.db
@@ -116,8 +124,13 @@ async def cancel_sale(sale_id: str):
     if sale["status"] == "cancelled":
         raise BusinessError("Already cancelled")
     async with transaction() as s:
-        await reversal.reverse_ref(db, "sale", sale_id, note=f"Bill #{sale['bill_no']} cancelled", session=s)
-        await db.sales.update_one({"id": sale_id}, {"$set": {"status": "cancelled", "cancelled_at": now_iso()}}, session=s)
+        await claim_cancel(db.sales, sale_id, s)
+        try:
+            await reversal.reverse_ref(db, "sale", sale_id, note=f"Bill #{sale['bill_no']} cancelled", session=s)
+        except BaseException:
+            if s is None:  # no transaction (local MongoDB): undo the claim by hand
+                await db.sales.update_one({"id": sale_id}, {"$set": {"status": sale["status"]}, "$unset": {"cancelled_at": ""}})
+            raise
     return {"cancelled": True}
 
 
@@ -182,6 +195,11 @@ async def cancel_purchase(purchase_id: str):
     if purchase["status"] == "cancelled":
         raise BusinessError("Already cancelled")
     async with transaction() as s:
-        await reversal.reverse_ref(db, "purchase", purchase_id, note=f"Purchase #{purchase['bill_no']} cancelled", session=s)
-        await db.purchases.update_one({"id": purchase_id}, {"$set": {"status": "cancelled", "cancelled_at": now_iso()}}, session=s)
+        await claim_cancel(db.purchases, purchase_id, s)
+        try:
+            await reversal.reverse_ref(db, "purchase", purchase_id, note=f"Purchase #{purchase['bill_no']} cancelled", session=s)
+        except BaseException:
+            if s is None:  # no transaction (local MongoDB): undo the claim by hand
+                await db.purchases.update_one({"id": purchase_id}, {"$set": {"status": purchase["status"]}, "$unset": {"cancelled_at": ""}})
+            raise
     return {"cancelled": True}
