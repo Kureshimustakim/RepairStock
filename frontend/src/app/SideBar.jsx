@@ -18,7 +18,7 @@ export function SideBar({ groups, isActive, pathname, shop, onLogout }) {
                 </span>
             </Link>
 
-            <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
+            <nav aria-label="Main" className="flex-1 overflow-y-auto no-scrollbar px-3 pb-4 space-y-5">
                 {groups.map(({ title, items }) => (
                     <div key={title}>
                         <p className="px-3 mb-1.5 text-[10px] font-bold tracking-[0.14em] text-[#EADDD3]/45">{title}</p>
