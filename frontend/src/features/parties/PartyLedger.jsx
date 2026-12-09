@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { IndianRupee, MessageCircle, Pencil, Phone, Plus, X } from 'lucide-react';
+import { FileText, IndianRupee, MessageCircle, Pencil, Phone, Plus, Wallet, Wrench, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, Loading, PageHeader } from '@/shared/components';
 import { get, post } from '@/shared/api/client';
@@ -10,12 +10,16 @@ import { useSave, useShop } from '@/shared/api/queries';
 import { accountMessage, openWhatsApp } from '@/shared/lib/whatsapp';
 import PartyForm from '@/features/parties/PartyForm';
 import { askConfirm } from '@/shared/lib/confirm';
+import { cn } from '@/shared/lib/utils';
+
+const live = (l) => !l.reversal && !l.reversed;
 
 export default function PartyLedger({ type }) {
     const { id } = useParams();
     const navigate = useNavigate();
     const { data: shop } = useShop();
     const [editing, setEditing] = useState(false);
+    const [only, setOnly] = useState(''); // computer: show only bills / repairs / payments
     const path = type === 'retailer' ? '/retailers' : '/suppliers';
     const { data, isLoading } = useQuery({ queryKey: [path, id, 'ledger'], queryFn: () => get(`${path}/${id}/ledger`) });
     const cancelPayment = useSave((paymentId) => post(`/payments/${paymentId}/cancel`), { success: 'Payment cancelled' });
@@ -23,6 +27,18 @@ export default function PartyLedger({ type }) {
     if (isLoading || !data) return <Loading />;
     const { party, lines } = data;
     const isRetailer = type === 'retailer';
+    const billKind = isRetailer ? 'sale' : 'purchase';
+    const bills = lines.filter((l) => l.kind === billKind && live(l));
+    const repairs = lines.filter((l) => l.kind === 'repair' && live(l));
+    const payments = lines.filter((l) => l.kind === 'payment' && live(l));
+    const lastPay = payments[0]; // newest first
+    const shown = only ? lines.filter((l) => l.kind === only) : lines;
+    // Small count buttons above the ledger (computer): click to show only those lines
+    const smart = [
+        { key: billKind, Icon: FileText, label: isRetailer ? 'Parts bills' : 'Purchases', value: bills.length, sub: rupee(Math.abs(bills.reduce((s, l) => s + l.amount, 0))) },
+        isRetailer && { key: 'repair', Icon: Wrench, label: 'Repairs', value: repairs.length, sub: rupee(Math.abs(repairs.reduce((s, l) => s + l.amount, 0))) },
+        { key: 'payment', Icon: Wallet, label: 'Payments', value: payments.length, sub: lastPay ? `Last ${shortDate(lastPay.date)} · ${rupee(Math.abs(lastPay.amount))}` : 'None yet' },
+    ].filter(Boolean);
 
     const openLine = (line) => {
         if (line.ref_type === 'sale') navigate(`/sales/${line.ref_id}`);
@@ -58,10 +74,25 @@ export default function PartyLedger({ type }) {
                 </div>
             </Card>
 
-            <Card title="Ledger">
-                {lines.length === 0 ? <p className="text-sm text-muted-foreground">No entries yet.</p> : (
+            <div className={cn('hidden lg:grid gap-3', smart.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+                {smart.map(({ key, Icon, label, value, sub }) => (
+                    <button key={key} onClick={() => setOnly(only === key ? '' : key)} aria-pressed={only === key}
+                        className={cn('pressable flex items-center gap-3 p-3 rounded-2xl border text-left transition-colors',
+                            only === key ? 'bg-secondary border-primary/50 shadow-[inset_3px_0_0_hsl(var(--primary))]' : 'bg-card border-border hover:border-primary/40')}>
+                        <span className="w-10 h-10 rounded-xl bg-secondary text-primary flex items-center justify-center flex-shrink-0"><Icon size={19} /></span>
+                        <span className="min-w-0">
+                            <span className="block text-sm"><b className="text-lg tabular-nums mr-1">{value}</b>{label}</span>
+                            <span className="block text-xs text-muted-foreground truncate">{sub}</span>
+                        </span>
+                    </button>
+                ))}
+            </div>
+
+            <Card title={only ? `Ledger · only ${smart.find((x) => x.key === only)?.label.toLowerCase()}` : 'Ledger'}
+                action={only && <button onClick={() => setOnly('')} className="text-xs font-semibold text-primary inline-flex items-center gap-0.5"><X size={12} /> Show all</button>}>
+                {shown.length === 0 ? <p className="text-sm text-muted-foreground">No entries yet.</p> : (
                     <div className="divide-y divide-border">
-                        {lines.map((l) => (
+                        {shown.map((l) => (
                             <div key={l.id} className={`py-3 flex items-start justify-between gap-3 ${l.reversed || l.reversal ? 'opacity-60' : ''}`}>
                                 <button className="text-left min-w-0" onClick={() => openLine(l)}>
                                     <p className="font-medium">{LEDGER_KIND[l.kind] || l.kind}{l.mode ? ` · ${MODE_LABEL[l.mode]}` : ''}{l.reversed ? ' (cancelled)' : ''}</p>

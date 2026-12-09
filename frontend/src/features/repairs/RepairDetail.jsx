@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -28,8 +28,11 @@ function DocButtons({ path, fileName, title, phone }) {
     );
 }
 
-export default function RepairDetail() {
-    const { id } = useParams();
+/** id: given when shown outside its own address (the computer Repairs board).
+ * startDeliver: open the Deliver box as soon as the repair loads. */
+export default function RepairDetail({ id: idProp, startDeliver = false }) {
+    const params0 = useParams();
+    const id = idProp || params0.id;
     const [params] = useSearchParams();
     const { data: shop } = useShop();
     const { data: r, isLoading } = useQuery({ queryKey: ['/repairs', id], queryFn: () => get(`/repairs/${id}`) });
@@ -52,6 +55,15 @@ export default function RepairDetail() {
         success: 'Delivered', onDone: (res) => { setDeliverOpen(false); setDelivered(res); },
     });
     const returnPhone = useSave(() => post(`/repairs/${id}/return`), { success: 'Returned without repair. Parts went back to stock.' });
+
+    // Dropped on "Delivered" on the board: ask for the amount right away
+    useEffect(() => {
+        if (startDeliver && r && OPEN.includes(r.status)) {
+            setFinalText(r.suggested_amount ? paiseToInput(r.suggested_amount) : '');
+            setPaid('');
+            setDeliverOpen(true);
+        }
+    }, [startDeliver, r?.id]); // once per repair, not on every refresh
 
     if (isLoading || !r) return <Loading />;
     const open = OPEN.includes(r.status);

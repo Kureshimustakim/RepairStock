@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { ChevronDown, LogOut, Plus } from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, Keyboard, LogOut, Plus } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
+import { useIsDesktop } from '@/shared/lib/useMedia';
+import { GlobalSearch } from './GlobalSearch';
 import { cn } from '@/shared/lib/utils';
 
 /** Computer layout (lg and up): coffee-gradient side menu in groups. */
@@ -45,39 +48,92 @@ export function SideBar({ groups, isActive, pathname, shop, onLogout }) {
     );
 }
 
-/** Computer layout: thin bar above every page with the date and "+ New". */
+// Esc on an item beside its list goes back to the list
+const LIST_OF = [[/^\/repairs\/(?!new$)[^/]+$/, '/repairs'], [/^\/retailers\/[^/]+$/, '/retailers'], [/^\/suppliers\/[^/]+$/, '/suppliers'],
+    [/^\/sales\/(?!new$)[^/]+$/, '/bills'], [/^\/purchases\/(?!new$)[^/]+$/, '/bills?tab=purchases']];
+
+const SHORTCUTS = [['/', 'Search everything'], ['N', 'Open the + New menu'], ['Esc', 'Close a menu, or go back to the list'], ['?', 'Show these shortcuts']];
+
+const typing = (el) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+const popupOpen = () => !!document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]');
+
+/** Computer layout: bar above every page with search, the date and "+ New".
+ * Keyboard: / search, N new, Esc back to the list, ? help. */
 export function DesktopTopBar({ quickActions, onPick }) {
     const [open, setOpen] = useState(false);
+    const [help, setHelp] = useState(false);
     const box = useRef(null);
+    const search = useRef(null);
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
+    const desktop = useIsDesktop();
+
     useEffect(() => {
         if (!open) return undefined;
         const close = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
-        const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
         document.addEventListener('mousedown', close);
-        document.addEventListener('keydown', esc);
-        return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+        return () => document.removeEventListener('mousedown', close);
     }, [open]);
 
+    useEffect(() => {
+        if (!desktop) return undefined;
+        const onKey = (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+            if (e.key === 'Escape') {
+                if (open) { setOpen(false); return; }
+                if (typing(document.activeElement) || popupOpen()) return;
+                const hit = LIST_OF.find(([re]) => re.test(pathname));
+                if (hit) navigate(hit[1], { replace: true });
+                return;
+            }
+            if (typing(e.target) || popupOpen()) return;
+            if (e.key === '/') { e.preventDefault(); setOpen(false); search.current?.focus(); }
+            else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setOpen((v) => !v); }
+            else if (e.key === '?') { e.preventDefault(); setHelp(true); }
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [desktop, open, pathname, navigate]);
+
     return (
-        <header className="hidden lg:flex items-center justify-between h-16 px-8 border-b border-border bg-card/70 backdrop-blur-md flex-shrink-0 z-30">
-            <p className="text-sm text-muted-foreground">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-            <div ref={box} className="relative">
-                <button onClick={() => setOpen((v) => !v)} aria-expanded={open}
-                    className="dock-fab pressable flex items-center gap-2 h-10 pl-3 pr-3.5 rounded-xl text-sm font-semibold text-[#F7F2EE]">
-                    <Plus size={18} strokeWidth={2.5} /> New <ChevronDown size={16} className={cn('transition-transform', open && 'rotate-180')} />
-                </button>
-                {open && (
-                    <div className="pop-in absolute right-0 top-full mt-2 w-56 bg-popover border border-border rounded-2xl shadow-premium-xl p-1.5 z-50">
-                        {quickActions.map(({ name, href, Icon }) => (
-                            <button key={href} onClick={() => { setOpen(false); onPick(href); }}
-                                className="w-full flex items-center gap-3 px-2.5 h-10 rounded-xl text-sm font-medium hover:bg-muted text-left">
-                                <span className="w-7 h-7 rounded-lg dock-gradient text-[#EADDD3] flex items-center justify-center"><Icon size={15} /></span>
-                                {name}
-                            </button>
+        <header className="hidden lg:flex items-center justify-between gap-4 h-16 px-8 border-b border-border bg-card/70 backdrop-blur-md flex-shrink-0 z-30">
+            <GlobalSearch ref={search} />
+            <div className="flex items-center gap-3">
+                <p className="text-sm text-muted-foreground whitespace-nowrap">{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                <button onClick={() => setHelp(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"
+                    className="pressable w-9 h-9 flex items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"><Keyboard size={18} /></button>
+                <div ref={box} className="relative">
+                    <button onClick={() => setOpen((v) => !v)} aria-expanded={open} title="New (N)"
+                        className="dock-fab pressable flex items-center gap-2 h-10 pl-3 pr-3.5 rounded-xl text-sm font-semibold text-[#F7F2EE]">
+                        <Plus size={18} strokeWidth={2.5} /> New <ChevronDown size={16} className={cn('transition-transform', open && 'rotate-180')} />
+                    </button>
+                    {open && (
+                        <div className="pop-in absolute right-0 top-full mt-2 w-56 bg-popover border border-border rounded-2xl shadow-premium-xl p-1.5 z-50">
+                            {quickActions.map(({ name, href, Icon }) => (
+                                <button key={href} onClick={() => { setOpen(false); onPick(href); }}
+                                    className="w-full flex items-center gap-3 px-2.5 h-10 rounded-xl text-sm font-medium hover:bg-muted text-left">
+                                    <span className="w-7 h-7 rounded-lg dock-gradient text-[#EADDD3] flex items-center justify-center"><Icon size={15} /></span>
+                                    {name}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
+            <Dialog open={help} onOpenChange={setHelp}>
+                <DialogContent className="sm:max-w-sm" aria-describedby={undefined}>
+                    <DialogHeader><DialogTitle>Keyboard shortcuts</DialogTitle></DialogHeader>
+                    <div className="divide-y divide-border">
+                        {SHORTCUTS.map(([key, text]) => (
+                            <div key={key} className="flex items-center justify-between py-2.5 text-sm">
+                                <span>{text}</span>
+                                <kbd className="font-sans min-w-8 text-center text-xs font-bold border border-border border-b-2 rounded-md px-2 py-1 bg-muted/50">{key}</kbd>
+                            </div>
                         ))}
                     </div>
-                )}
-            </div>
+                    <p className="text-xs text-muted-foreground">In search: ↑ ↓ to move, Enter to open.</p>
+                </DialogContent>
+            </Dialog>
         </header>
     );
 }

@@ -5,7 +5,8 @@ import { ArrowLeftRight, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-rea
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Card, Chip, DateRangeField, Empty, Field, Loading, ModeToggle, PageHeader } from '@/shared/components';
+import { AmountInput, Card, Chip, DateRangeField, Empty, Field, Loading, ModeToggle, PageHeader, useSort } from '@/shared/components';
+import { useIsDesktop } from '@/shared/lib/useMedia';
 import { cn } from '@/shared/lib/utils';
 import { balanceClass, confirmBalance } from '@/shared/lib/money';
 import { get, post } from '@/shared/api/client';
@@ -97,6 +98,14 @@ export default function Money() {
     const cancel = useSave((id) => post(`/payments/${id}/cancel`), { success: 'Cancelled with a reversing entry' });
     const [ownerOpen, setOwnerOpen] = useState(false);
     const [transferOpen, setTransferOpen] = useState(false);
+    const desktop = useIsDesktop();
+    const what = (p) => p.category || PURPOSE[p.purpose] || p.purpose;
+    const { rows: sorted, th } = useSort(payments, {
+        date: (p) => p.date, what: (p) => what(p).toLowerCase(), party: (p) => (p.party_name || '').toLowerCase(),
+        mode: (p) => p.mode, amount: (p) => (p.direction === 'in' ? p.amount : -p.amount),
+    }, ['what', 'party', 'mode']);
+    const askCancel = async (p) => (await askConfirm({ title: 'Cancel this entry?', message: 'A reversing entry will be added and the balance goes back. The original stays in history.', confirmText: 'Cancel entry' })) && cancel.mutate(p.id);
+    const canCancel = (p) => p.ref_type === 'payment' && !p.reversed && !p.reversal_of;
 
     return (
         <div className="space-y-4">
@@ -108,8 +117,10 @@ export default function Money() {
                 <Button variant="outline" onClick={() => setTransferOpen(true)}><ArrowLeftRight className="w-4 h-4 mr-1" /> Transfer</Button>
             </div>
             <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Dates" />
+            <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-5 lg:items-start">
+            <div className="space-y-4 lg:sticky lg:top-0">
             {isLoading || !summary ? <Loading /> : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                     {['cash', 'gpay'].map((m) => {
                         const s = summary.modes[m];
                         return (
@@ -143,8 +154,30 @@ export default function Money() {
                     </div>
                 </Card>
             )}
+            </div>
             <Card title="Entries" action={<div className="flex gap-1.5"><Chip active={!mode} onClick={() => setMode('')}>All</Chip><Chip active={mode === 'cash'} onClick={() => setMode('cash')}>Cash</Chip><Chip active={mode === 'gpay'} onClick={() => setMode('gpay')}>GPay</Chip></div>}>
-                {payments.length === 0 ? <Empty text="No entries in these dates." /> : (
+                {payments.length === 0 ? <Empty text="No entries in these dates." /> : desktop ? (
+                    <div className="-mx-4 -mb-4 overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/50 text-xs text-muted-foreground border-y border-border">
+                                <tr>{th('date', 'Date')}{th('what', 'What')}{th('party', 'Party')}{th('mode', 'Mode')}<th className="p-3 text-left font-semibold">Note</th>{th('amount', 'Amount', true)}<th className="p-3" /></tr>
+                            </thead>
+                            <tbody>
+                                {sorted.map((p) => (
+                                    <tr key={p.id} className={cn('item-in border-t border-border first:border-0 hover:bg-muted/40', (p.reversed || p.reversal_of) && 'opacity-60')}>
+                                        <td className="p-3 whitespace-nowrap">{shortDate(p.date)}</td>
+                                        <td className="p-3 font-medium whitespace-nowrap">{what(p)}{p.reversed ? ' (cancelled)' : ''}</td>
+                                        <td className="p-3 whitespace-nowrap">{p.party_name || '-'}</td>
+                                        <td className="p-3"><span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-secondary">{MODE_LABEL[p.mode]}</span></td>
+                                        <td className="p-3 text-muted-foreground max-w-[220px] truncate">{p.note || ''}</td>
+                                        <td className={cn('p-3 text-right font-bold tabular-nums whitespace-nowrap', p.direction === 'in' ? 'text-green-700' : 'text-red-700')}>{p.direction === 'in' ? '+' : '-'}{rupee(p.amount)}</td>
+                                        <td className="p-3 text-right">{canCancel(p) && <button className="text-xs text-destructive font-semibold inline-flex items-center gap-0.5" onClick={() => askCancel(p)}><X size={12} /> Cancel</button>}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                ) : (
                     <div className="divide-y divide-border">
                         {payments.map((p) => (
                             <div key={p.id} className={`py-2.5 flex justify-between gap-3 ${p.reversed || p.reversal_of ? 'opacity-60' : ''}`}>
@@ -164,6 +197,7 @@ export default function Money() {
                     </div>
                 )}
             </Card>
+            </div>
             <OwnerMoneyDialog open={ownerOpen} onOpenChange={setOwnerOpen} />
             <TransferDialog open={transferOpen} onOpenChange={setTransferOpen} />
         </div>

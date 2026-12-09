@@ -1,7 +1,9 @@
 /** List + details side by side on a computer (one route per area, so the
  * list keeps its search and scroll while items change on the right). On a
  * phone each shows the list or the item, as before. */
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { useIsDesktop } from '@/shared/lib/useMedia';
 import { SplitView } from '@/shared/components';
 import Repairs from '@/features/repairs/Repairs';
 import RepairDetail from '@/features/repairs/RepairDetail';
@@ -12,7 +14,12 @@ import BillView from '@/features/bills/BillView';
 
 export function RepairsPage() {
     const { id } = useParams();
-    return <SplitView list={<Repairs selectedId={id} inSplit />} detail={id && <RepairDetail key={id} />} emptyText="Choose a repair" />;
+    const desktop = useIsDesktop();
+    // Computer: List or Board, remembered on this computer
+    const [view, setView] = useState(() => localStorage.getItem('repairs-view') || 'list');
+    const pick = (v) => { localStorage.setItem('repairs-view', v); setView(v); };
+    if (desktop && view === 'board' && !id) return <Repairs board onView={pick} />;
+    return <SplitView list={<Repairs selectedId={id} inSplit onView={desktop ? pick : undefined} />} detail={id && <RepairDetail key={id} />} emptyText="Choose a repair" />;
 }
 
 export function PartiesPage({ type }) {

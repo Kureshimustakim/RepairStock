@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, FileText, Plus, X } from 'lucide-react';
+import { FileText, Plus, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Chip, DateRangeField, Empty, Loading, PageHeader, SearchBox, StickyTop, rangeText, useDebounced } from '@/shared/components';
+import { Avatar, Chip, DateRangeField, Empty, Loading, PageHeader, SearchBox, StickyTop, rangeText, useDebounced, useSort } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -30,22 +30,11 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
         queryFn: () => get(path, { q: dq, date_from: from, date_to: to, status, limit: 300 }),
     });
     const desktop = useIsDesktop();
-    const [sort, setSort] = useState(null); // computer table: { by, desc }, null = newest first from the server
     const party = (b) => (isSale ? b.retailer_name : b.supplier_name) || '';
-    const rows = useMemo(() => {
-        if (!sort) return data;
-        const key = { bill: (b) => b.bill_no, date: (b) => b.date, party: (b) => party(b).toLowerCase(), total: (b) => b.total,
-            due: (b) => (b.status === 'cancelled' ? -1 : b.total - (b.paid_now || 0)) }[sort.by];
-        return [...data].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) * (sort.desc ? -1 : 1));
-    }, [data, sort, isSale]); // party() only depends on isSale
-    const th = (by, label, right = false) => (
-        <th className={cn('p-3 font-semibold whitespace-nowrap', right ? 'text-right' : 'text-left')}>
-            <button onClick={() => setSort((s) => (s?.by === by ? { by, desc: !s.desc } : { by, desc: by !== 'party' }))}
-                className={cn('inline-flex items-center gap-1 hover:text-foreground', sort?.by === by && 'text-foreground')}>
-                {label}{sort?.by === by && (sort.desc ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}
-            </button>
-        </th>
-    );
+    const { rows, th } = useSort(data, {
+        bill: (b) => b.bill_no, date: (b) => b.date, party: (b) => party(b).toLowerCase(), total: (b) => b.total,
+        due: (b) => (b.status === 'cancelled' ? -1 : b.total - (b.paid_now || 0)),
+    }, ['party']);
     const active = data.filter((b) => b.status !== 'cancelled');
     const total = active.reduce((s, b) => s + b.total, 0);
 

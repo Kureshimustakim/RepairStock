@@ -5,6 +5,41 @@ import { Card, Chip, DateRangeField, Empty, Loading, PageHeader } from '@/shared
 import { get } from '@/shared/api/client';
 import { monthName, rupee, rupeeShort } from '@/shared/lib/format';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
+import { cn } from '@/shared/lib/utils';
+import { useIsDesktop } from '@/shared/lib/useMedia';
+
+/** Thin bar showing a share of the biggest value (one colour; the amount is written beside it). */
+function ShareBar({ value, max }) {
+    return (
+        <span className="block h-1.5 mt-1 rounded-full bg-muted overflow-hidden" title={rupee(value)}>
+            <span className="block h-full rounded-full bg-primary/70" style={{ width: `${max > 0 ? Math.max(2, (value / max) * 100) : 0}%` }} />
+        </span>
+    );
+}
+
+/** Computer: the main totals at the top; click one to open its report. */
+function Tiles({ tab, pick }) {
+    const { data: out } = useQuery({ queryKey: ['/reports/outstanding'], queryFn: () => get('/reports/outstanding') });
+    const { data: stock } = useQuery({ queryKey: ['/reports/stock-value'], queryFn: () => get('/reports/stock-value') });
+    const { data: low } = useQuery({ queryKey: ['/reports/low-stock'], queryFn: () => get('/reports/low-stock') });
+    const tiles = [
+        ['outstanding', 'Retailers owe you', out && rupee(out.retailers_total)],
+        ['outstanding', 'You owe suppliers', out && rupee(out.suppliers_total)],
+        ['stock-value', 'Stock value (cost)', stock && rupeeShort(stock.total)],
+        ['low-stock', 'Parts below limit', low && String(low.length)],
+    ];
+    return (
+        <div className="grid grid-cols-4 gap-3">
+            {tiles.map(([key, label, value]) => (
+                <button key={label} onClick={() => pick(key)}
+                    className={cn('pressable text-left rounded-2xl border p-4 transition-colors', tab === key ? 'bg-secondary border-primary/50' : 'bg-card border-border hover:border-primary/40')}>
+                    <span className="block text-xs text-muted-foreground font-medium">{label}</span>
+                    <span className="block text-2xl font-extrabold tabular-nums mt-1">{value ?? '…'}</span>
+                </button>
+            ))}
+        </div>
+    );
+}
 
 const TABS = [
     ['outstanding', 'Outstanding'], ['stock-value', 'Stock value'], ['loss', 'Loss'], ['expenses', 'Expenses'],
@@ -18,11 +53,13 @@ function DateRange({ from, to, setFrom, setTo }) {
 }
 
 function Outstanding() {
+    const desktop = useIsDesktop();
     const { data, isLoading } = useQuery({ queryKey: ['/reports/outstanding'], queryFn: () => get('/reports/outstanding') });
     if (isLoading || !data) return <Loading />;
     const list = (rows, path) => rows.length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : rows.map((r) => (
-        <Link key={r.id} to={`${path}/${r.id}`} className="flex justify-between py-2 border-b border-border last:border-0 hover:underline">
-            <span className="truncate">{r.name}</span><span className="font-semibold tabular-nums">{rupee(r.balance)}</span>
+        <Link key={r.id} to={`${path}/${r.id}`} className="block py-2 border-b border-border last:border-0 group">
+            <span className="flex justify-between gap-3"><span className="truncate group-hover:underline">{r.name}</span><span className="font-semibold tabular-nums">{rupee(r.balance)}</span></span>
+            {desktop && <ShareBar value={r.balance} max={Math.max(...rows.map((x) => x.balance))} />}
         </Link>
     ));
     return (
@@ -39,7 +76,7 @@ function StockValue() {
     return (
         <div className="space-y-3">
             <Card><p className="text-sm text-muted-foreground">Total stock value at cost price</p><p className="text-3xl font-extrabold">{rupeeShort(data.total)}</p><p className="text-sm text-muted-foreground">{rupee(data.total)}</p></Card>
-            {data.part_types.length === 0 ? <Empty text="No stock." /> : data.part_types.map((pt) => (
+            {data.part_types.length === 0 ? <Empty text="No stock." /> : <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{data.part_types.map((pt) => (
                 <Card key={pt.part_type} title={`${pt.label} · ${rupeeShort(pt.value)}`} action={<span className="text-sm text-muted-foreground">{pt.count} pcs</span>}>
                     {pt.marks.map((m) => (
                         <div key={m.mark} className="flex justify-between text-sm py-1.5 border-b border-border last:border-0">
@@ -48,7 +85,7 @@ function StockValue() {
                         </div>
                     ))}
                 </Card>
-            ))}
+            ))}</div>}
         </div>
     );
 }
@@ -65,7 +102,7 @@ function Loss() {
             <DateRange from={from} to={to} setFrom={setFrom} setTo={setTo} />
             <Card><p className="text-sm text-muted-foreground">Total loss at cost</p><p className="text-2xl font-extrabold">{rupee(data.total_amount)} <span className="text-base font-semibold text-muted-foreground">· {data.total_qty} pcs</span></p>
                 {data.waiting.length > 0 && <Link to="/stock?tab=damaged" className="text-sm text-primary font-semibold">{data.waiting.length} waiting for replacement (not a loss yet)</Link>}</Card>
-            {months.length === 0 ? <Empty text="No loss in these dates." /> : months.map((m) => (
+            {months.length === 0 ? <Empty text="No loss in these dates." /> : <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{months.map((m) => (
                 <Card key={m} title={monthName(m)}>
                     {data.rows.filter((r) => r.month === m).map((r) => (
                         <div key={`${r.part_type}${r.mark}${r.quality}`} className="flex justify-between text-sm py-1.5 border-b border-border last:border-0">
@@ -74,25 +111,32 @@ function Loss() {
                         </div>
                     ))}
                 </Card>
-            ))}
+            ))}</div>}
         </div>
     );
 }
 
 function Expenses() {
+    const desktop = useIsDesktop();
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
     const { data, isLoading } = useQuery({ queryKey: ['/reports/expenses', from, to], queryFn: () => get('/reports/expenses', { date_from: from, date_to: to }) });
     if (isLoading || !data) return <Loading />;
+    const cats = Object.entries(data.categories).sort((a, b) => b[1] - a[1]);
     return (
         <div className="space-y-3">
             <DateRange from={from} to={to} setFrom={setFrom} setTo={setTo} />
+            <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
             <Card title={`All categories · ${rupee(data.total)}`}>
-                {Object.entries(data.categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => (
-                    <div key={c} className="flex justify-between text-sm py-1.5 border-b border-border last:border-0"><span>{c}</span><b className="tabular-nums">{rupee(v)}</b></div>
+                {cats.map(([c, v]) => (
+                    <div key={c} className="text-sm py-1.5 border-b border-border last:border-0">
+                        <div className="flex justify-between"><span>{c}</span><b className="tabular-nums">{rupee(v)}</b></div>
+                        {desktop && <ShareBar value={v} max={cats[0][1]} />}
+                    </div>
                 ))}
                 {data.total === 0 && <p className="text-sm text-muted-foreground">No expenses.</p>}
             </Card>
+            <div className="space-y-3">
             {data.months.map((m) => (
                 <Card key={m.month} title={`${monthName(m.month)} · ${rupee(m.total)}`}>
                     {Object.entries(m.categories).map(([c, v]) => (
@@ -100,6 +144,8 @@ function Expenses() {
                     ))}
                 </Card>
             ))}
+            </div>
+            </div>
         </div>
     );
 }
@@ -120,6 +166,7 @@ function LowStock() {
 
 export default function Reports() {
     const navigate = useNavigate();
+    const desktop = useIsDesktop();
     const [tab, setTab] = useState('outstanding');
     const pick = (key) => {
         if (key === 'ledgers') navigate('/retailers');
@@ -129,6 +176,7 @@ export default function Reports() {
     return (
         <div className="space-y-4">
             <PageHeader title="Reports" />
+            {desktop && <Tiles tab={tab} pick={pick} />}
             <div className="flex gap-1.5 overflow-x-auto pb-1">{TABS.map(([k, label]) => <Chip key={k} active={tab === k} onClick={() => pick(k)}>{label}</Chip>)}</div>
             {tab === 'outstanding' && <Outstanding />}
             {tab === 'stock-value' && <StockValue />}

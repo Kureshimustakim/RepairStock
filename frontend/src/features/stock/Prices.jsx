@@ -4,7 +4,8 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Chip, Empty, Field, Loading, PageHeader, SearchBox, SelectField, useDebounced } from '@/shared/components';
+import { AmountInput, Chip, Empty, Field, Loading, PageHeader, SearchBox, SelectField, useDebounced, useSort } from '@/shared/components';
+import { useIsDesktop } from '@/shared/lib/useMedia';
 import { del, get, put } from '@/shared/api/client';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
 import { partTypeLabel, useMeta, useSave } from '@/shared/api/queries';
@@ -34,16 +35,56 @@ export default function Prices() {
     });
     const set = (k) => (v) => setForm({ ...form, [k]: typeof v === 'string' ? v : v.target.value });
     const bad = form && ['rp', 'rf', 'dp', 'df'].some((k) => Number.isNaN(toPaise(form[k])));
+    const desktop = useIsDesktop();
+    const name = (p) => [p.company, p.model_name].filter(Boolean).join(' ');
+    const { rows, th } = useSort(data, {
+        model: (p) => name(p).toLowerCase(), cat: (p) => partTypeLabel(meta, p.part_type), quality: (p) => (p.quality || '').toLowerCase(),
+        retailer: (p) => p.retailer.part + p.retailer.fitting, direct: (p) => p.direct.part + p.direct.fitting,
+    }, ['model', 'cat', 'quality']);
 
     return (
         <div className="space-y-4">
             <PageHeader title="Price list" subtitle="Total = part price + fitting" actions={<Button onClick={() => setForm({ ...empty, part_type: meta?.part_types?.[0]?.key || 'display' })}><Plus className="w-4 h-4 mr-1" /> Price</Button>} />
-            <SearchBox value={q} onChange={setQ} placeholder="Search company or model" />
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <div className="lg:flex lg:items-center lg:gap-3 space-y-4 lg:space-y-0">
+            <div className="lg:w-96 lg:flex-shrink-0"><SearchBox value={q} onChange={setQ} placeholder="Search company or model" /></div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0 lg:flex-wrap">
                 <Chip active={!partType} onClick={() => setPartType('')}>All</Chip>
                 {meta?.part_types?.map((p) => <Chip key={p.key} active={partType === p.key} onClick={() => setPartType(p.key)}>{p.label}</Chip>)}
             </div>
-            {isLoading ? <Loading /> : data.length === 0 ? <Empty text="No prices yet. Add the repair price for each model and quality." /> : (
+            </div>
+            {isLoading ? <Loading /> : data.length === 0 ? <Empty text="No prices yet. Add the repair price for each model and quality." /> : desktop ? (
+                <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                    <table className="w-full text-sm">
+                        <thead className="bg-muted/50 text-xs text-muted-foreground">
+                            <tr className="border-b border-border">
+                                <th colSpan={3} />
+                                <th colSpan={3} className="px-3 pt-2.5 text-center font-bold tracking-wide border-l border-border">RETAILER</th>
+                                <th colSpan={3} className="px-3 pt-2.5 text-center font-bold tracking-wide border-l border-border">DIRECT CUSTOMER</th>
+                            </tr>
+                            <tr>
+                                {th('model', 'Model')}{th('cat', 'Category')}{th('quality', 'Quality')}
+                                <th className="p-3 text-right font-semibold border-l border-border">Part</th><th className="p-3 text-right font-semibold">Fitting</th>{th('retailer', 'Total', true)}
+                                <th className="p-3 text-right font-semibold border-l border-border">Part</th><th className="p-3 text-right font-semibold">Fitting</th>{th('direct', 'Total', true)}
+                            </tr>
+                        </thead>
+                        <tbody className="tabular-nums">
+                            {rows.map((p) => (
+                                <tr key={p.id} onClick={() => edit(p)} className="item-in border-t border-border hover:bg-muted/50 cursor-pointer">
+                                    <td className="p-3 font-semibold">{name(p)}</td>
+                                    <td className="p-3">{partTypeLabel(meta, p.part_type)}</td>
+                                    <td className="p-3 text-muted-foreground">{p.quality || '-'}</td>
+                                    <td className="p-3 text-right border-l border-border text-muted-foreground">{rupee(p.retailer.part)}</td>
+                                    <td className="p-3 text-right text-muted-foreground">{rupee(p.retailer.fitting)}</td>
+                                    <td className="p-3 text-right font-bold">{rupee(p.retailer.part + p.retailer.fitting)}</td>
+                                    <td className="p-3 text-right border-l border-border text-muted-foreground">{rupee(p.direct.part)}</td>
+                                    <td className="p-3 text-right text-muted-foreground">{rupee(p.direct.fitting)}</td>
+                                    <td className="p-3 text-right font-bold">{rupee(p.direct.part + p.direct.fitting)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : (
                 <div className="bg-card border border-border rounded-2xl overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead><tr className="text-xs text-muted-foreground"><th className="text-left font-medium p-3">Part</th><th className="text-right font-medium p-3">Retailer</th><th className="text-right font-medium p-3">Direct</th></tr></thead>

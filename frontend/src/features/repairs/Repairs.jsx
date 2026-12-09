@@ -1,18 +1,31 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Plus, Wrench } from 'lucide-react';
+import { Columns3, List, Plus, Wrench } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Avatar, Chip, Empty, Loading, PageHeader, SearchBox, StickyTop, useDebounced } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { STATUS_LABEL, STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
+import RepairBoard from '@/features/repairs/RepairBoard';
 
 const FILTERS = [['open', 'Open'], ['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready'], ['delivered', 'Delivered'], ['returned', 'Returned'], ['', 'All']];
 const PAGE = 30;
 
-/** inSplit: shown beside the details on a computer (one column, chosen card lit). */
-export default function Repairs({ selectedId, inSplit = false }) {
+/** Computer only: List | Board switch. */
+function ViewSwitch({ board, onView }) {
+    const item = (on, label, Icon, v) => (
+        <button onClick={() => onView(v)} aria-pressed={on}
+            className={cn('flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-semibold transition-colors', on ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            <Icon size={15} /> {label}
+        </button>
+    );
+    return <div className="flex p-1 rounded-xl bg-muted">{item(!board, 'List', List, 'list')}{item(board, 'Board', Columns3, 'board')}</div>;
+}
+
+/** inSplit: shown beside the details on a computer (one column, chosen card lit).
+ * board: the computer board view; onView: switch list / board (computer only). */
+export default function Repairs({ selectedId, inSplit = false, board = false, onView }) {
     const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const status = params.get('status') ?? 'open';
@@ -23,12 +36,23 @@ export default function Repairs({ selectedId, inSplit = false }) {
         queryFn: ({ pageParam = 0 }) => get('/repairs', { status, q: dq, skip: pageParam, limit: PAGE }),
         getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : undefined),
         initialPageParam: 0,
+        enabled: !board,
     });
     const rows = query.data?.pages.flat() || [];
 
     return (
         <div>
-            <PageHeader title="Repairs" actions={<Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New</Button>} />
+            <PageHeader title="Repairs" actions={<>
+                {onView && <ViewSwitch board={board} onView={onView} />}
+                <Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New</Button>
+            </>} />
+            {board ? (
+                <div className="space-y-3">
+                    <div className="max-w-md"><SearchBox value={q} onChange={setQ} placeholder="Token, name, phone or model" /></div>
+                    <p className="text-xs text-muted-foreground">Drag a card to change its status. Drop on Delivered to enter the amount and deliver.</p>
+                    <RepairBoard q={dq} />
+                </div>
+            ) : <>
             <StickyTop className="space-y-3 mb-1">
                 <SearchBox value={q} onChange={setQ} placeholder="Token, name, phone or model" />
                 <div className={cn('flex gap-1.5 pb-1', inSplit ? 'lg:flex-wrap overflow-x-auto lg:overflow-visible' : 'overflow-x-auto')}>
@@ -67,6 +91,7 @@ export default function Repairs({ selectedId, inSplit = false }) {
                     <Button variant="outline" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>Load more</Button>
                 </div>
             )}
+            </>}
         </div>
     );
 }
