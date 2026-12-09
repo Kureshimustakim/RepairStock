@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Plus } from 'lucide-react';
+import { FileText, Plus, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Chip, DateRangeField, Empty, Loading, PageHeader, SearchBox, StickyTop, useDebounced } from '@/shared/components';
+import { Avatar, Chip, DateRangeField, Empty, Loading, PageHeader, SearchBox, StickyTop, rangeText, useDebounced } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -38,9 +38,19 @@ export default function Bills() {
                 <Chip active={isSale} onClick={() => setParams({}, { replace: true })}>Sales</Chip>
                 <Chip active={!isSale} onClick={() => setParams({ tab: 'purchases' }, { replace: true })}>Purchases</Chip>
             </div>
-            <SearchBox value={q} onChange={setQ} placeholder={isSale ? 'Bill number or retailer' : 'Bill number, supplier bill no. or supplier'} />
+            <div className="flex gap-2">
+                <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder={isSale ? 'Bill number or retailer' : 'Bill number, supplier bill no. or supplier'} /></div>
+                <DateRangeField icon from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Bill dates" />
+            </div>
+            {(from || to) && (
+                <div className="flex">
+                    <button onClick={() => { setFrom(''); setTo(''); }} aria-label={`Remove dates ${rangeText(from, to)}`}
+                        className="pressable flex items-center gap-1 pl-3 pr-2 h-7 rounded-full bg-secondary text-xs font-semibold whitespace-nowrap">
+                        {rangeText(from, to)} <X size={13} />
+                    </button>
+                </div>
+            )}
             </StickyTop>
-            <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Bill dates" />
             <div className="flex gap-1.5">
                 {STATUS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setStatus(key)}>{label}</Chip>)}
             </div>

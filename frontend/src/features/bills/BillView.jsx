@@ -54,17 +54,18 @@ export default function BillView({ kind }) {
                     {party && <div className="flex justify-between text-sm font-semibold"><span>{isSale ? 'Total outstanding now' : 'You owe now'}</span><span className="tabular-nums">{rupee(party.balance)}</span></div>}
                 </div>
             </Card>
-            {isSale && (
-                <div className="grid gap-2 sm:grid-cols-3">
-                    <Button onClick={sendWhatsApp} disabled={cancelled}><MessageCircle className="w-4 h-4 mr-1" /> WhatsApp</Button>
-                    <Button variant="outline" onClick={() => sharePdf(pdfPath, `bill-${bill.bill_no}.pdf`, 'Bill')}><Share2 className="w-4 h-4 mr-1" /> Share bill</Button>
-                    <Button variant="outline" onClick={() => printPdf(pdfPath, `bill-${bill.bill_no}.pdf`)}><Printer className="w-4 h-4 mr-1" /> Print</Button>
-                </div>
-            )}
-            <div className="grid gap-2 sm:grid-cols-2">
-                <Button variant="outline" onClick={() => navigate(`${isSale ? '/retailers' : '/suppliers'}/${partyId}`)}>Open ledger</Button>
+            {/* One row: icon buttons to send the bill, then Open ledger and Cancel */}
+            <div className="flex items-center gap-1.5">
+                {isSale && (
+                    <>
+                        <Button size="icon" onClick={sendWhatsApp} disabled={cancelled} aria-label="WhatsApp" title="WhatsApp" className="h-11 w-10 flex-shrink-0"><MessageCircle className="w-5 h-5" /></Button>
+                        <Button size="icon" variant="outline" onClick={() => sharePdf(pdfPath, `bill-${bill.bill_no}.pdf`, 'Bill')} aria-label="Share bill" title="Share bill" className="h-11 w-10 flex-shrink-0"><Share2 className="w-5 h-5" /></Button>
+                        <Button size="icon" variant="outline" onClick={() => printPdf(pdfPath, `bill-${bill.bill_no}.pdf`)} aria-label="Print" title="Print" className="h-11 w-10 flex-shrink-0"><Printer className="w-5 h-5" /></Button>
+                    </>
+                )}
+                <Button variant="outline" className="flex-1 min-w-0 h-11 px-1.5 text-[13px] sm:text-sm" onClick={() => navigate(`${isSale ? '/retailers' : '/suppliers'}/${partyId}`)}>Open ledger</Button>
                 {!cancelled && (
-                    <Button variant="outline" className="text-destructive" disabled={cancel.isPending}
+                    <Button variant="outline" className="flex-1 min-w-0 h-11 px-1.5 text-[13px] sm:text-sm text-destructive border-destructive/40 hover:text-destructive" disabled={cancel.isPending}
                         onClick={async () => (await askConfirm({ title: `Cancel this ${isSale ? 'bill' : 'purchase'}?`, message: 'Stock, ledger and money will be reversed. The original stays in history.', confirmText: `Cancel ${isSale ? 'bill' : 'purchase'}` })) && cancel.mutate()}>
                         Cancel {isSale ? 'bill' : 'purchase'}
                     </Button>

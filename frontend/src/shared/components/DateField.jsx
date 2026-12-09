@@ -21,6 +21,12 @@ export function niceDate(s) {
     return `${pad(d)} ${SHORT[m]}${y === new Date().getFullYear() ? '' : ` ${y}`}`;
 }
 
+/** "08 Dec", or "01 Dec – 08 Dec" for a range ('' when no dates). */
+export function rangeText(from, to) {
+    if (!from && !to) return '';
+    return from === to ? niceDate(from) : `${niceDate(from) || '…'} – ${niceDate(to) || '…'}`;
+}
+
 /** Month grid. `isSelected(day)` / `inRange(day)` decide the colours. */
 function Calendar({ month, setMonth, onPick, isSelected, inRange = () => false, max }) {
     const [y, m] = month;
@@ -105,14 +111,16 @@ export function DateField({ value, onChange, title = 'Choose date', placeholder 
     );
 }
 
-/** From - to dates on one calendar: first tap = from, second tap = to. */
-export function DateRangeField({ from, to, onChange, title = 'Choose dates', placeholder = 'All dates', className }) {
+/** From - to dates on one calendar: first tap = from, second tap = to.
+ * `icon`: show a square calendar button (espresso when dates are set)
+ * instead of the full-width box; the caller shows the dates elsewhere. */
+export function DateRangeField({ from, to, onChange, title = 'Choose dates', placeholder = 'All dates', icon = false, className }) {
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState({ from: '', to: '' });
     const [month, setMonth] = useState(() => parts(todayIso()).slice(0, 2));
     const today = todayIso();
     const [ty, tm] = parts(today);
-    const text = from || to ? (from === to ? niceDate(from) : `${niceDate(from) || '…'} – ${niceDate(to) || '…'}`) : '';
+    const text = rangeText(from, to);
     const openSheet = () => { setDraft({ from, to }); setMonth(parts(from || today).slice(0, 2)); setOpen(true); };
     const apply = (f, t) => { onChange(f, t); setOpen(false); };
     const pick = (day) => {
@@ -123,7 +131,15 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
     const lastMonthEnd = iso(ty, tm, 0);
     return (
         <>
-            <Trigger text={text} placeholder={placeholder} onOpen={openSheet} onClear={() => onChange('', '')} className={className} />
+            {icon ? (
+                <button type="button" onClick={openSheet} aria-label={text ? `${title}: ${text}` : title} title={title}
+                    className={cn('pressable h-11 w-11 flex-shrink-0 rounded-md border flex items-center justify-center',
+                        text ? 'bg-primary border-primary text-primary-foreground' : 'bg-background border-input text-foreground hover:border-primary/50', className)}>
+                    <CalendarDays size={19} />
+                </button>
+            ) : (
+                <Trigger text={text} placeholder={placeholder} onOpen={openSheet} onClear={() => onChange('', '')} className={className} />
+            )}
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
