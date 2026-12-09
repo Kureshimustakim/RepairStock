@@ -159,6 +159,29 @@ tr.item-in { animation-name: rs-fade-in; }
 /* The bottom bar is hidden while typing */
 .kb-open .kb-hide { display: none; }
 
+/* Phone bottom bar (app/BottomBar.jsx) */
+.dock-gradient {
+  background: linear-gradient(135deg, #2D1E17 0%, #523F31 58%, #796254 100%);
+  box-shadow: 0 12px 28px -10px rgba(45, 30, 23, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.dock-fab {
+  background: linear-gradient(150deg, #9D8A7C 0%, #796254 30%, #2D1E17 100%);
+  box-shadow: 0 10px 22px -6px rgba(45, 30, 23, 0.65);
+}
+/* the pill glides with a small overshoot, like a spring */
+.dock-pill { transition: left 340ms cubic-bezier(0.34, 1.4, 0.5, 1), opacity 200ms ease; }
+@keyframes dock-pop {
+  0% { transform: translateY(0) scale(0.9); }
+  45% { transform: translateY(-3px) scale(1.15); }
+  100% { transform: translateY(0) scale(1); }
+}
+.dock-pop { animation: dock-pop 360ms cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+@keyframes dock-fan {
+  from { opacity: 0; transform: translateY(14px) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+.dock-fan { animation: dock-fan 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+
 /* The phone's "reduce motion" setting turns all of this off */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

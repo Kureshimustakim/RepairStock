@@ -1,18 +1,19 @@
 /**
- * Mobile: top bar + floating bottom bar (Home, Stock, Retailers, Reports)
- * with the raised + button. Tablet/laptop (lg): side menu with the quick
+ * Mobile: top bar + floating bottom bar (Home, Stock, Retailers, Prices)
+ * with the + button (see BottomBar.jsx). Tablet/laptop (lg): side menu with the quick
  * actions on top and every screen below.
  */
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-    BarChart3, Boxes, FileText, Home, IndianRupee, LogOut, Menu, Plus, ReceiptIndianRupee, Settings, ShoppingCart,
+    BarChart3, Boxes, FileText, Home, IndianRupee, LogOut, Menu, ReceiptIndianRupee, Settings, ShoppingCart,
     Store, Tags, Truck, Wallet, Wrench,
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/shared/ui/sheet';
 import { cn } from '@/shared/lib/utils';
 import { useShop } from '@/shared/api/queries';
 import { saveBrand } from '@/shared/lib/brand';
+import BottomBar from './BottomBar';
 
 // The + button order (client's order). Change the order here only.
 export const QUICK_ACTIONS = [
@@ -118,40 +119,11 @@ export default function AppLayout({ children, onLogout }) {
                 </SheetContent>
             </Sheet>
 
-            {/* Bottom bar + quick actions (mobile) */}
-            {!isForm && fabOpen && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setFabOpen(false)} />}
-            {!isForm && <div className="kb-hide lg:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 z-50 max-w-md mx-auto">
-                {fabOpen && (
-                    <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-10 flex flex-col items-center gap-2.5">
-                        {QUICK_ACTIONS.map(({ name, href, Icon }, i) => (
-                            <button key={href} onClick={() => navigate(href)}
-                                style={{ animationDelay: `${(QUICK_ACTIONS.length - 1 - i) * 35}ms` }}
-                                className="pop-in pressable flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-card shadow-lg border border-border text-sm font-semibold whitespace-nowrap">
-                                <Icon size={16} className="text-primary" /> {name}
-                            </button>
-                        ))}
-                    </div>
-                )}
-                <div className="relative flex items-center justify-between h-16 px-6 rounded-full bg-card shadow-xl border border-border">
-                    {DOCK.slice(0, 2).map(({ name, href, Icon }) => (
-                        <Link key={href} to={href} replace className={cn('pressable flex flex-col items-center gap-0.5 px-1', isActive(location.pathname, href) ? 'text-primary' : 'text-muted-foreground')}>
-                            <span className={cn('px-3 py-0.5 rounded-full transition-colors duration-200', isActive(location.pathname, href) && 'bg-primary/10')}><Icon size={20} /></span>
-                            <span className={cn('text-[10px]', isActive(location.pathname, href) ? 'font-bold' : 'font-medium')}>{name}</span>
-                        </Link>
-                    ))}
-                    <div className="w-14 flex-shrink-0" />
-                    {DOCK.slice(2).map(({ name, href, Icon }) => (
-                        <Link key={href} to={href} replace className={cn('pressable flex flex-col items-center gap-0.5 px-1', isActive(location.pathname, href) ? 'text-primary' : 'text-muted-foreground')}>
-                            <span className={cn('px-3 py-0.5 rounded-full transition-colors duration-200', isActive(location.pathname, href) && 'bg-primary/10')}><Icon size={20} /></span>
-                            <span className={cn('text-[10px]', isActive(location.pathname, href) ? 'font-bold' : 'font-medium')}>{name}</span>
-                        </Link>
-                    ))}
-                    <button aria-label={fabOpen ? 'Close quick actions' : 'Quick actions'} onClick={() => setFabOpen((v) => !v)}
-                        className="absolute left-1/2 -top-6 -translate-x-1/2 w-14 h-14 rounded-full bg-primary shadow-lg flex items-center justify-center text-primary-foreground transition-transform active:scale-95">
-                        <Plus size={24} className={cn('transition-transform duration-200', fabOpen && 'rotate-45')} />
-                    </button>
-                </div>
-            </div>}
+            {/* Bottom bar + quick actions (phone) */}
+            {!isForm && (
+                <BottomBar tabs={DOCK} activeHref={DOCK.find((t) => isActive(location.pathname, t.href))?.href}
+                    quickActions={QUICK_ACTIONS} open={fabOpen} setOpen={setFabOpen} onPick={navigate} />
+            )}
         </div>
     );
 }
