@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/di
 import { Chip, Empty, Loading, PageHeader, SearchBox, SelectField, StickyTop, useDebounced } from '@/shared/components';
 import { NewPartForm } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
+import { isDesktopNow } from '@/shared/lib/useMedia';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort, todayISO } from '@/shared/lib/format';
 import { saveCsvText } from '@/shared/lib/files';
@@ -32,7 +33,7 @@ export default function Stock() {
     const [params, setParams] = useSearchParams();
     const tab = params.get('tab') || 'stock';
     const low = params.get('low') === '1';
-    const [view, setViewState] = useState(() => localStorage.getItem(VIEW_KEY) || 'list');
+    const [view, setViewState] = useState(() => localStorage.getItem(VIEW_KEY) || (isDesktopNow() ? 'table' : 'list'));
     const [q, setQ] = useState('');
     const [partType, setPartType] = useState('');
     const [company, setCompany] = useState('');

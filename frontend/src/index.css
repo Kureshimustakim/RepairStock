@@ -159,6 +159,11 @@ tr.item-in { animation-name: rs-fade-in; }
 /* The bottom bar is hidden while typing */
 .kb-open .kb-hide { display: none; }
 
+/* Computer side menu (app/SideBar.jsx) */
+.side-gradient {
+  background: linear-gradient(180deg, #2D1E17 0%, #3E2D23 55%, #523F31 100%);
+}
+
 /* Phone bottom bar (app/BottomBar.jsx) */
 .dock-gradient {
   background: linear-gradient(135deg, #2D1E17 0%, #523F31 58%, #796254 100%);

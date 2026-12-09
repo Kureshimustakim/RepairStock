@@ -1,7 +1,7 @@
 /**
  * Mobile: top bar + floating bottom bar (Home, Stock, Retailers, Prices)
- * with the + button (see BottomBar.jsx). Tablet/laptop (lg): side menu with the quick
- * actions on top and every screen below.
+ * with the + button (see BottomBar.jsx). Laptop/desktop (lg): coffee side
+ * menu in groups and a top bar with "+ New" (see SideBar.jsx).
  */
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -14,6 +14,7 @@ import { cn } from '@/shared/lib/utils';
 import { useShop } from '@/shared/api/queries';
 import { saveBrand } from '@/shared/lib/brand';
 import BottomBar from './BottomBar';
+import { DesktopTopBar, SideBar } from './SideBar';
 
 // The + button order (client's order). Change the order here only.
 export const QUICK_ACTIONS = [
@@ -38,6 +39,16 @@ const NAV = [
 ];
 
 const DOCK = [NAV[0], NAV[2], NAV[3], NAV[7]];
+
+// Computer side menu, in groups.
+const byName = (n) => NAV.find((x) => x.name === n);
+const NAV_GROUPS = [
+    { title: 'DAILY', items: ['Home', 'Repairs', 'Bills'].map(byName) },
+    { title: 'PEOPLE', items: ['Retailers', 'Suppliers'].map(byName) },
+    { title: 'STOCK', items: ['Stock', 'Prices'].map(byName) },
+    { title: 'MONEY', items: ['Money', 'Reports'].map(byName) },
+    { title: 'SETUP', items: ['Settings'].map(byName) },
+];
 
 // Full-screen forms: no bottom bar, so the Save button can stay at the bottom.
 const FORM_PAGES = ['/repairs/new', '/sales/new', '/purchases/new', '/payments/receive', '/payments/pay-supplier', '/expenses/new'];
@@ -75,23 +86,8 @@ export default function AppLayout({ children, onLogout }) {
 
     return (
         <div className="flex h-dvh bg-background overflow-hidden">
-            {/* Side menu (tablet / laptop) */}
-            <aside className="hidden lg:flex w-64 flex-col border-r border-border bg-card p-4 gap-4 overflow-y-auto">
-                <Link to="/" replace className="px-2">
-                    <span className="block text-xl font-extrabold tracking-tight">RepairStock</span>
-                    <span className="block text-xs text-muted-foreground truncate">{shop?.shop_name}</span>
-                </Link>
-                <div className="grid gap-1.5">
-                    {QUICK_ACTIONS.map(({ name, href, Icon }) => (
-                        <button key={href} onClick={() => navigate(href)}
-                            className="pressable flex items-center gap-2 px-3 h-9 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90">
-                            <Icon size={16} /> {name}
-                        </button>
-                    ))}
-                </div>
-                <div className="h-px bg-border" />
-                {navList}
-            </aside>
+            {/* Side menu (laptop / desktop) */}
+            <SideBar groups={NAV_GROUPS} isActive={isActive} pathname={location.pathname} shop={shop} onLogout={onLogout} />
 
             <div className="flex-1 flex flex-col min-w-0">
                 {/* Top bar (mobile) */}
@@ -105,9 +101,10 @@ export default function AppLayout({ children, onLogout }) {
                         </button>
                     </div>
                 </header>
+                <DesktopTopBar quickActions={QUICK_ACTIONS} onPick={navigate} />
 
                 <main className="flex-1 overflow-y-auto">
-                    <div className={cn('page-enter p-4 lg:p-8 lg:pb-8 max-w-6xl mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]')}>{children}</div>
+                    <div className={cn('page-enter p-4 lg:p-8 lg:pb-10 max-w-7xl mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]')}>{children}</div>
                 </main>
             </div>
 
