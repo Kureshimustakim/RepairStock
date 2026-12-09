@@ -31,6 +31,24 @@ change gets to the shop.
   all month), sleeps after 15 minutes without requests (about a minute to wake), no outgoing
   email (SMTP is blocked).
 
+## Render (website)
+
+The same React app, served as a free Render **Static Site** (created by hand in the
+dashboard, not from the Blueprint, so a Blueprint sync can never change the backend's
+settings). It does not sleep and does not count against the one free web service.
+
+- Root directory `frontend`, build `yarn install --frozen-lockfile && yarn build`,
+  publish directory `build`, branch `main`, auto-deploy on.
+- Environment: `REACT_APP_BACKEND_URL=https://repairstock-backend-z890.onrender.com`,
+  `GENERATE_SOURCEMAP=false`, `NODE_VERSION=22`, `REACT_APP_VERSION=web`.
+- Redirects/Rewrites: source `/*`, destination `/index.html`, action **Rewrite** (so links
+  such as `/bills/12` open on refresh).
+- Headers (path `/*`): `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`.
+- `public/index.html` has `noindex, nofollow`, so search engines leave the login page out.
+- The backend's `CORS_ORIGINS` is `*` (safe: the app sends a Bearer token, never cookies),
+  so the website address needs no backend change.
+
 ## MongoDB Atlas
 
 - Free cluster; the app needs a replica set (Atlas always is) for all-or-nothing saves.
