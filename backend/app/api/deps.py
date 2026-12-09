@@ -31,7 +31,3 @@ async def get_owner(token: str = Depends(oauth2_scheme)) -> User:
     if user is None or user.get("role") != "admin":
         raise credentials_exception
     return User(**user)
-
-
-def get_db():
-    return db_manager.db

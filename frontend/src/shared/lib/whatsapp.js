@@ -7,7 +7,6 @@ import { rupee } from '@/shared/lib/format';
 const SaveFile = registerPlugin('SaveFile');
 
 const PREF_KEY = 'rs_whatsapp_app';
-export const WHATSAPP_APPS = { whatsapp: 'WhatsApp', business: 'WhatsApp Business' };
 
 /** Saved choice on this device: 'whatsapp', 'business' or '' (ask every time). */
 export const getWhatsAppPref = () => localStorage.getItem(PREF_KEY) || '';

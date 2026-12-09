@@ -73,4 +73,3 @@ export function Chip({ active, onClick, children }) {
     );
 }
 
-export const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-ring';

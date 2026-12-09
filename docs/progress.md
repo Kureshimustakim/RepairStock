@@ -170,3 +170,9 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] App icon: coffee (#523F31) square, white triangle, the wider white border from 1.0.12
 - [x] Bills: calendar button beside the search box (coffee when dates are set) and a removable date chip
 - [x] Bill and purchase page: actions in one row (sale: WhatsApp, Share, Print icons, then Open ledger and Cancel bill; purchase: Open ledger and Cancel purchase)
+
+## Check-up round (2026-12-09)
+- [x] Top bar: wrench (Repairs) icon removed; New repair is on Home, Repairs in the menu
+- [x] Fix: "Last month" date chip picked 1 Dec – "0 Dec"; now the whole previous month
+- [x] Toast messages always light (no dark toasts on phones in dark mode); `next-themes` removed
+- [x] Removed unused code: 14 old security helpers, Label component and `@radix-ui/react-label`, `Row`, `selectClass`, `WHATSAPP_APPS`, `GET /repairs/counts`, `get_db()`

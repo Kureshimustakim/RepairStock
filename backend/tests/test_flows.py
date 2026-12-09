@@ -235,7 +235,7 @@ def test_screen_endpoints(api, setup):
     assert all(r["company"] == "Vivo" for r in api.get("/catalog/stock", params={"company": "vivo"}))
     opening = api.get("/payments/opening")
     assert (opening["cash"], opening["gpay"]) == (5000 * R, 2000 * R)
-    counts = api.get("/repairs/counts")
+    counts = {s: len(api.get(f"/repairs?status={s}")) for s in ("received", "in_repair", "ready", "delivered", "returned")}
     assert counts["delivered"] >= 2 and counts["returned"] == 1
     assert len(api.get("/repairs?status=open")) == counts["received"] + counts["in_repair"] + counts["ready"]
     assert api.get("/repairs?q=Ravi")[0]["customer_name"] == "Ravi"

@@ -119,13 +119,6 @@ async def list_repairs(db, status: str, q: str, retailer_id: str, skip: int, lim
     return [public(r) async for r in cursor]
 
 
-async def repair_counts(db):
-    out = {k: 0 for k in STATUS_LABELS}
-    async for row in db.repairs.aggregate([{"$group": {"_id": "$status", "n": {"$sum": 1}}}]):
-        out[row["_id"]] = row["n"]
-    return out
-
-
 async def get_repair(db, repair_id: str):
     return public(await load(db, repair_id))
 

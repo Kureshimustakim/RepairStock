@@ -42,14 +42,6 @@ export function Card({ title, action, children, className }) {
     );
 }
 
-export function Row({ children, onClick, className }) {
-    const Tag = onClick ? 'button' : 'div';
-    return (
-        <Tag onClick={onClick} className={cn('w-full text-left flex items-center justify-between gap-3 py-3 border-b border-border last:border-0', onClick && 'hover:bg-muted/50 active:bg-muted transition-colors -mx-2 px-2 rounded-lg', className)}>
-            {children}
-        </Tag>
-    );
-}
 
 /** Grey shimmering rows in the shape of a list while data loads. */
 export function Loading({ text = 'Loading...', rows = 4 }) {

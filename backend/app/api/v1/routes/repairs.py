@@ -26,11 +26,6 @@ async def list_repairs(
     return await service.list_repairs(db_manager.db, status=status, q=q, retailer_id=retailer_id, skip=skip, limit=limit)
 
 
-@router.get("/counts")
-async def repair_counts():
-    return await service.repair_counts(db_manager.db)
-
-
 @router.get("/{repair_id}")
 async def get_repair(repair_id: str):
     return await service.get_repair(db_manager.db, repair_id=repair_id)

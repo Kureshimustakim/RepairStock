@@ -4,6 +4,8 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Fixed: the "Last month" date button now picks the whole previous month.
+- Messages stay light when the phone is in dark mode; the wrench icon is gone from the top bar; unused code removed.
 - App icon in coffee brown with a white border.
 - Bills: date button beside the search box; bill actions in one row with icons.
 - Pop-ups and the Save button slide smoothly with the keyboard; the bottom bar hides while typing.

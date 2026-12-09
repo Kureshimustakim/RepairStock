@@ -128,7 +128,7 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
         else if (day < draft.from) setDraft({ from: day, to: draft.from });
         else setDraft({ from: draft.from, to: day });
     };
-    const lastMonthEnd = iso(ty, tm, 0);
+    const lastMonthEnd = addDays(iso(ty, tm, 1), -1); // the day before the 1st of this month
     return (
         <>
             {icon ? (
