@@ -6,9 +6,11 @@ import { Button } from '@/shared/ui/button';
 import { Avatar, Chip, Empty, Loading, PageHeader, SearchBox, StickyTop, useDebounced } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee } from '@/shared/lib/format';
+import { cn } from '@/shared/lib/utils';
 import PartyForm from '@/features/parties/PartyForm';
 
-export default function Parties({ type }) {
+/** inSplit: shown beside the ledger on a computer (chosen row lit). */
+export default function Parties({ type, selectedId, inSplit = false }) {
     const navigate = useNavigate();
     const [q, setQ] = useState('');
     const [show, setShow] = useState('all'); // all, due, inactive
@@ -38,7 +40,9 @@ export default function Parties({ type }) {
             </Empty> : (
                 <div className="bg-card border border-border rounded-2xl divide-y divide-border">
                     {data.map((p) => (
-                        <button key={p.id} onClick={() => navigate(`${path}/${p.id}`)} className="item-in w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-muted/50 active:bg-muted transition-colors">
+                        <button key={p.id} onClick={() => navigate(`${path}/${p.id}`, { replace: inSplit && !!selectedId })} aria-current={p.id === selectedId ? 'true' : undefined}
+                            className={cn('item-in w-full flex items-center justify-between gap-3 p-4 text-left transition-colors first:rounded-t-2xl last:rounded-b-2xl',
+                                p.id === selectedId ? 'bg-secondary shadow-[inset_3px_0_0_hsl(var(--primary))]' : 'hover:bg-muted/50 active:bg-muted')}>
                             <span className="flex items-center gap-3 min-w-0">
                                 <Avatar name={p.name} />
                                 <span className="min-w-0">

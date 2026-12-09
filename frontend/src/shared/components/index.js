@@ -6,3 +6,4 @@ export * from './useDebounced';
 export * from './CountUp';
 export * from './DateField';
 export * from './SelectField';
+export * from './SplitView';

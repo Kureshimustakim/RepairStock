@@ -61,8 +61,11 @@ export default function BillForm({ kind }) {
     });
 
     return (
-        <div className="max-w-3xl space-y-4">
+        <div className="max-w-3xl lg:max-w-6xl">
             <PageHeader title={isSale ? 'New sale' : 'New purchase'} subtitle={isSale ? 'Parts bill for a retailer' : 'Parts bought from a supplier'} back />
+            {/* Computer: party and parts on the left, total and Save always visible on the right */}
+            <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:items-start">
+            <div className="space-y-4">
             <Card>
                 <Field label={isSale ? 'Retailer' : 'Supplier'}>
                     <button type="button" onClick={() => setPartyPicker(true)} className="w-full h-11 px-3 text-left rounded-md border border-input bg-background flex justify-between items-center">
@@ -94,7 +97,9 @@ export default function BillForm({ kind }) {
                     </div>
                 )}
             </Card>
+            </div>
 
+            <div className="space-y-4 lg:sticky lg:top-0">
             <Card>
                 <div className="flex justify-between items-center mb-4"><span className="font-bold">Total</span><span className="text-2xl font-extrabold tabular-nums">{rupee(total)}</span></div>
                 <Field label="Paid now" hint="The rest goes to the balance.">
@@ -104,9 +109,11 @@ export default function BillForm({ kind }) {
                 {paidPaise > 0 && <div className="mt-3"><ModeToggle value={mode} onChange={setMode} /></div>}
                 {paidPaise > total && <p className="text-sm text-red-700 mt-2">Paid now is more than the total.</p>}
             </Card>
-            <SaveBar onPage>
+            <SaveBar onPage className="lg:static lg:mx-0 lg:p-0 lg:bg-none">
                 <Button loading={save.isPending} className="w-full h-12 text-base" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>
             </SaveBar>
+            </div>
+            </div>
 
             <PartyPicker open={partyPicker} onOpenChange={setPartyPicker} type={partyType} onPick={setParty} />
             <PartPicker open={partPicker} onOpenChange={setPartPicker} onPick={addLine} inStockOnly={isSale} allowNew={!isSale} />

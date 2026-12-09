@@ -6,11 +6,13 @@ import { Button } from '@/shared/ui/button';
 import { Avatar, Chip, Empty, Loading, PageHeader, SearchBox, StickyTop, useDebounced } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { STATUS_LABEL, STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
+import { cn } from '@/shared/lib/utils';
 
 const FILTERS = [['open', 'Open'], ['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready'], ['delivered', 'Delivered'], ['returned', 'Returned'], ['', 'All']];
 const PAGE = 30;
 
-export default function Repairs() {
+/** inSplit: shown beside the details on a computer (one column, chosen card lit). */
+export default function Repairs({ selectedId, inSplit = false }) {
     const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const status = params.get('status') ?? 'open';
@@ -29,17 +31,20 @@ export default function Repairs() {
             <PageHeader title="Repairs" actions={<Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New</Button>} />
             <StickyTop className="space-y-3 mb-1">
                 <SearchBox value={q} onChange={setQ} placeholder="Token, name, phone or model" />
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                <div className={cn('flex gap-1.5 pb-1', inSplit ? 'lg:flex-wrap overflow-x-auto lg:overflow-visible' : 'overflow-x-auto')}>
                     {FILTERS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setParams({ status: key })}>{label}</Chip>)}
                 </div>
             </StickyTop>
             {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty icon={Wrench} text={q ? 'No repair matches your search.' : 'No repairs here.'}>
                     {!q && <Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New repair</Button>}
                 </Empty> : (
-                <div className="grid gap-2 md:grid-cols-2">
+                <div className={cn('grid gap-2', !inSplit && 'md:grid-cols-2')}>
                     {rows.map((r) => (
-                        <button key={r.id} onClick={() => navigate(`/repairs/${r.id}`)}
-                            className="item-in pressable lift text-left bg-card border border-border rounded-2xl p-4 hover:border-primary/40 flex gap-3">
+                        // Keep the filter in the address so the list stays the same beside the details
+                        <button key={r.id} onClick={() => navigate(`/repairs/${r.id}${params.toString() ? `?${params}` : ''}`, { replace: inSplit && !!selectedId })}
+                            aria-current={r.id === selectedId ? 'true' : undefined}
+                            className={cn('item-in pressable lift text-left border rounded-2xl p-4 flex gap-3',
+                                r.id === selectedId ? 'bg-secondary border-primary/50 shadow-[inset_4px_0_0_hsl(var(--primary))]' : 'bg-card border-border hover:border-primary/40')}>
                             <Avatar name={r.retailer_name || r.customer_name || r.phone_model} />
                             <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">

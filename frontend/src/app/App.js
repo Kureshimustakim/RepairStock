@@ -6,18 +6,13 @@ import { Loader2 } from 'lucide-react';
 import Login from '@/features/auth/Login';
 import AppLayout from '@/app/AppLayout';
 import Home from '@/features/home/Home';
-import Repairs from '@/features/repairs/Repairs';
 import NewRepair from '@/features/repairs/NewRepair';
-import RepairDetail from '@/features/repairs/RepairDetail';
-import Parties from '@/features/parties/Parties';
-import PartyLedger from '@/features/parties/PartyLedger';
+import { BillsPage, PartiesPage, RepairsPage } from '@/app/SplitPages';
 import ReceivePayment from '@/features/money/ReceivePayment';
 import AddExpense from '@/features/money/AddExpense';
 import Money from '@/features/money/Money';
-import Bills from '@/features/bills/Bills';
 import NewSale from '@/features/bills/NewSale';
 import NewPurchase from '@/features/bills/NewPurchase';
-import BillView from '@/features/bills/BillView';
 import Stock from '@/features/stock/Stock';
 import Prices from '@/features/stock/Prices';
 import Reports from '@/features/reports/Reports';
@@ -105,18 +100,16 @@ export default function App() {
                         <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login setUser={setUser} />} />
 
                         <Route path="/" element={page(<Home />)} />
-                        <Route path="/repairs" element={page(<Repairs />)} />
+                        {/* List + details side by side on a computer (app/SplitPages.jsx) */}
                         <Route path="/repairs/new" element={page(<NewRepair />)} />
-                        <Route path="/repairs/:id" element={page(<RepairDetail />)} />
-                        <Route path="/retailers" element={page(<Parties type="retailer" />)} />
-                        <Route path="/retailers/:id" element={page(<PartyLedger type="retailer" />)} />
-                        <Route path="/suppliers" element={page(<Parties type="supplier" />)} />
-                        <Route path="/suppliers/:id" element={page(<PartyLedger type="supplier" />)} />
-                        <Route path="/bills" element={page(<Bills />)} />
+                        <Route path="/repairs/:id?" element={page(<RepairsPage />)} />
+                        <Route path="/retailers/:id?" element={page(<PartiesPage type="retailer" />)} />
+                        <Route path="/suppliers/:id?" element={page(<PartiesPage type="supplier" />)} />
+                        <Route path="/bills" element={page(<BillsPage />)} />
                         <Route path="/sales/new" element={page(<NewSale />)} />
-                        <Route path="/sales/:id" element={page(<BillView kind="sale" />)} />
+                        <Route path="/sales/:id" element={page(<BillsPage kind="sale" />)} />
                         <Route path="/purchases/new" element={page(<NewPurchase />)} />
-                        <Route path="/purchases/:id" element={page(<BillView kind="purchase" />)} />
+                        <Route path="/purchases/:id" element={page(<BillsPage kind="purchase" />)} />
                         <Route path="/payments/receive" element={page(<ReceivePayment type="retailer" />)} />
                         <Route path="/payments/pay-supplier" element={page(<ReceivePayment type="supplier" />)} />
                         <Route path="/expenses/new" element={page(<AddExpense />)} />

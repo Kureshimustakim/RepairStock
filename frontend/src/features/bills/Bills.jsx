@@ -12,10 +12,12 @@ import { useIsDesktop } from '@/shared/lib/useMedia';
 const STATUS = [['', 'All'], ['active', 'Active'], ['cancelled', 'Cancelled']];
 
 /** Every sale bill and purchase, with search by bill number or name. */
-export default function Bills() {
+/** inSplit: shown beside a bill on a computer (simple rows, chosen row lit).
+ * tabFromRoute: on /sales/:id or /purchases/:id, which tab the bill belongs to. */
+export default function Bills({ selectedId, inSplit = false, tabFromRoute = null }) {
     const navigate = useNavigate();
-    const [params, setParams] = useSearchParams();
-    const tab = params.get('tab') === 'purchases' ? 'purchases' : 'sales';
+    const [params] = useSearchParams();
+    const tab = tabFromRoute || (params.get('tab') === 'purchases' ? 'purchases' : 'sales');
     const [q, setQ] = useState('');
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
@@ -53,8 +55,8 @@ export default function Bills() {
                 actions={<Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'Sale' : 'Purchase'}</Button>} />
             <StickyTop className="space-y-3 -mb-1">
             <div className="flex gap-1.5">
-                <Chip active={isSale} onClick={() => setParams({}, { replace: true })}>Sales</Chip>
-                <Chip active={!isSale} onClick={() => setParams({ tab: 'purchases' }, { replace: true })}>Purchases</Chip>
+                <Chip active={isSale} onClick={() => navigate('/bills', { replace: true })}>Sales</Chip>
+                <Chip active={!isSale} onClick={() => navigate('/bills?tab=purchases', { replace: true })}>Purchases</Chip>
             </div>
             <div className="flex gap-2">
                 <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder={isSale ? 'Bill number or retailer' : 'Bill number, supplier bill no. or supplier'} /></div>
@@ -77,7 +79,7 @@ export default function Bills() {
                 <Empty icon={FileText} text={q || from || to || status ? 'No bill matches.' : `No ${isSale ? 'sale bills' : 'purchases'} yet.`}>
                     {!(q || from || to || status) && <Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'New sale' : 'New purchase'}</Button>}
                 </Empty>
-            ) : desktop ? (
+            ) : desktop && !inSplit ? (
                 <div className="bg-card border border-border rounded-2xl overflow-hidden">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-xs text-muted-foreground">
@@ -118,8 +120,9 @@ export default function Bills() {
                         const cancelled = b.status === 'cancelled';
                         const due = b.total - (b.paid_now || 0);
                         return (
-                            <button key={b.id} onClick={() => navigate(`${path}/${b.id}`)}
-                                className="item-in w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/50 active:bg-muted transition-colors">
+                            <button key={b.id} onClick={() => navigate(`${path}/${b.id}`, { replace: inSplit && !!selectedId })} aria-current={b.id === selectedId ? 'true' : undefined}
+                                className={cn('item-in w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors',
+                                    b.id === selectedId ? 'bg-secondary shadow-[inset_3px_0_0_hsl(var(--primary))]' : 'hover:bg-muted/50 active:bg-muted')}>
                                 <span className="flex items-center gap-3 min-w-0">
                                 <Avatar name={isSale ? b.retailer_name : b.supplier_name} className={cancelled ? 'opacity-50' : ''} />
                                 <span className="min-w-0">
