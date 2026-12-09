@@ -17,11 +17,11 @@ import BottomBar from './BottomBar';
 
 // The + button order (client's order). Change the order here only.
 export const QUICK_ACTIONS = [
-    { name: 'New repair', href: '/repairs/new', Icon: Wrench },
     { name: 'New sale', href: '/sales/new', Icon: ShoppingCart },
+    { name: 'New repair', href: '/repairs/new', Icon: Wrench },
+    { name: 'Add expense', href: '/expenses/new', Icon: ReceiptIndianRupee },
     { name: 'New purchase', href: '/purchases/new', Icon: Truck },
     { name: 'Receive payment', href: '/payments/receive', Icon: IndianRupee },
-    { name: 'Add expense', href: '/expenses/new', Icon: ReceiptIndianRupee },
 ];
 
 const NAV = [
