@@ -185,3 +185,9 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Only the device address that typed 5 wrong passwords (any username) is locked for 15 minutes; the account-wide lock is gone, so nobody can lock the owner out everywhere
 - [x] Device address read from Cloudflare's CF-Connecting-IP / True-Client-IP; X-Forwarded-For is ignored (Render keeps what the sender put there, so it could be faked)
 - [x] Reset script clears every lock; 4 new login tests (30 tests in total)
+
+## Round C1 - Computer layout, part 1 (2026-12-09)
+- [x] Website published as a Render Static Site (created by hand, not from the Blueprint); noindex; rewrite and security headers
+- [x] Coffee side menu in groups (Daily, People, Stock, Money, Setup) with the shop logo; top bar with the date and a + New menu
+- [x] Home dashboard on a computer: four key numbers, then three columns; phone Home unchanged
+- [x] Stock opens as a table on a computer; Bills gets a sortable table

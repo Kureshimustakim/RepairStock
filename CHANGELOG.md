@@ -4,6 +4,7 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- The app now works as a website on a computer, with its own layout: side menu, + New, dashboard Home, Stock and Bills tables.
 - Login lock: only the device with 5 wrong passwords waits 15 minutes; the owner account is never locked everywhere.
 - New bottom bar: coffee gradient, sliding highlight, bigger labels; + menu in a new order.
 - Fixed: the "Last month" date button now picks the whole previous month.
