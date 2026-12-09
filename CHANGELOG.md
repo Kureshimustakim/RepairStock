@@ -4,9 +4,10 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- App icon in coffee brown with a white border.
+- Bills: date button beside the search box; bill actions in one row with icons.
 - Pop-ups and the Save button slide smoothly with the keyboard; the bottom bar hides while typing.
 - Stock rows show the brand first on the grey line.
-- App icon with a thin white ring.
 - Stock page made compact: two-line rows, a Filter sheet, filter chips; part name, mark and quality can be edited.
 - Pop-ups open from the bottom and stay above the keyboard.
 - A thin loading line and "Saving…" buttons instead of repeated "Server is waking up" messages.

@@ -165,3 +165,8 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Keyboard: sheets and the Save bar slide up and down with the keyboard in one move (the plugin's instant resize is smoothed); bottom bar hidden while typing; the tapped field scrolls into view once
 - [x] Stock rows: brand first on the grey line (`Vivo · Display · AAA · Avg · Value`)
 - [x] App icon: thin white ring, shaped for Samsung's squircle
+
+## Feedback round 3 (2026-12-09)
+- [x] App icon: coffee (#523F31) square, white triangle, the wider white border from 1.0.12
+- [x] Bills: calendar button beside the search box (coffee when dates are set) and a removable date chip
+- [x] Bill and purchase page: actions in one row (sale: WhatsApp, Share, Print icons, then Open ledger and Cancel bill; purchase: Open ledger and Cancel purchase)
