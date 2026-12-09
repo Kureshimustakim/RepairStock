@@ -14,11 +14,12 @@ export default function BottomBar({ tabs, activeHref, quickActions, open, setOpe
             {open && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-[#2D1E17]/35 backdrop-blur-[3px]" onClick={() => setOpen(false)} />}
             <div className="kb-hide lg:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 z-50 max-w-md mx-auto">
                 {open && (
-                    <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-9 flex flex-col items-stretch gap-2.5 w-[210px]">
+                    // A "mountain": each button a step wider than the one above, centred over the +
+                    <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-9 flex flex-col items-center gap-2.5">
                         {quickActions.map(({ name, href, Icon }, i) => (
                             <button key={href} onClick={() => onPick(href)}
-                                style={{ animationDelay: `${(quickActions.length - 1 - i) * 40}ms` }}
-                                className="dock-fan pressable w-full flex items-center gap-2.5 pl-2 pr-4 h-11 rounded-full bg-card shadow-lg border border-border text-sm font-semibold whitespace-nowrap">
+                                style={{ animationDelay: `${(quickActions.length - 1 - i) * 40}ms`, width: 150 + i * 22 }}
+                                className="dock-fan pressable flex items-center justify-center gap-2.5 pl-2 pr-4 h-11 rounded-full bg-card shadow-lg border border-border text-sm font-semibold whitespace-nowrap">
                                 <span className="w-8 h-8 rounded-full dock-gradient text-[#EADDD3] flex items-center justify-center"><Icon size={16} /></span>
                                 {name}
                             </button>
