@@ -4,6 +4,7 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- On a computer: Repairs board with drag and drop, search everything in the top bar, keyboard shortcuts (press ?), count buttons on retailers and suppliers, new Money, Reports, Settings and Prices layouts, neater scrollbars.
 - On a computer: Repairs, Retailers, Suppliers and Bills show the list and the details side by side; New repair and bill forms use two columns.
 - The app now works as a website on a computer, with its own layout: side menu, + New, dashboard Home, Stock and Bills tables.
 - Login lock: only the device with 5 wrong passwords waits 15 minutes; the owner account is never locked everywhere.

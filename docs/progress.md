@@ -198,3 +198,12 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] New repair in two columns (customer | phone); New sale / New purchase with items on the left and the total and Save on the right
 - [x] Phone layout unchanged
 
+## Round C3 - Computer layout, part 3 (2026-12-09)
+- [x] Repairs: List | Board switch; board columns Received, In Repair, Ready, Delivered; drag to change status, drop on Delivered opens the Deliver box; card opens the details in a side panel
+- [x] Retailers / suppliers: count buttons (bills, repairs, payments with the last payment) that filter the ledger
+- [x] Money in two columns with a sortable entries table; Reports total tiles, cards side by side, share bars
+- [x] Settings: section menu on the left, chosen section on the right; Prices: wide sortable table (part, fitting, total for Retailer and Direct)
+- [x] Search everything in the top bar (repairs, retailers, suppliers, bills); shortcuts / N Esc ?
+- [x] Side menu scrollbar hidden; thin coffee scrollbars elsewhere
+- [x] Phone layout unchanged
+
