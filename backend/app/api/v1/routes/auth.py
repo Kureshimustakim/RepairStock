@@ -1,5 +1,6 @@
 """HTTP routes for login and the owner account. The rules (wrong-password
 lock, password strength) live in app/services/auth.py."""
+import logging
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
@@ -13,6 +14,8 @@ from app.db.session import db_manager
 from app.schemas.auth import ChangePasswordRequest, Token, User
 from app.services import auth as service
 
+logger = logging.getLogger(__name__)
+
 
 router = APIRouter()
 
@@ -20,13 +23,26 @@ router = APIRouter()
 _login_limiter = BoundedRateLimiter(max_ips=10000, window=15 * 60, limit=20)
 
 
+_warned_no_ip_header = False
+
+
 def client_ip(request: Request) -> str:
-    """The phone's address. On Render the server sits behind a proxy, so
-    the real address is the first one in X-Forwarded-For."""
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()[:64]
-    return request.client.host if request.client else "unknown"
+    """The device's address, used for the wrong-password lock.
+
+    On Render, Cloudflare sits in front and sets CF-Connecting-IP and
+    True-Client-IP itself, so a sender cannot fake them. X-Forwarded-For is
+    NOT used: Render keeps whatever the sender put there, so its first entry
+    can be faked to dodge the lock."""
+    global _warned_no_ip_header
+    for header in ("cf-connecting-ip", "true-client-ip"):
+        value = request.headers.get(header, "").strip()
+        if value:
+            return value[:64]
+    host = request.client.host if request.client else "unknown"
+    if not _warned_no_ip_header and host not in ("127.0.0.1", "::1", "testclient", "unknown"):
+        _warned_no_ip_header = True
+        logger.warning("No Cloudflare address header on login; the lock uses the proxy address %s", host)
+    return host
 
 
 @router.post("/login", response_model=Token)

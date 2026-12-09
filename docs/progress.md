@@ -180,3 +180,8 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 ## Bottom bar round (2026-12-09)
 - [x] Bottom bar: coffee gradient, five equal slots, sliding linen pill for the open tab, icon pop, gradient + button set into the bar; labels 11 px, icons 22 px
 - [x] + menu: order New sale, New repair, Add expense, New purchase, Receive payment; buttons fit their text and form a "mountain" centred over the +; fan-in over a blurred background
+
+## Login lock change (2026-12-09)
+- [x] Only the device address that typed 5 wrong passwords (any username) is locked for 15 minutes; the account-wide lock is gone, so nobody can lock the owner out everywhere
+- [x] Device address read from Cloudflare's CF-Connecting-IP / True-Client-IP; X-Forwarded-For is ignored (Render keeps what the sender put there, so it could be faked)
+- [x] Reset script clears every lock; 4 new login tests (30 tests in total)

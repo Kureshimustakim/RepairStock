@@ -16,12 +16,11 @@ logger = logging.getLogger(__name__)
 
 BAD_LOGIN = "Incorrect username or password"
 
-# Wrong passwords. The lock is per account + device address, so somebody
-# else typing wrong passwords cannot lock the owner out of their own phone.
+# Wrong passwords. Only the device address that typed them is locked, whatever
+# username it tried. The account itself is never locked, so a stranger cannot
+# lock the owner out of their own phone or computer.
 DEVICE_LIMIT = 5          # wrong passwords from one address...
-DEVICE_WINDOW = timedelta(minutes=15)
-ACCOUNT_LIMIT = 30        # ...or from all addresses together (stops guessing from many addresses)
-ACCOUNT_WINDOW = timedelta(hours=1)
+DEVICE_WINDOW = timedelta(minutes=15)   # ...within 15 minutes
 LOCK_TIME = timedelta(minutes=15)  # always 15 minutes, never longer
 
 
@@ -84,19 +83,17 @@ async def _add_failure(db, key: str, limit: int, window: timedelta):
 
 async def check_login(db, username: str, password: str, ip: str) -> dict:
     """The owner's user record when the password is right. Counts wrong
-    passwords per device and per account, and refuses while locked."""
+    passwords per device address and refuses that address while locked."""
     username = security.sanitize_input(username, max_length=20)
-    name_key = username.lower()
-    device_key, account_key = f"device:{name_key}:{ip}", f"account:{name_key}"
-    minutes = await _minutes_locked(db, [device_key, account_key])
+    device_key = f"ip:{ip}"
+    minutes = await _minutes_locked(db, [device_key])
     if minutes:
-        raise BusinessError(f"Too many wrong passwords. Try again in {minutes} minute{'s' if minutes != 1 else ''}.", 429)
+        raise BusinessError(f"Too many wrong passwords from this device. Try again in {minutes} minute{'s' if minutes != 1 else ''}.", 429)
 
     user = await db.users.find_one({"username": username}, {"_id": 0})
     ok = bool(user and user.get("role") == "admin" and security.verify_password(password, user.get("hashed_password", "")))
     if not ok:
         await _add_failure(db, device_key, DEVICE_LIMIT, DEVICE_WINDOW)
-        await _add_failure(db, account_key, ACCOUNT_LIMIT, ACCOUNT_WINDOW)
         raise BusinessError(BAD_LOGIN, 401)
 
     await db.login_failures.delete_one({"_id": device_key})

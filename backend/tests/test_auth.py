@@ -1,4 +1,5 @@
-"""Login: owner only, removed routes stay gone, wrong-password lock per device."""
+"""Login: owner only, removed routes stay gone, wrong-password lock per device
+address only (never the whole account), and a faked X-Forwarded-For is ignored."""
 
 
 def test_login_is_owner_only(client, mongo):
@@ -11,13 +12,37 @@ def test_login_is_owner_only(client, mongo):
         assert client.get(gone).status_code in (404, 405), gone
 
 
+BAD = {"username": "owner", "password": "Wrong-Pass-1!"}
+GOOD = {"username": "owner", "password": "Owner-Test-123!"}
+
+
+def login(client, data, ip, **extra):
+    return client.post("/api/v1/auth/login", data=data, headers={"CF-Connecting-IP": ip, **extra})
+
+
 def test_wrong_passwords_lock_only_that_device(client):
-    bad = {"username": "owner", "password": "Wrong-Pass-1!"}
-    good = {"username": "owner", "password": "Owner-Test-123!"}
-    attacker, owner_phone = {"X-Forwarded-For": "203.0.113.9"}, {"X-Forwarded-For": "198.51.100.7"}
     for _ in range(5):
-        assert client.post("/api/v1/auth/login", data=bad, headers=attacker).status_code == 401
-    locked = client.post("/api/v1/auth/login", data=good, headers=attacker)
-    assert locked.status_code == 429 and "minute" in locked.json()["detail"]
-    assert client.post("/api/v1/auth/login", data=good, headers=owner_phone).status_code == 200
+        assert login(client, BAD, "203.0.113.9").status_code == 401
+    locked = login(client, GOOD, "203.0.113.9")
+    assert locked.status_code == 429 and "this device" in locked.json()["detail"]
+    assert login(client, GOOD, "198.51.100.7").status_code == 200   # the owner's own phone still works
     assert client.post("/api/v1/auth/forgot-password", json={"email": "owner@example.com"}).status_code == 404
+
+
+def test_faked_forwarded_header_does_not_dodge_the_lock(client):
+    for i in range(5):
+        assert login(client, BAD, "203.0.113.20", **{"X-Forwarded-For": f"10.0.0.{i}"}).status_code == 401
+    assert login(client, GOOD, "203.0.113.20", **{"X-Forwarded-For": "10.0.0.99"}).status_code == 429
+
+
+def test_other_usernames_count_for_the_same_device(client):
+    for name in ("owner", "admin", "shop", "root", "test"):
+        assert login(client, {"username": name, "password": "x-Wrong-1!"}, "203.0.113.30").status_code == 401
+    assert login(client, GOOD, "203.0.113.30").status_code == 429
+
+
+def test_account_is_never_locked(client):
+    # 40 wrong passwords from 40 different addresses: the owner can still log in
+    for i in range(40):
+        assert login(client, BAD, f"192.0.2.{i + 1}").status_code == 401
+    assert login(client, GOOD, "198.51.100.50").status_code == 200

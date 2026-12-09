@@ -119,6 +119,6 @@ shared/ui/            base UI pieces (button, input, dialog, sheet...)
 
 ## Tests
 
-`backend/tests`: `test_helpers` (no database), `test_auth` (login, lock per device) and
+`backend/tests`: `test_helpers` (no database), `test_auth` (login, lock per device address only) and
 `test_flows`, a day at the shop told in order: the tests build on each other's stock and
 balances, so keep new flow tests at the end or give them their own data.

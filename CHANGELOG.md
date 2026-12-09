@@ -4,6 +4,7 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Login lock: only the device with 5 wrong passwords waits 15 minutes; the owner account is never locked everywhere.
 - New bottom bar: coffee gradient, sliding highlight, bigger labels; + menu in a new order.
 - Fixed: the "Last month" date button now picks the whole previous month.
 - Messages stay light when the phone is in dark mode; the wrench icon is gone from the top bar; unused code removed.

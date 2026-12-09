@@ -24,9 +24,10 @@ It asks for the new password (twice), checks it is strong, saves it and clears a
 
 ## The owner is locked out ("Too many wrong passwords")
 
-The lock lasts 15 minutes and only applies to that device's internet address (30 wrong
-passwords in an hour lock the account for 15 minutes). Wait, or run the reset script above,
-which also clears the lock.
+After 5 wrong passwords in 15 minutes, that device's internet address is locked for 15
+minutes, whatever username was typed. The account itself is never locked, so the owner can
+still log in from another phone or computer. Wait, or run the reset script above, which
+also clears every lock.
 
 ## Back up the data
 

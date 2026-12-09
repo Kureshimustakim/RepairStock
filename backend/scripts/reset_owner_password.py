@@ -10,7 +10,6 @@ clears any login lock. The owner then logs in with the new password.
 """
 import asyncio
 import getpass
-import re
 import sys
 from pathlib import Path
 
@@ -42,7 +41,7 @@ async def main():
         print("The two passwords are different. Nothing changed.")
         return
     await db.users.update_one({"id": owner["id"]}, {"$set": {"hashed_password": security.get_password_hash(new)}})
-    await db.login_failures.delete_many({"_id": {"$regex": f"^(device|account):{re.escape(owner['username'].lower())}(:|$)"}})
+    await db.login_failures.delete_many({})  # clear every wrong-password lock
     print("Password changed. The owner can log in now.")
     await db_manager.close_database_connection()
 
