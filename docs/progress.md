@@ -191,3 +191,10 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Coffee side menu in groups (Daily, People, Stock, Money, Setup) with the shop logo; top bar with the date and a + New menu
 - [x] Home dashboard on a computer: four key numbers, then three columns; phone Home unchanged
 - [x] Stock opens as a table on a computer; Bills gets a sortable table
+
+## Round C2 - Computer layout, part 2 (2026-12-09)
+- [x] Repairs, Retailers and Suppliers: list on the left, details on the right; the list keeps its search and filter; selected row highlighted
+- [x] Bills: full-width sortable table until a bill is opened, then list and bill side by side
+- [x] New repair in two columns (customer | phone); New sale / New purchase with items on the left and the total and Save on the right
+- [x] Phone layout unchanged
+
