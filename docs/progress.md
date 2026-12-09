@@ -176,3 +176,7 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Fix: "Last month" date chip picked 1 Dec – "0 Dec"; now the whole previous month
 - [x] Toast messages always light (no dark toasts on phones in dark mode); `next-themes` removed
 - [x] Removed unused code: 14 old security helpers, Label component and `@radix-ui/react-label`, `Row`, `selectClass`, `WHATSAPP_APPS`, `GET /repairs/counts`, `get_db()`
+
+## Bottom bar round (2026-12-09)
+- [x] Bottom bar: coffee gradient, five equal slots, sliding linen pill for the open tab, icon pop, gradient + button set into the bar; labels 11 px, icons 22 px
+- [x] + menu: order New sale, New repair, Add expense, New purchase, Receive payment; buttons fit their text and form a "mountain" centred over the +; fan-in over a blurred background
