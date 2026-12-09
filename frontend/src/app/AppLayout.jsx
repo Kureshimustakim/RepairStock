@@ -99,9 +99,6 @@ export default function AppLayout({ children, onLogout }) {
                         <span className="text-lg font-extrabold tracking-tight">RepairStock</span>
                     </Link>
                     <div className="flex items-center gap-1">
-                        <Link to="/repairs" replace aria-label="Repairs" className={cn('pressable w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted', isActive(location.pathname, '/repairs') ? 'text-primary' : 'text-muted-foreground')}>
-                            <Wrench size={20} />
-                        </Link>
                         <button aria-label="Menu" onClick={() => setMenuOpen(true)} className="pressable w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted text-muted-foreground">
                             <Menu size={22} />
                         </button>
