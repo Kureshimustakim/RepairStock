@@ -7,6 +7,7 @@ import { rupee, rupeeShort } from '@/shared/lib/format';
 import { BACKUP_REMIND_DAYS, backupText, useBackup, useBackupStatus, useShop } from '@/shared/api/queries';
 import { balanceClass } from '@/shared/lib/money';
 import { useIsDesktop } from '@/shared/lib/useMedia';
+import DesktopHome from '@/features/home/DesktopHome';
 
 // The four things done most often, one tap from Home.
 const QUICK = [
@@ -21,36 +22,6 @@ function CardLink({ to, children }) {
         <Link to={to} className="text-xs font-semibold text-primary flex items-center gap-0.5">
             {children} <ChevronRight size={14} />
         </Link>
-    );
-}
-
-// The home report lists at most 5 retailers.
-const retailersText = (n) => (n === 0 ? 'Nothing due' : n >= 5 ? 'From 5+ retailers' : `From ${n} retailer${n === 1 ? '' : 's'}`);
-
-/** Computer only: four key numbers in a row at the top. */
-function KpiRow({ data }) {
-    const waiting = data.repairs.received + data.repairs.in_repair;
-    const tiles = [
-        { label: 'To collect', value: data.to_collect.total, money: true, note: retailersText(data.to_collect.retailers.length), Icon: IndianRupee, to: '/retailers' },
-        { label: 'Cash', value: data.money.cash, money: true, note: 'In the drawer', Icon: Wallet, to: '/money' },
-        { label: 'GPay', value: data.money.gpay, money: true, note: 'In the account', Icon: Smartphone, to: '/money' },
-        { label: 'Phones in shop', value: waiting + data.repairs.ready, note: `${data.repairs.ready} ready to deliver`, Icon: Wrench, to: '/repairs' },
-    ];
-    return (
-        <div className="hidden lg:grid grid-cols-4 gap-4">
-            {tiles.map(({ label, value, money, note, Icon, to }) => (
-                <Link key={label} to={to} className="item-in lift group bg-card border border-border rounded-2xl p-4 hover:border-primary/40 hover:shadow-md">
-                    <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold text-muted-foreground">{label}</p>
-                        <span className="w-9 h-9 rounded-xl bg-secondary text-primary flex items-center justify-center transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Icon size={18} /></span>
-                    </div>
-                    <p className={`mt-2 text-3xl font-extrabold tabular-nums tracking-tight ${money ? balanceClass(value) : ''}`}>
-                        <CountUp value={value} format={money ? rupeeShort : undefined} step={money ? 100 : undefined} />
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">{note}</p>
-                </Link>
-            ))}
-        </div>
     );
 }
 
@@ -101,6 +72,12 @@ export default function Home() {
     const desktop = useIsDesktop();
     const remindBackup = backup?.has_data && (backup.days === null || backup.days >= BACKUP_REMIND_DAYS);
 
+    if (desktop) {
+        return isLoading || !data ? <Loading /> : (
+            <DesktopHome data={data} shop={shop} remindBackup={remindBackup} backupLabel={backupText(backup)} onBackup={makeBackup} />
+        );
+    }
+
     return (
         <div className="space-y-4">
             <div>
@@ -119,10 +96,9 @@ export default function Home() {
             )}
             {isLoading || !data ? <Loading /> : (
                 <>
-                <KpiRow data={data} />
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {/* 1. Money to collect from retailers */}
-                    <CollectCard data={data.to_collect} rows={desktop ? 5 : 3} />
+                    <CollectCard data={data.to_collect} rows={3} />
                     <QuickActions />
 
                     {/* 2. Low-stock parts */}

@@ -5,7 +5,7 @@ import { ArrowLeftRight, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-rea
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Card, Chip, DateRangeField, Empty, Field, Loading, ModeToggle, PageHeader, useSort } from '@/shared/components';
+import { AmountInput, Card, Chip, DateRangeField, Empty, Field, Loading, ModeToggle, PageHeader, rangeText, useSort } from '@/shared/components';
 import { useIsDesktop } from '@/shared/lib/useMedia';
 import { cn } from '@/shared/lib/utils';
 import { balanceClass, confirmBalance } from '@/shared/lib/money';
@@ -85,6 +85,52 @@ function TransferDialog({ open, onOpenChange }) {
     );
 }
 
+// "Where the money went" bar: fixed colour order (checked for colour blindness); the rest is grey
+const OUT_COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'];
+
+/** Computer: money in hand and one bar showing where the money went in these dates. */
+function MoneyHero({ summary, payments, rangeLabel }) {
+    const inHand = summary.modes.cash.balance + summary.modes.gpay.balance;
+    const groups = {};
+    payments.filter((p) => p.direction === 'out' && !p.reversed && !p.reversal_of && p.purpose !== 'transfer').forEach((p) => {
+        const key = p.category || PURPOSE[p.purpose] || p.purpose;
+        groups[key] = (groups[key] || 0) + p.amount;
+    });
+    const sorted = Object.entries(groups).sort((a, b) => b[1] - a[1]);
+    const parts = sorted.slice(0, 5).map(([label, value], i) => ({ label, value, colour: OUT_COLOURS[i] }));
+    const rest = sorted.slice(5).reduce((s, [, v]) => s + v, 0);
+    if (rest > 0) parts.push({ label: 'Everything else', value: rest, colour: '#a3a3a3' });
+    const out = parts.reduce((s, p) => s + p.value, 0);
+    return (
+        <section className="item-in bg-card rounded-3xl p-6 grid grid-cols-[minmax(220px,auto)_1fr] gap-10 items-center">
+            <div>
+                <p className="text-xs text-muted-foreground font-medium">Cash + GPay in hand</p>
+                <p className={cn('text-5xl font-extrabold tabular-nums tracking-tight mt-1', balanceClass(inHand))}>{rupee(inHand)}</p>
+                <p className="text-sm text-muted-foreground mt-1">Cash {rupee(summary.modes.cash.balance)} · GPay {rupee(summary.modes.gpay.balance)}</p>
+            </div>
+            <div className="min-w-0">
+                <div className="flex items-baseline justify-between mb-2">
+                    <p className="text-sm font-semibold">Where the money went <span className="text-muted-foreground font-normal">· {rangeLabel}</span></p>
+                    <p className="text-sm font-bold tabular-nums">{rupee(out)}</p>
+                </div>
+                {out === 0 ? <p className="text-sm text-muted-foreground">No money went out in these dates.</p> : <>
+                    <div className="flex h-3 rounded-full overflow-hidden gap-0.5 bg-muted" role="img" aria-label={parts.map((p) => `${p.label} ${rupee(p.value)}`).join(', ')}>
+                        {parts.map((p) => <span key={p.label} title={`${p.label}: ${rupee(p.value)}`} style={{ width: `${(p.value / out) * 100}%`, background: p.colour }} className="h-full first:rounded-l-full last:rounded-r-full" />)}
+                    </div>
+                    <div className="flex flex-wrap gap-x-5 gap-y-1.5 mt-3">
+                        {parts.map((p) => (
+                            <span key={p.label} className="flex items-center gap-1.5 text-xs">
+                                <span className="w-2.5 h-2.5 rounded-full" style={{ background: p.colour }} aria-hidden="true" />
+                                <span className="text-muted-foreground">{p.label}</span> <b className="tabular-nums">{rupee(p.value)}</b>
+                            </span>
+                        ))}
+                    </div>
+                </>}
+            </div>
+        </section>
+    );
+}
+
 export default function Money() {
     const navigate = useNavigate();
     const [from, setFrom] = useState(monthStartISO());
@@ -116,6 +162,7 @@ export default function Money() {
                 <Button variant="outline" onClick={() => setOwnerOpen(true)}><Wallet className="w-4 h-4 mr-1" /> Owner money</Button>
                 <Button variant="outline" onClick={() => setTransferOpen(true)}><ArrowLeftRight className="w-4 h-4 mr-1" /> Transfer</Button>
             </div>
+            {desktop && summary && <MoneyHero summary={summary} payments={payments} rangeLabel={rangeText(from, to)} />}
             <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Dates" />
             <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-5 lg:items-start">
             <div className="space-y-4 lg:sticky lg:top-0">

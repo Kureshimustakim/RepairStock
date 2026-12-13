@@ -1,8 +1,13 @@
 """Home summary and reports. No profit report yet (later list)."""
 from app.services import cash, stock
 from app.services import categories as cat_service
+from datetime import date, timedelta
+
 from app.utils.dates import today
 
+
+# Money taken in from customers and retailers (not opening, owner money or transfers)
+INCOME = ("repair", "sale", "retailer_payment")
 
 LOW_STOCK = {"$expr": {"$and": [{"$gt": ["$low_limit", 0]}, {"$lte": ["$count", "$low_limit"]}]}}
 
@@ -29,7 +34,29 @@ async def home(db):
         "repairs": counts,
         "money": await cash.balances(db),
         "date": today(),
+        **await week(db),
     }
+
+
+async def week(db):
+    """This week, Monday to Sunday: phones received and delivered and money
+    taken in each day, plus today's money in by kind (Home hero and week strip)."""
+    now = date.fromisoformat(today())
+    monday = now - timedelta(days=now.weekday())
+    days = [(monday + timedelta(days=i)).isoformat() for i in range(7)]
+    out = {d: {"date": d, "received": 0, "delivered": 0, "money_in": 0} for d in days}
+    span = {"$gte": days[0], "$lte": days[-1]}
+    async for r in db.repairs.find({"date": span}, {"_id": 0, "date": 1}):
+        out[r["date"]]["received"] += 1
+    async for r in db.repairs.find({"status": "delivered", "delivered_date": span}, {"_id": 0, "delivered_date": 1}):
+        out[r["delivered_date"]]["delivered"] += 1
+    today_in = {k: 0 for k in INCOME}
+    query = {"date": span, "direction": "in", "reversed": {"$ne": True}, "purpose": {"$in": list(INCOME)}}
+    async for p in db.payments.find(query, {"_id": 0, "date": 1, "amount": 1, "purpose": 1}):
+        out[p["date"]]["money_in"] += p["amount"]
+        if p["date"] == now.isoformat():
+            today_in[p["purpose"]] += p["amount"]
+    return {"week": list(out.values()), "today_in": today_in}
 
 
 async def stock_value(db):

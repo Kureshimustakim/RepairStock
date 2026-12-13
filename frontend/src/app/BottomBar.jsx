@@ -11,7 +11,7 @@ export default function BottomBar({ tabs, activeHref, quickActions, open, setOpe
 
     return (
         <>
-            {open && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-[#2D1E17]/35 backdrop-blur-[3px]" onClick={() => setOpen(false)} />}
+            {open && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[3px]" onClick={() => setOpen(false)} />}
             <div className="kb-hide lg:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 z-50 max-w-md mx-auto">
                 {open && (
                     // Each button fits its text; in this order they get wider going down (a "mountain"), centred over the +
@@ -20,7 +20,7 @@ export default function BottomBar({ tabs, activeHref, quickActions, open, setOpe
                             <button key={href} onClick={() => onPick(href)}
                                 style={{ animationDelay: `${(quickActions.length - 1 - i) * 40}ms` }}
                                 className="dock-fan pressable flex items-center gap-2 pl-1.5 pr-3.5 h-11 rounded-full bg-card shadow-lg border border-border text-sm font-semibold whitespace-nowrap">
-                                <span className="w-8 h-8 rounded-full dock-gradient text-[#EADDD3] flex items-center justify-center"><Icon size={16} /></span>
+                                <span className="w-8 h-8 rounded-full dock-gradient text-white flex items-center justify-center"><Icon size={16} /></span>
                                 {name}
                             </button>
                         ))}
@@ -30,7 +30,7 @@ export default function BottomBar({ tabs, activeHref, quickActions, open, setOpe
                 <nav aria-label="Main" className="dock-gradient relative grid grid-cols-5 h-[68px] px-1.5 rounded-[26px]">
                     {/* The light pill behind the open tab; slides between slots */}
                     <span aria-hidden="true"
-                        className={cn('dock-pill absolute top-2 bottom-2 rounded-[20px] bg-[#EADDD3]', activeSlot < 0 && 'opacity-0')}
+                        className={cn('dock-pill absolute top-2 bottom-2 rounded-[20px] bg-white', activeSlot < 0 && 'opacity-0')}
                         style={{ left: `calc(0.375rem + ${Math.max(activeSlot, 0)} * (100% - 0.75rem) / 5 + 4px)`, width: 'calc((100% - 0.75rem) / 5 - 8px)' }} />
 
                     {slots.map((tab, i) => {
@@ -38,7 +38,7 @@ export default function BottomBar({ tabs, activeHref, quickActions, open, setOpe
                             return (
                                 <div key="plus" className="relative flex justify-center">
                                     <button aria-label={open ? 'Close quick actions' : 'Quick actions'} aria-expanded={open} onClick={() => setOpen((v) => !v)}
-                                        className="dock-fab absolute -top-5 w-[58px] h-[58px] rounded-full flex items-center justify-center text-[#F7F2EE] ring-4 ring-background active:scale-90 transition-transform">
+                                        className="dock-fab absolute -top-5 w-[58px] h-[58px] rounded-full flex items-center justify-center text-white ring-4 ring-background active:scale-90 transition-transform">
                                         <Plus size={26} strokeWidth={2.5} className={cn('transition-transform duration-300 ease-out', open && 'rotate-[135deg]')} />
                                     </button>
                                 </div>
@@ -49,7 +49,7 @@ export default function BottomBar({ tabs, activeHref, quickActions, open, setOpe
                         return (
                             <Link key={href} to={href} replace aria-current={on ? 'page' : undefined}
                                 className={cn('relative z-10 flex flex-col items-center justify-center gap-0.5 min-w-0 active:scale-90 transition-[transform,color] duration-200',
-                                    on ? 'text-[#523F31]' : 'text-[#EADDD3]/75 hover:text-[#EADDD3]')}>
+                                    on ? 'text-[#111111]' : 'text-white/70 hover:text-white')}>
                                 {/* key: replay the pop each time this tab opens */}
                                 <Icon key={on ? 'on' : 'off'} size={22} strokeWidth={on ? 2.4 : 2} className={on ? 'dock-pop' : ''} />
                                 <span className={cn('text-[11px] leading-tight truncate max-w-full px-1', on ? 'font-bold' : 'font-medium')}>{name}</span>

@@ -68,6 +68,15 @@ def test_sale_updates_stock_ledger_and_cash(api, setup):
     setup["sale"] = sale
 
 
+def test_home_week_counts_todays_money(api, setup):
+    home = api.get("/reports/home")
+    days = [d["date"] for d in home["week"]]
+    assert len(days) == 7 and home["date"] in days  # Monday to Sunday of this week
+    today_row = next(d for d in home["week"] if d["date"] == home["date"])
+    assert home["today_in"]["sale"] >= 500 * R  # the paid part of the sale above
+    assert today_row["money_in"] == sum(home["today_in"].values())
+
+
 def test_failed_sale_changes_nothing(api, setup, mongo):
     before = (stock_of(api, setup["display"])["count"], balance_of(api, "retailers", setup["retailer"]),
               mongo.payments.count_documents({}), mongo.ledger_lines.count_documents({}))

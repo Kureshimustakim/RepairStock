@@ -6,40 +6,40 @@
 
 @layer base {
   :root {
-    /* Browns: espresso #2D1E17, coffee #523F31, mocha #796254,
-       taupe #9D8A7C, sand #C4B6AB, linen #EADDD3.
-       60% light background, 30% browns (text, buttons, borders), 10% detail. */
-    --background: 27 35% 95%;          /* #F7F2EE light linen */
-    --foreground: 19 32% 13%;          /* #2D1E17 espresso */
+    /* Monochrome: warm light grey page, white cards, near-black for text,
+       selection and main buttons. Colour only where it means something
+       (green paid/in, red due/out, orange in repair, blue received). */
+    --background: 40 10% 94%;          /* #F2F1EF */
+    --foreground: 0 0% 7%;             /* #111111 */
 
     --card: 0 0% 100%;
-    --card-foreground: 19 32% 13%;
+    --card-foreground: 0 0% 7%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 19 32% 13%;
+    --popover-foreground: 0 0% 7%;
 
-    --primary: 25 25% 26%;             /* #523F31 coffee */
-    --primary-foreground: 27 35% 96%;
+    --primary: 0 0% 7%;                /* #111111 black: selected, buttons, + */
+    --primary-foreground: 0 0% 100%;
 
-    --brand-dark: 19 32% 13%;          /* #2D1E17, login header */
+    --brand-dark: 0 0% 7%;             /* login header */
 
-    --secondary: 26 35% 87%;           /* #EADDD3 linen */
-    --secondary-foreground: 19 32% 13%;
+    --secondary: 45 10% 92%;           /* #ECEBE8 chips, hover, selected rows */
+    --secondary-foreground: 0 0% 7%;
 
-    --muted: 26 33% 92%;
-    --muted-foreground: 23 18% 40%;    /* #796254 mocha */
+    --muted: 45 9% 94%;
+    --muted-foreground: 0 0% 42%;      /* #6B6B6B small labels (readable on white) */
 
-    --accent: 26 35% 87%;              /* #EADDD3 linen */
-    --accent-foreground: 19 32% 13%;
+    --accent: 45 10% 92%;
+    --accent-foreground: 0 0% 7%;
 
-    --placeholder: 25 14% 55%;         /* #9D8A7C taupe */
+    --placeholder: 0 0% 58%;
 
     --destructive: 0 72% 42%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 26 22% 84%;
-    --input: 26 18% 72%;               /* #C4B6AB sand */
-    --ring: 25 25% 26%;
+    --border: 40 11% 89%;              /* #E6E4E0 */
+    --input: 40 8% 82%;
+    --ring: 0 0% 7%;
 
     --radius: 1rem;
   }
@@ -69,7 +69,7 @@
   }
 
   ::selection {
-    background: rgba(82, 63, 49, 0.2);
+    background: rgba(17, 17, 17, 0.15);
   }
 }
 
@@ -78,17 +78,17 @@
   background-color: #ffffff;
   border-color: hsl(var(--border));
   color: hsl(var(--foreground));
-  box-shadow: 0 1px 2px rgba(45, 30, 23, 0.04), 0 4px 14px rgba(45, 30, 23, 0.05);
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.03), 0 6px 20px rgba(17, 17, 17, 0.05);
 }
 
 /* Dialog shadow */
 .shadow-premium-xl {
-  box-shadow: 0 16px 60px rgba(45, 30, 23, 0.28);
+  box-shadow: 0 20px 60px rgba(17, 17, 17, 0.22);
 }
 
 /* Login header */
 .hero-gradient {
-  background: linear-gradient(150deg, hsl(var(--brand-dark)) 0%, hsl(var(--primary)) 100%);
+  background: linear-gradient(150deg, #0B0B0B 0%, #1F1F1F 60%, #383838 100%);
 }
 
 /* ---------- Light animations (150-250 ms) ---------- */
@@ -136,7 +136,7 @@ tr.item-in { animation-name: rs-fade-in; }
 /* Desktop hover: cards that open something lift a little */
 @media (hover: hover) {
   .lift { transition: transform 180ms ease, box-shadow 180ms ease; }
-  .lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(45, 30, 23, 0.05), 0 10px 24px rgba(45, 30, 23, 0.09); }
+  .lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(17, 17, 17, 0.04), 0 14px 30px rgba(17, 17, 17, 0.09); }
 }
 
 /* Loading placeholders */
@@ -159,19 +159,14 @@ tr.item-in { animation-name: rs-fade-in; }
 /* The bottom bar is hidden while typing */
 .kb-open .kb-hide { display: none; }
 
-/* Computer side menu (app/SideBar.jsx) */
-.side-gradient {
-  background: linear-gradient(180deg, #2D1E17 0%, #3E2D23 55%, #523F31 100%);
-}
-
 /* Phone bottom bar (app/BottomBar.jsx) */
 .dock-gradient {
-  background: linear-gradient(135deg, #2D1E17 0%, #523F31 58%, #796254 100%);
-  box-shadow: 0 12px 28px -10px rgba(45, 30, 23, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, #0B0B0B 0%, #1C1C1C 60%, #2E2E2E 100%);
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .dock-fab {
-  background: linear-gradient(150deg, #9D8A7C 0%, #796254 30%, #2D1E17 100%);
-  box-shadow: 0 10px 22px -6px rgba(45, 30, 23, 0.65);
+  background: linear-gradient(150deg, #5A5A5A 0%, #2A2A2A 35%, #0B0B0B 100%);
+  box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.6);
 }
 /* the pill glides with a small overshoot, like a spring */
 .dock-pill { transition: left 340ms cubic-bezier(0.34, 1.4, 0.5, 1), opacity 200ms ease; }
@@ -210,11 +205,18 @@ tr.item-in { animation-name: rs-fade-in; }
 @media (min-width: 1024px) {
     /* Standard properties only where ::-webkit-scrollbar is missing (Firefox); in Chrome/Edge they would bring back the arrows */
     @supports not selector(::-webkit-scrollbar) {
-        * { scrollbar-width: thin; scrollbar-color: hsl(var(--primary) / 0.35) transparent; }
+        * { scrollbar-width: thin; scrollbar-color: hsl(var(--primary) / 0.25) transparent; }
     }
     *::-webkit-scrollbar { width: 8px; height: 8px; }
     *::-webkit-scrollbar-track { background: transparent; }
-    *::-webkit-scrollbar-thumb { background: hsl(var(--primary) / 0.35); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-    *::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--primary) / 0.6); }
+    *::-webkit-scrollbar-thumb { background: hsl(var(--primary) / 0.22); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+    *::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--primary) / 0.45); }
     *::-webkit-scrollbar-button { display: none; }
+}
+
+/* Computer: rounder cards and a softer, wider shadow (phone keeps its shapes) */
+@media (min-width: 1024px) {
+  .rounded-2xl { border-radius: 1.5rem; }
+  .bg-card { box-shadow: 0 1px 2px rgba(17, 17, 17, 0.03), 0 10px 30px rgba(17, 17, 17, 0.06); }
+  .bg-card.border, .bg-card.border-border { border-color: transparent; }
 }
