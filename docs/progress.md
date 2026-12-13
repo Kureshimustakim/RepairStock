@@ -207,3 +207,10 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Side menu scrollbar hidden; thin coffee scrollbars elsewhere
 - [x] Phone layout unchanged
 
+## Round D - Monochrome look (2026-12-13)
+- [x] Black-and-white theme everywhere: light grey page, white cards, black selection; black app icon
+- [x] Computer: top pill menu instead of the side menu (More on small laptops), search button, + New, shop menu
+- [x] Computer Home: today's money, this week's 7 days with rings, Phones in shop, To collect, Cash and GPay, Low stock
+- [x] Money: "Where the money went" bar; Home report gives this week's figures
+- [x] Computer: round pill buttons, search and date fields, softer inputs and pop-ups
+- [x] Phone: floating notch on the bottom bar that glides to the open tab; layout otherwise unchanged
