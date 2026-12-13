@@ -1,18 +1,19 @@
 /**
- * Mobile: top bar + floating bottom bar (Home, Stock, Retailers, Prices)
+ * Mobile: each screen's own header (☰ opens the page menu) + floating bottom bar (Home, Stock, Retailers, Prices)
  * with the + button (see BottomBar.jsx). Laptop/desktop (lg): one top bar
  * with the pages as pills, search, "+ New" and the shop menu (see TopBar.jsx).
  */
-import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-    BarChart3, Boxes, FileText, Home, IndianRupee, LogOut, Menu, ReceiptIndianRupee, Settings, ShoppingCart,
+    BarChart3, Boxes, FileText, Home, IndianRupee, LogOut, ReceiptIndianRupee, Settings, ShoppingCart,
     Store, Tags, Truck, Wallet, Wrench,
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/shared/ui/sheet';
 import { cn } from '@/shared/lib/utils';
 import { useShop } from '@/shared/api/queries';
 import { saveBrand } from '@/shared/lib/brand';
+import { MenuContext } from '@/shared/lib/menu';
 import BottomBar from './BottomBar';
 import { DesktopTopBar } from './TopBar';
 
@@ -60,8 +61,17 @@ export default function AppLayout({ children, onLogout }) {
 
     const isForm = FORM_PAGES.includes(location.pathname);
 
-    useEffect(() => { setFabOpen(false); setMenuOpen(false); }, [location.pathname]);
+    // A moment after a screen opens it is "settled": rows that appear later
+    // (filters, search, refresh) show at once instead of sliding in.
+    const [settled, setSettled] = useState(false);
+    useEffect(() => {
+        setFabOpen(false); setMenuOpen(false); setSettled(false);
+        const t = setTimeout(() => setSettled(true), 700);
+        return () => clearTimeout(t);
+    }, [location.pathname]);
     useEffect(() => { saveBrand(shop); }, [shop]); // shown on the login page
+
+    const openMenu = useCallback(() => setMenuOpen(true), []);
 
     const navList = (
         <nav className="space-y-0.5">
@@ -79,23 +89,13 @@ export default function AppLayout({ children, onLogout }) {
     );
 
     return (
+        <MenuContext.Provider value={openMenu}>
         <div className="flex h-dvh bg-background overflow-hidden">
             <div className="flex-1 flex flex-col min-w-0">
-                {/* Top bar (mobile) */}
-                <header className="lg:hidden flex items-center justify-between h-14 px-4 bg-card border-b border-border flex-shrink-0 z-30">
-                    <Link to="/" replace className="min-w-0">
-                        <span className="text-lg font-extrabold tracking-tight">RepairStock</span>
-                    </Link>
-                    <div className="flex items-center gap-1">
-                        <button aria-label="Menu" onClick={() => setMenuOpen(true)} className="pressable w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted text-muted-foreground">
-                            <Menu size={22} />
-                        </button>
-                    </div>
-                </header>
                 <DesktopTopBar nav={TOP_NAV} isActive={isActive} shop={shop} quickActions={QUICK_ACTIONS} onPick={navigate} onLogout={onLogout} />
 
                 <main className="flex-1 overflow-y-auto">
-                    <div className={cn('page-enter p-4 lg:px-8 lg:pt-3 lg:pb-10 max-w-[1400px] mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]')}>{children}</div>
+                    <div className={cn('page-enter', settled && 'settled', 'p-4 lg:px-8 lg:pt-3 lg:pb-10 max-w-[1400px] mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(8rem+env(safe-area-inset-bottom))]')}>{children}</div>
                 </main>
             </div>
 
@@ -113,5 +113,6 @@ export default function AppLayout({ children, onLogout }) {
                     quickActions={QUICK_ACTIONS} open={fabOpen} setOpen={setFabOpen} onPick={navigate} />
             )}
         </div>
+        </MenuContext.Provider>
     );
 }

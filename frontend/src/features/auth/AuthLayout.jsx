@@ -20,7 +20,7 @@ export default function AuthLayout({ children, footer }) {
                 {brand.logo
                     ? <img src={brand.logo} alt="" className="pop-in w-20 h-20 rounded-full object-cover mx-auto bg-white shadow-lg" />
                     : <Mark className="pop-in w-20 h-20 mx-auto" />}
-                <h1 className="page-enter mt-4 text-2xl font-extrabold tracking-tight">{brand.name || 'RepairStock'}</h1>
+                <h1 className="page-enter mt-4 text-2xl font-bold tracking-tight">{brand.name || 'RepairStock'}</h1>
                 <p className="text-sm opacity-75">{brand.name ? 'RepairStock' : 'Repairs, stock and money in one place'}</p>
             </header>
             <main className="flex-1 px-5 -mt-12 pb-8">

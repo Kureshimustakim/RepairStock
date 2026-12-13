@@ -38,7 +38,7 @@ function initialsOf(name) {
     return (name || 'RS').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 }
 
-const pill = (on) => cn('pressable flex items-center gap-1 h-9 px-3.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors',
+const pill = (on) => cn('pressable flex items-center gap-1 h-9 px-3.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors',
     on ? 'bg-foreground text-white shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-secondary');
 
 export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLogout }) {
@@ -87,7 +87,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                         <polygon points="16,4 28,27 4,27" fill="#fff" />
                     </svg>
                 </span>
-                <span className="text-lg font-extrabold tracking-tight hidden min-[1360px]:inline">RepairStock</span>
+                <span className="text-lg font-bold tracking-tight hidden min-[1360px]:inline">RepairStock</span>
             </Link>
 
             {/* The pages, as pills in one white capsule */}
@@ -106,7 +106,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                         <div className="pop-in absolute left-0 top-full mt-2 w-48 bg-popover rounded-2xl shadow-premium-xl p-1.5 z-50">
                             {extra.map(({ name, href, Icon }) => (
                                 <Link key={href} to={href} replace
-                                    className={cn('flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium', isActive(pathname, href) ? 'bg-secondary font-semibold' : 'hover:bg-muted')}>
+                                    className={cn('flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium', isActive(pathname, href) ? 'bg-secondary font-medium' : 'hover:bg-muted')}>
                                     <Icon size={16} /> {name}
                                 </Link>
                             ))}
@@ -120,7 +120,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
 
                 <div ref={newMenu.box} className="relative">
                     <button onClick={() => newMenu.setOpen((v) => !v)} aria-expanded={newMenu.open} title="New (N)"
-                        className="pressable flex items-center gap-1.5 h-10 pl-3 pr-3.5 rounded-full bg-foreground text-white text-sm font-semibold shadow-sm hover:bg-foreground/90">
+                        className="pressable flex items-center gap-1.5 h-10 pl-3 pr-3.5 rounded-full bg-foreground text-white text-sm font-medium shadow-sm hover:bg-foreground/90">
                         <Plus size={18} strokeWidth={2.5} /> New
                     </button>
                     {newMenu.open && (
@@ -141,18 +141,18 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                         className="pressable flex items-center gap-1 h-10 pl-1 pr-2 rounded-full bg-card shadow-sm text-muted-foreground hover:text-foreground">
                         {shop?.logo
                             ? <img src={shop.logo} alt="" className="w-8 h-8 rounded-full object-cover bg-white" />
-                            : <span className="w-8 h-8 rounded-full bg-secondary text-foreground flex items-center justify-center text-xs font-bold">{initialsOf(shop?.owner_name || shop?.shop_name)}</span>}
+                            : <span className="w-8 h-8 rounded-full bg-secondary text-foreground flex items-center justify-center text-xs font-semibold">{initialsOf(shop?.owner_name || shop?.shop_name)}</span>}
                         <ChevronDown size={15} />
                     </button>
                     {shopMenu.open && (
                         <div className="pop-in absolute right-0 top-full mt-2 w-60 bg-popover rounded-2xl shadow-premium-xl p-1.5 z-50">
                             <div className="px-3 py-2.5 border-b border-border mb-1">
-                                <p className="font-bold text-sm truncate">{shop?.shop_name || 'RepairStock'}</p>
+                                <p className="font-semibold text-sm truncate">{shop?.shop_name || 'RepairStock'}</p>
                                 <p className="text-xs text-muted-foreground truncate">{shop?.owner_name || 'Owner'}</p>
                             </div>
                             <Link to="/settings" replace className="flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium hover:bg-muted"><Settings size={16} /> Settings</Link>
                             <button onClick={() => { shopMenu.setOpen(false); setHelp(true); }} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium hover:bg-muted text-left">
-                                <Keyboard size={16} /> Keyboard shortcuts <kbd className="ml-auto font-sans text-[11px] font-semibold border border-border rounded-md px-1.5 bg-muted">?</kbd>
+                                <Keyboard size={16} /> Keyboard shortcuts <kbd className="ml-auto font-sans text-[11px] font-medium border border-border rounded-md px-1.5 bg-muted">?</kbd>
                             </button>
                             <button onClick={onLogout} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium text-destructive hover:bg-red-50 text-left"><LogOut size={16} /> Logout</button>
                         </div>
@@ -167,7 +167,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                         {SHORTCUTS.map(([key, text]) => (
                             <div key={key} className="flex items-center justify-between py-2.5 text-sm">
                                 <span>{text}</span>
-                                <kbd className="font-sans min-w-8 text-center text-xs font-bold border border-border border-b-2 rounded-md px-2 py-1 bg-muted/50">{key}</kbd>
+                                <kbd className="font-sans min-w-8 text-center text-xs font-semibold border border-border border-b-2 rounded-md px-2 py-1 bg-muted/50">{key}</kbd>
                             </div>
                         ))}
                     </div>

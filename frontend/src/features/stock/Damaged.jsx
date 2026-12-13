@@ -27,10 +27,10 @@ export default function Damaged() {
                         <div key={d.id} className="py-3">
                             <div className="flex justify-between gap-2">
                                 <div className="min-w-0">
-                                    <p className="font-semibold truncate">{d.qty} × {d.label}</p>
+                                    <p className="font-medium truncate">{d.qty} × {d.label}</p>
                                     <p className="text-xs text-muted-foreground">{shortDate(d.date)}{d.reason ? ` · ${d.reason}` : ''}{d.supplier_name ? ` · ${d.supplier_name}` : ''}</p>
                                 </div>
-                                <span className="font-semibold tabular-nums">{rupee(d.cost)}</span>
+                                <span className="font-medium tabular-nums">{rupee(d.cost)}</span>
                             </div>
                             {d.state === 'waiting' && (
                                 <div className="grid grid-cols-2 gap-2 mt-2">

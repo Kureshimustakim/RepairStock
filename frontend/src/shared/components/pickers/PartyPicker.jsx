@@ -29,10 +29,10 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
                 {adding ? (
                     <div className="space-y-3">
                         <Field label={type === 'retailer' ? 'Shop name' : 'Name'}>
-                            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus className="h-11" />
+                            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus className="h-10" />
                         </Field>
                         <Field label="Mobile">
-                            <Input value={form.mobile} inputMode="tel" onChange={(e) => setForm({ ...form, mobile: e.target.value })} className="h-11" />
+                            <Input value={form.mobile} inputMode="tel" onChange={(e) => setForm({ ...form, mobile: e.target.value })} className="h-10" />
                         </Field>
                         <div className="flex gap-2">
                             <Button variant="outline" className="flex-1" onClick={() => setAdding(false)}>Back</Button>
@@ -47,7 +47,7 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
                                 <button key={p.id} onClick={() => { onPick(p); onOpenChange(false); }}
                                     className="w-full flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted text-left border-b border-border last:border-0">
                                     <span>
-                                        <span className="block font-semibold">{p.name}</span>
+                                        <span className="block font-medium">{p.name}</span>
                                         <span className="text-xs text-muted-foreground">{p.mobile}</span>
                                     </span>
                                     <span className="text-sm tabular-nums text-muted-foreground">{rupee(p.balance)}</span>

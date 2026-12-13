@@ -35,7 +35,7 @@ export function ImportRow({ kind, label }) {
     return (
         <div className="py-3 border-b border-border last:border-0">
             <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold">{label}</span>
+                <span className="font-medium">{label}</span>
                 <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => downloadCsv(`/data/sample/${kind}`, `${kind}-sample.csv`)}><Download className="w-4 h-4 mr-1" /> Sample</Button>
                     <Button size="sm" disabled={busy} onClick={() => input.current?.click()}><Upload className="w-4 h-4 mr-1" /> {busy ? 'Checking...' : 'Import'}</Button>

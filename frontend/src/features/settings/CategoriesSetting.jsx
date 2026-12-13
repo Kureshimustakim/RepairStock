@@ -30,7 +30,7 @@ export function CategoriesSetting() {
             {cats.map((c) => (
                 <div key={c.key} className="flex items-center justify-between gap-2 py-2 border-b border-border last:border-0">
                     <div className="min-w-0">
-                        <p className="font-semibold">{c.label}</p>
+                        <p className="font-medium">{c.label}</p>
                         <p className="text-xs text-muted-foreground">{[c.has_mark && 'Mark', c.has_quality && 'Quality'].filter(Boolean).join(' + ') || 'No mark or quality'}</p>
                     </div>
                     <div className="flex gap-1">
@@ -45,7 +45,7 @@ export function CategoriesSetting() {
             {form ? (
                 <div className="rounded-xl border border-border p-3 space-y-3">
                     <Field label={form.key ? 'Rename category' : 'New category'}>
-                        <Input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Speaker" className="h-11" autoFocus />
+                        <Input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Speaker" className="h-10" autoFocus />
                     </Field>
                     <div className="flex gap-4">{tick('has_mark', 'Has Mark', form.in_use)}{tick('has_quality', 'Has Quality', form.in_use)}</div>
                     {form.in_use && <p className="text-xs text-muted-foreground">Mark / Quality can't change while stock or prices use this category.</p>}

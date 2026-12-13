@@ -34,8 +34,8 @@ export default function ConfirmDialog() {
                     {opts?.message && <DialogDescription className="whitespace-pre-line text-left">{opts.message}</DialogDescription>}
                 </DialogHeader>
                 <div className="grid grid-cols-2 gap-2 pt-2">
-                    <Button variant="outline" className="h-11" onClick={() => finish(false)}>{opts?.cancelText || 'Go back'}</Button>
-                    <Button className={cn('h-11', danger && 'bg-red-700 hover:bg-red-800 text-white')} onClick={() => finish(true)}>
+                    <Button variant="outline" className="h-10" onClick={() => finish(false)}>{opts?.cancelText || 'Go back'}</Button>
+                    <Button className={cn('h-10', danger && 'bg-red-700 hover:bg-red-800 text-white')} onClick={() => finish(true)}>
                         {opts?.confirmText || 'Yes'}
                     </Button>
                 </div>

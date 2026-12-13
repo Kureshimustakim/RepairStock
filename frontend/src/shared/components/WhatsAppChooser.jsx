@@ -28,7 +28,7 @@ export default function WhatsAppChooser() {
             <span className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center flex-shrink-0">
                 <MessageCircle size={20} />
             </span>
-            <span><span className="block font-semibold">{label}</span><span className="text-xs text-muted-foreground">{sub}</span></span>
+            <span><span className="block font-medium">{label}</span><span className="text-xs text-muted-foreground">{sub}</span></span>
         </button>
     );
 

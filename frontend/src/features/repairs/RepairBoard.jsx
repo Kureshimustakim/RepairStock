@@ -24,17 +24,17 @@ function BoardCard({ r, onOpen }) {
             className={cn('item-in w-full text-left bg-card border border-border rounded-xl p-3 hover:border-primary/40 hover:shadow-sm transition-shadow',
                 open && 'cursor-grab active:cursor-grabbing')}>
             <div className="flex items-center justify-between gap-2">
-                <span className="font-extrabold text-sm">#{r.token}</span>
+                <span className="font-bold text-sm">#{r.token}</span>
                 <span className="text-xs text-muted-foreground">{shortDate(r.created_at)}</span>
             </div>
-            <p className="font-semibold text-sm mt-1 truncate">{r.phone_model}</p>
+            <p className="font-medium text-sm mt-1 truncate">{r.phone_model}</p>
             <p className="text-xs text-muted-foreground truncate">{r.problem}</p>
             <div className="flex items-center justify-between gap-2 mt-2">
                 <span className="flex items-center gap-1.5 min-w-0 text-xs">
                     <Avatar name={r.retailer_name || r.customer_name || r.phone_model} className="w-6 h-6 text-[10px]" />
                     <span className="truncate">{r.retailer_name ? `🏪 ${r.retailer_name}` : r.customer_name || '-'}</span>
                 </span>
-                <span className="text-xs font-semibold tabular-nums whitespace-nowrap">{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : ''}</span>
+                <span className="text-xs font-medium tabular-nums whitespace-nowrap">{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : ''}</span>
             </div>
             {r.note && r.status === 'in_repair' && <p className="text-[11px] text-amber-700 mt-1.5 truncate">Note: {r.note}</p>}
         </button>
@@ -52,8 +52,8 @@ function Column({ col, q, onOpen, onDrop }) {
             onDrop={(e) => { e.preventDefault(); setOver(false); try { onDrop(JSON.parse(e.dataTransfer.getData('text/plain')), col.status); } catch { /* not a card */ } }}
             className={cn('flex flex-col min-h-0 rounded-2xl bg-muted/40 border-2 transition-colors', over ? 'border-primary/50 bg-secondary' : 'border-transparent')}>
             <header className="flex items-center justify-between px-3 pt-3 pb-2">
-                <span className={cn('text-xs font-bold px-2.5 py-1 rounded-full', STATUS_STYLE[col.status])}>{col.title}</span>
-                <span className="text-xs text-muted-foreground font-semibold">{col.hint || data.length}</span>
+                <span className={cn('text-xs font-semibold px-2.5 py-1 rounded-full', STATUS_STYLE[col.status])}>{col.title}</span>
+                <span className="text-xs text-muted-foreground font-medium">{col.hint || data.length}</span>
             </header>
             <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-2">
                 {isLoading ? <Loading rows={2} /> : data.length === 0

@@ -72,7 +72,7 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
                 className={cn('pressable h-10 flex items-center gap-2 pl-3 pr-2 rounded-full text-sm font-medium shadow-sm transition-colors',
                     open ? 'bg-foreground text-white' : 'bg-card text-muted-foreground hover:text-foreground')}>
                 <Search size={17} /> <span className="hidden xl:inline">Search</span>
-                <kbd className={cn('font-sans text-[11px] font-semibold rounded-md px-1.5 py-0.5 border', open ? 'border-white/30' : 'border-border bg-muted')}>/</kbd>
+                <kbd className={cn('font-sans text-[11px] font-medium rounded-md px-1.5 py-0.5 border', open ? 'border-white/30' : 'border-border bg-muted')}>/</kbd>
             </button>
             {open && (
                 <div className="pop-in absolute right-0 top-full mt-2 w-[540px] bg-popover rounded-3xl shadow-premium-xl p-2 z-50">
@@ -91,7 +91,7 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
                         <p className="px-3 py-4 text-sm text-muted-foreground text-center">{isFetching ? 'Searching…' : `Nothing found for “${dq}”.`}</p>
                     ) : groups.map(({ title, Icon, items }) => (
                         <div key={title} className="pt-2">
-                            <p className="px-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-muted-foreground">{title.toUpperCase()}</p>
+                            <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground">{title.toUpperCase()}</p>
                             {items.map((item) => {
                                 n += 1;
                                 const i = n;
@@ -100,7 +100,7 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
                                         className={cn('w-full flex items-center gap-3 px-2.5 py-2 rounded-2xl text-left', hi === i ? 'bg-secondary' : 'hover:bg-muted')}>
                                         <span className="w-8 h-8 rounded-full bg-foreground text-white flex items-center justify-center flex-shrink-0"><Icon size={15} /></span>
                                         <span className="min-w-0">
-                                            <span className="block text-sm font-semibold truncate">{item.label}</span>
+                                            <span className="block text-sm font-medium truncate">{item.label}</span>
                                             <span className="block text-xs text-muted-foreground truncate">{item.sub}</span>
                                         </span>
                                     </button>

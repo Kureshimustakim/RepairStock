@@ -39,11 +39,11 @@ function Calendar({ month, setMonth, onPick, isSelected, inRange = () => false, 
         <div>
             <div className="flex items-center justify-between mb-2">
                 <button type="button" aria-label="Previous month" onClick={() => move(-1)} className="pressable w-10 h-10 rounded-full hover:bg-muted flex items-center justify-center"><ChevronLeft size={20} /></button>
-                <p className="font-bold">{MONTHS[m]} {y}</p>
+                <p className="font-semibold">{MONTHS[m]} {y}</p>
                 <button type="button" aria-label="Next month" onClick={() => move(1)} disabled={max && iso(y, m + 1, 1) > max}
                     className="pressable w-10 h-10 rounded-full hover:bg-muted flex items-center justify-center disabled:opacity-30"><ChevronRight size={20} /></button>
             </div>
-            <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-muted-foreground mb-1">
+            <div className="grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground mb-1">
                 {WEEK.map((w) => <span key={w} className="py-1">{w}</span>)}
             </div>
             <div className="grid grid-cols-7 gap-y-1">
@@ -56,8 +56,8 @@ function Calendar({ month, setMonth, onPick, isSelected, inRange = () => false, 
                         <button key={day} type="button" disabled={off} onClick={() => onPick(day)}
                             className={cn('h-10 text-sm tabular-nums transition-colors disabled:opacity-25',
                                 mid ? 'bg-secondary text-foreground' : 'rounded-full',
-                                sel ? 'bg-primary text-primary-foreground font-bold rounded-full' : !mid && 'hover:bg-muted',
-                                !sel && day === today && (mid ? 'font-bold' : 'ring-1 ring-inset ring-primary font-bold'))}>
+                                sel ? 'bg-primary text-primary-foreground font-semibold rounded-full' : !mid && 'hover:bg-muted',
+                                !sel && day === today && (mid ? 'font-semibold' : 'ring-1 ring-inset ring-primary font-semibold'))}>
                             {parts(day)[2]}
                         </button>
                     );
@@ -71,7 +71,7 @@ function Trigger({ text, placeholder, onOpen, onClear, className }) {
     return (
         <div className={cn('relative', className)}>
             <button type="button" onClick={onOpen}
-                className="w-full h-11 pl-10 pr-9 text-left rounded-md border border-input bg-background lg:rounded-full lg:border-border lg:bg-card lg:shadow-sm text-base truncate hover:border-primary/50">
+                className="w-full h-10 pl-10 pr-9 text-left rounded-md border border-input bg-white lg:rounded-full lg:border-border lg:bg-card lg:shadow-sm text-sm truncate hover:border-primary/50">
                 {text || <span className="text-[hsl(var(--placeholder))]">{placeholder}</span>}
             </button>
             <CalendarDays size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
@@ -85,7 +85,7 @@ function Trigger({ text, placeholder, onOpen, onClear, className }) {
 }
 
 const Quick = ({ children, onClick }) => (
-    <button type="button" onClick={onClick} className="pressable px-3 h-8 rounded-full border border-border bg-card text-xs font-semibold whitespace-nowrap hover:bg-muted">{children}</button>
+    <button type="button" onClick={onClick} className="pressable px-3 h-8 rounded-full border border-border bg-card text-xs font-medium whitespace-nowrap hover:bg-muted">{children}</button>
 );
 
 /** One date, picked on a calendar sheet. */
@@ -133,8 +133,8 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
         <>
             {icon ? (
                 <button type="button" onClick={openSheet} aria-label={text ? `${title}: ${text}` : title} title={title}
-                    className={cn('pressable h-11 w-11 flex-shrink-0 rounded-md lg:rounded-full lg:border-transparent lg:shadow-sm border flex items-center justify-center',
-                        text ? 'bg-primary border-primary text-primary-foreground' : 'bg-background border-input text-foreground hover:border-primary/50', className)}>
+                    className={cn('pressable h-10 w-10 flex-shrink-0 rounded-md lg:rounded-full lg:border-transparent lg:shadow-sm border flex items-center justify-center',
+                        text ? 'bg-primary border-primary text-primary-foreground' : 'bg-white border-input text-foreground hover:border-primary/50', className)}>
                     <CalendarDays size={19} />
                 </button>
             ) : (

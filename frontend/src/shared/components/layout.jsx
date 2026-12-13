@@ -1,39 +1,65 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Inbox } from 'lucide-react';
+import { ArrowLeft, Inbox, Menu } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { goBack } from '@/shared/lib/backNav';
+import { useOpenMenu } from '@/shared/lib/menu';
 
+/** The one header of a screen: back arrow (detail screens) or the page menu
+ * button (phone, main screens), title, subtitle and actions on the right. */
 export function PageHeader({ title, subtitle, back, actions }) {
     const navigate = useNavigate();
     const location = useLocation();
+    const openMenu = useOpenMenu();
     return (
-        <div className="flex items-start justify-between gap-3 mb-5">
-            <div className="flex items-start gap-2 min-w-0">
+        <div className="flex items-center justify-between gap-3 mb-4 min-h-10">
+            <div className="flex items-center gap-1.5 min-w-0">
                 {back && (
                     <button
                         aria-label="Back"
                         onClick={() => (typeof back === 'string' ? navigate(back, { replace: true }) : goBack(navigate, location.pathname))}
-                        className="pressable mt-0.5 -ml-1 w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted flex-shrink-0"
+                        className="pressable -ml-2 w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted flex-shrink-0"
                     >
                         <ArrowLeft size={20} />
                     </button>
                 )}
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-extrabold tracking-tight text-foreground truncate">{title}</h1>
-                    {subtitle && <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>}
+                    <h1 className="text-xl lg:text-2xl font-semibold lg:font-bold tracking-tight text-foreground truncate leading-tight">{title}</h1>
+                    {subtitle && <p className="text-xs lg:text-sm text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
                 </div>
             </div>
-            {actions && <div className="flex items-center gap-2 flex-shrink-0">{actions}</div>}
+            <div className="flex items-center gap-2 flex-shrink-0">
+                {actions}
+                {!back && openMenu && <MenuButton onClick={openMenu} />}
+            </div>
         </div>
+    );
+}
+
+/** The RepairStock mark: white triangle in a black circle (as the app icon). */
+export function BrandMark({ className }) {
+    return (
+        <span aria-hidden="true" className={cn('w-9 h-9 rounded-full bg-foreground flex items-center justify-center flex-shrink-0', className)}>
+            <svg width="46%" height="46%" viewBox="0 0 32 32"><polygon points="16,4 28,27 4,27" fill="#fff" /></svg>
+        </span>
+    );
+}
+
+/** Phone only: opens the list of all pages. */
+export function MenuButton({ onClick }) {
+    return (
+        <button aria-label="Menu" onClick={onClick}
+            className="lg:hidden pressable w-9 h-9 -mr-1.5 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted">
+            <Menu size={21} />
+        </button>
     );
 }
 
 export function Card({ title, action, children, className }) {
     return (
-        <section className={cn('item-in bg-card border border-border rounded-2xl p-4', className)}>
+        <section className={cn('item-in bg-card border border-border rounded-2xl p-3.5 lg:p-4', className)}>
             {(title || action) && (
-                <div className="flex items-center justify-between mb-3">
-                    {title && <h2 className="font-bold text-foreground">{title}</h2>}
+                <div className="flex items-center justify-between mb-2.5 lg:mb-3">
+                    {title && <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>}
                     {action}
                 </div>
             )}
@@ -46,7 +72,7 @@ export function Card({ title, action, children, className }) {
 /** Grey shimmering rows in the shape of a list while data loads. */
 export function Loading({ text = 'Loading...', rows = 4 }) {
     return (
-        <div role="status" aria-live="polite" className="space-y-2.5 py-2 fade-in">
+        <div role="status" aria-live="polite" className="space-y-2.5 py-2 loading-late">
             <span className="sr-only">{text}</span>
             {Array.from({ length: rows }, (_, i) => (
                 <div key={i} className="flex items-center gap-3 px-1 py-2">
@@ -78,7 +104,7 @@ export function Empty({ text, icon: Icon = Inbox, children }) {
 export function Avatar({ name = '', icon: Icon, className }) {
     const letters = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
     return (
-        <span aria-hidden="true" className={cn('w-10 h-10 rounded-full bg-secondary text-primary font-bold text-sm flex items-center justify-center flex-shrink-0', className)}>
+        <span aria-hidden="true" className={cn(!/\bw-\d/.test(className || '') && 'w-9 h-9 text-xs lg:w-10 lg:h-10 lg:text-sm', 'rounded-full bg-secondary text-primary font-semibold flex items-center justify-center flex-shrink-0', className)}>
             {Icon ? <Icon size={18} /> : letters}
         </span>
     );
@@ -97,8 +123,8 @@ export function StickyTop({ children, className }) {
  * fade so the fields never show through. `onPage` when it sits outside a card. */
 export function SaveBar({ children, onPage = false, className }) {
     return (
-        <div className={cn('kb-follow sticky bottom-0 z-20 -mx-4 px-4 pt-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-80% to-transparent [&_button:disabled]:opacity-100 [&_button:disabled]:bg-muted [&_button:disabled]:text-muted-foreground [&_button:disabled]:shadow-none',
-            onPage ? 'from-background' : 'from-card', className)}>
+        <div className={cn('kb-follow sticky bottom-0 z-20 pt-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-80% to-transparent [&_button:disabled]:opacity-100 [&_button:disabled]:bg-muted [&_button:disabled]:text-muted-foreground [&_button:disabled]:shadow-none',
+            onPage ? '-mx-4 px-4 from-background' : '-mx-3.5 px-3.5 lg:-mx-4 lg:px-4 from-card', className)}>
             {children}
         </div>
     );

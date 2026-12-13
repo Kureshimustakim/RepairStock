@@ -16,7 +16,7 @@ export function SplitView({ list, detail, emptyText = 'Choose one from the list'
                 {detail || (
                     <div className="fade-in h-[calc(100dvh-12rem)] flex flex-col items-center justify-center text-center rounded-3xl border-2 border-dashed border-border text-muted-foreground">
                         <span className="w-14 h-14 rounded-2xl bg-secondary text-primary flex items-center justify-center mb-3"><MousePointerClick size={26} /></span>
-                        <p className="font-semibold">{emptyText}</p>
+                        <p className="font-medium">{emptyText}</p>
                         <p className="text-sm mt-1">Its details open here.</p>
                     </div>
                 )}

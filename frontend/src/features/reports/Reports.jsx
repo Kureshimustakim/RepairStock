@@ -34,7 +34,7 @@ function Tiles({ tab, pick }) {
                 <button key={label} onClick={() => pick(key)}
                     className={cn('pressable text-left rounded-2xl p-4 transition-colors', tab === key ? 'bg-foreground text-white shadow-lg' : 'bg-card hover:bg-white/70')}>
                     <span className={cn('block text-xs font-medium', tab === key ? 'text-white/70' : 'text-muted-foreground')}>{label}</span>
-                    <span className="block text-2xl font-extrabold tabular-nums mt-1">{value ?? '…'}</span>
+                    <span className="block text-2xl font-bold tabular-nums mt-1">{value ?? '…'}</span>
                 </button>
             ))}
         </div>
@@ -58,7 +58,7 @@ function Outstanding() {
     if (isLoading || !data) return <Loading />;
     const list = (rows, path) => rows.length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : rows.map((r) => (
         <Link key={r.id} to={`${path}/${r.id}`} className="block py-2 border-b border-border last:border-0 group">
-            <span className="flex justify-between gap-3"><span className="truncate group-hover:underline">{r.name}</span><span className="font-semibold tabular-nums">{rupee(r.balance)}</span></span>
+            <span className="flex justify-between gap-3"><span className="truncate group-hover:underline">{r.name}</span><span className="font-medium tabular-nums">{rupee(r.balance)}</span></span>
             {desktop && <ShareBar value={r.balance} max={Math.max(...rows.map((x) => x.balance))} />}
         </Link>
     ));
@@ -75,13 +75,13 @@ function StockValue() {
     if (isLoading || !data) return <Loading />;
     return (
         <div className="space-y-3">
-            <Card><p className="text-sm text-muted-foreground">Total stock value at cost price</p><p className="text-3xl font-extrabold">{rupeeShort(data.total)}</p><p className="text-sm text-muted-foreground">{rupee(data.total)}</p></Card>
+            <Card><p className="text-sm text-muted-foreground">Total stock value at cost price</p><p className="text-3xl font-bold">{rupeeShort(data.total)}</p><p className="text-sm text-muted-foreground">{rupee(data.total)}</p></Card>
             {data.part_types.length === 0 ? <Empty text="No stock." /> : <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{data.part_types.map((pt) => (
                 <Card key={pt.part_type} title={`${pt.label} · ${rupeeShort(pt.value)}`} action={<span className="text-sm text-muted-foreground">{pt.count} pcs</span>}>
                     {pt.marks.map((m) => (
                         <div key={m.mark} className="flex justify-between text-sm py-1.5 border-b border-border last:border-0">
                             <span>{m.mark === '-' ? 'No mark' : m.mark} <span className="text-muted-foreground">· {m.count} pcs</span></span>
-                            <span className="font-semibold tabular-nums">{rupee(m.value)}</span>
+                            <span className="font-medium tabular-nums">{rupee(m.value)}</span>
                         </div>
                     ))}
                 </Card>
@@ -100,8 +100,8 @@ function Loss() {
     return (
         <div className="space-y-3">
             <DateRange from={from} to={to} setFrom={setFrom} setTo={setTo} />
-            <Card><p className="text-sm text-muted-foreground">Total loss at cost</p><p className="text-2xl font-extrabold">{rupee(data.total_amount)} <span className="text-base font-semibold text-muted-foreground">· {data.total_qty} pcs</span></p>
-                {data.waiting.length > 0 && <Link to="/stock?tab=damaged" className="text-sm text-primary font-semibold">{data.waiting.length} waiting for replacement (not a loss yet)</Link>}</Card>
+            <Card><p className="text-sm text-muted-foreground">Total loss at cost</p><p className="text-2xl font-bold">{rupee(data.total_amount)} <span className="text-base font-medium text-muted-foreground">· {data.total_qty} pcs</span></p>
+                {data.waiting.length > 0 && <Link to="/stock?tab=damaged" className="text-sm text-primary font-medium">{data.waiting.length} waiting for replacement (not a loss yet)</Link>}</Card>
             {months.length === 0 ? <Empty text="No loss in these dates." /> : <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{months.map((m) => (
                 <Card key={m} title={monthName(m)}>
                     {data.rows.filter((r) => r.month === m).map((r) => (
@@ -157,7 +157,7 @@ function LowStock() {
         <Card>
             {data.map((r) => (
                 <div key={r.id} className="flex justify-between text-sm py-2 border-b border-border last:border-0">
-                    <span className="truncate">{r.label}</span><span className={`font-bold tabular-nums ${r.count === 0 ? 'text-red-700' : 'text-amber-700'}`}>{r.count} / {r.low_limit}</span>
+                    <span className="truncate">{r.label}</span><span className={`font-semibold tabular-nums ${r.count === 0 ? 'text-red-700' : 'text-amber-700'}`}>{r.count} / {r.low_limit}</span>
                 </div>
             ))}
         </Card>

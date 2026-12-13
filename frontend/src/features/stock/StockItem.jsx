@@ -56,9 +56,9 @@ export default function StockItem({ row, onClose }) {
                 <DialogContent className="sm:max-w-md overflow-y-auto">
                     <DialogHeader><DialogTitle>{r.label}</DialogTitle></DialogHeader>
                     <div className="grid grid-cols-3 gap-2 text-center">
-                        <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">In stock</p><p className="text-xl font-extrabold">{r.count}</p></div>
-                        <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">Avg cost</p><p className="font-bold">{rupee(r.avg_cost)}</p></div>
-                        <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">Value</p><p className="font-bold">{rupee(r.total_cost)}</p></div>
+                        <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">In stock</p><p className="text-xl font-bold">{r.count}</p></div>
+                        <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">Avg cost</p><p className="font-semibold">{rupee(r.avg_cost)}</p></div>
+                        <div className="rounded-xl bg-muted p-2"><p className="text-xs text-muted-foreground">Value</p><p className="font-semibold">{rupee(r.total_cost)}</p></div>
                     </div>
                     <div className="flex gap-1.5 overflow-x-auto">
                         {[['info', 'Limit'], ['price', 'Price'], ['edit', 'Edit name'], ['adjust', 'Correct count'], ['damaged', 'Damaged'], ['history', 'History']].map(([k, label]) => <Chip key={k} active={view === k} onClick={() => setView(k)}>{label}</Chip>)}
@@ -66,8 +66,8 @@ export default function StockItem({ row, onClose }) {
 
                     {view === 'info' && (
                         <Field label="Low-stock limit" hint="Warn when the count is at or below this. 0 = no warning.">
-                            <div className="flex gap-2"><Input value={low} onChange={(e) => setLow(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="h-11" />
-                                <Button loading={saveLow.isPending} variant="outline" className="h-11" onClick={() => saveLow.mutate()} disabled={saveLow.isPending}>Save</Button></div>
+                            <div className="flex gap-2"><Input value={low} onChange={(e) => setLow(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="h-10" />
+                                <Button loading={saveLow.isPending} variant="outline" className="h-10" onClick={() => saveLow.mutate()} disabled={saveLow.isPending}>Save</Button></div>
                         </Field>
                     )}
                     {view === 'price' && (
@@ -107,13 +107,13 @@ export default function StockItem({ row, onClose }) {
                             <CompanyModelFields company={name.company} model={name.model} onChange={(v) => setName({ ...name, ...v })} />
                             {spec.has_mark && (
                                 <Field label="Mark">
-                                    <Input value={name.mark} onChange={(e) => setName({ ...name, mark: e.target.value })} list="edit-marks" className="h-11" />
+                                    <Input value={name.mark} onChange={(e) => setName({ ...name, mark: e.target.value })} list="edit-marks" className="h-10" />
                                     <datalist id="edit-marks">{meta?.marks?.map((m) => <option key={m} value={m} />)}</datalist>
                                 </Field>
                             )}
                             {spec.has_quality && (
                                 <Field label="Quality">
-                                    <Input value={name.quality} onChange={(e) => setName({ ...name, quality: e.target.value })} list="edit-qualities" className="h-11" />
+                                    <Input value={name.quality} onChange={(e) => setName({ ...name, quality: e.target.value })} list="edit-qualities" className="h-10" />
                                     <datalist id="edit-qualities">{meta?.qualities?.map((m) => <option key={m} value={m} />)}</datalist>
                                 </Field>
                             )}
@@ -124,9 +124,9 @@ export default function StockItem({ row, onClose }) {
                     {view === 'adjust' && (
                         <div className="space-y-3">
                             <Field label="Change" hint="Use + to add found pieces, - to remove (e.g. -1). Purchases and sales change stock by themselves.">
-                                <Input value={adj.qty} onChange={(e) => setAdj({ ...adj, qty: e.target.value.replace(/[^\d-]/g, '') })} placeholder="+2 or -1" className="h-11" />
+                                <Input value={adj.qty} onChange={(e) => setAdj({ ...adj, qty: e.target.value.replace(/[^\d-]/g, '') })} placeholder="+2 or -1" className="h-10" />
                             </Field>
-                            <Field label="Reason"><Input value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} className="h-11" /></Field>
+                            <Field label="Reason"><Input value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} className="h-10" /></Field>
                             <Button loading={adjust.isPending} className="w-full" disabled={!Number(adj.qty) || adjust.isPending} onClick={() => adjust.mutate()}>Save correction</Button>
                         </div>
                     )}
@@ -136,11 +136,11 @@ export default function StockItem({ row, onClose }) {
                                 <Chip active={dmg.state === 'loss'} onClick={() => setDmg({ ...dmg, state: 'loss' })}>Loss</Chip>
                                 <Chip active={dmg.state === 'waiting'} onClick={() => setDmg({ ...dmg, state: 'waiting' })}>Waiting for replacement</Chip>
                             </div>
-                            <Field label="Quantity"><Input value={dmg.qty} onChange={(e) => setDmg({ ...dmg, qty: e.target.value.replace(/\D/g, '') })} inputMode="numeric" className="h-11" /></Field>
-                            <Field label="Reason"><Input value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} placeholder="e.g. Broke while fitting" className="h-11" /></Field>
+                            <Field label="Quantity"><Input value={dmg.qty} onChange={(e) => setDmg({ ...dmg, qty: e.target.value.replace(/\D/g, '') })} inputMode="numeric" className="h-10" /></Field>
+                            <Field label="Reason"><Input value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} placeholder="e.g. Broke while fitting" className="h-10" /></Field>
                             {dmg.state === 'waiting' && (
                                 <Field label="Supplier who will replace it">
-                                    <button type="button" onClick={() => setPicker(true)} className="w-full h-11 px-3 text-left rounded-md border border-input bg-background">
+                                    <button type="button" onClick={() => setPicker(true)} className="w-full h-10 px-3 text-left rounded-md border border-input bg-white">
                                         {supplier ? supplier.name : <span className="text-muted-foreground">Choose supplier</span>}
                                     </button>
                                 </Field>
@@ -154,7 +154,7 @@ export default function StockItem({ row, onClose }) {
                             {history.length === 0 ? <p className="text-muted-foreground">No history.</p> : history.map((h) => (
                                 <div key={h.id} className="py-2 flex justify-between gap-2">
                                     <div className="min-w-0"><p className="font-medium">{REASON[h.reason] || h.reason}</p><p className="text-xs text-muted-foreground truncate">{dateTime(h.created_at)}{h.note ? ` · ${h.note}` : ''}</p></div>
-                                    <div className="text-right"><p className={`font-bold tabular-nums ${h.qty > 0 ? 'text-green-700' : 'text-red-700'}`}>{h.qty > 0 ? '+' : ''}{h.qty}</p><p className="text-xs text-muted-foreground">= {h.count_after}</p></div>
+                                    <div className="text-right"><p className={`font-semibold tabular-nums ${h.qty > 0 ? 'text-green-700' : 'text-red-700'}`}>{h.qty > 0 ? '+' : ''}{h.qty}</p><p className="text-xs text-muted-foreground">= {h.count_after}</p></div>
                                 </div>
                             ))}
                         </div>

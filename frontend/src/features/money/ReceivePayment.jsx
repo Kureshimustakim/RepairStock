@@ -60,22 +60,22 @@ export default function ReceivePayment({ type }) {
         <div className="max-w-md">
             <PageHeader title={isRetailer ? 'Receive payment' : 'Pay supplier'} back />
             <Card>
-                <div className="space-y-4">
+                <div className="space-y-3 lg:space-y-4">
                     <Field label={isRetailer ? 'Retailer' : 'Supplier'}>
-                        <button type="button" onClick={() => setPicker(true)} className="w-full h-11 px-3 text-left rounded-md border border-input bg-background flex justify-between items-center">
-                            {party ? <><span className="font-semibold">{party.name}</span><span className="text-sm text-muted-foreground">Balance {rupee(party.balance)}</span></> : <span className="text-muted-foreground">Choose</span>}
+                        <button type="button" onClick={() => setPicker(true)} className="w-full h-10 px-3 text-left rounded-md border border-input bg-white flex justify-between items-center">
+                            {party ? <><span className="font-medium">{party.name}</span><span className="text-sm text-muted-foreground">Balance {rupee(party.balance)}</span></> : <span className="text-muted-foreground">Choose</span>}
                         </button>
                     </Field>
                     <Field label="Amount">
                         <AmountInput value={amount} onChange={setAmount} autoFocus />
                         {party && party.balance > 0 && (
-                            <button type="button" className="text-xs text-primary font-semibold mt-1" onClick={() => setAmount(String(party.balance / 100))}>Full balance {rupee(party.balance)}</button>
+                            <button type="button" className="text-xs text-primary font-medium mt-1" onClick={() => setAmount(String(party.balance / 100))}>Full balance {rupee(party.balance)}</button>
                         )}
                     </Field>
                     <ModeToggle value={mode} onChange={setMode} />
-                    <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} className="h-11" /></Field>
+                    <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} className="h-10" /></Field>
                     <SaveBar>
-                        <Button loading={save.isPending} className="w-full h-12 text-base" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate(); }}>
+                        <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate(); }}>
                             Save {paise > 0 ? rupee(paise) : ''}
                         </Button>
                     </SaveBar>

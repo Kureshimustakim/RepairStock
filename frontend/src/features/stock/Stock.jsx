@@ -81,7 +81,7 @@ export default function Stock() {
     const SortMark = ({ by }) => (sort.by === by ? (sort.desc ? <ArrowDown size={12} /> : <ArrowUp size={12} />) : null);
     const th = (by, label, right = false) => (
         <th className={cn('p-2.5 font-medium whitespace-nowrap', right ? 'text-right' : 'text-left')}>
-            {by ? <button className={cn('inline-flex items-center gap-1', sort.by === by && 'text-foreground font-semibold')} onClick={() => pickSort(by)}>{label} <SortMark by={by} /></button> : label}
+            {by ? <button className={cn('inline-flex items-center gap-1', sort.by === by && 'text-foreground font-medium')} onClick={() => pickSort(by)}>{label} <SortMark by={by} /></button> : label}
         </th>
     );
 
@@ -101,7 +101,7 @@ export default function Stock() {
             <PageHeader title="Stock" subtitle={tab === 'stock' ? `${totalCount} pieces · ${rupeeShort(totalValue)} at cost` : 'Damaged parts'}
                 actions={tab === 'stock' && <Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Part</Button>} />
             <div className="flex items-center justify-between gap-2">
-                <div className="flex p-1 rounded-xl bg-muted text-sm font-semibold" role="tablist">
+                <div className="flex p-1 rounded-xl bg-muted text-sm font-medium" role="tablist">
                     {[['stock', 'Stock', {}], ['damaged', 'Damaged', { tab: 'damaged' }]].map(([key, label, p]) => (
                         <button key={key} role="tab" aria-selected={tab === key} onClick={() => setParams(p)}
                             className={cn('px-4 h-8 rounded-lg transition-colors', tab === key ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground')}>{label}</button>
@@ -127,10 +127,10 @@ export default function Stock() {
                         <div className="flex gap-2">
                             <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Search model, mark, quality" /></div>
                             <button onClick={() => setFilterOpen(true)}
-                                className="pressable relative h-11 px-3 rounded-md border border-input bg-background flex items-center gap-1.5 text-sm font-semibold hover:border-primary/50">
+                                className="pressable relative h-10 px-3 rounded-md border border-input bg-white flex items-center gap-1.5 text-sm font-medium hover:border-primary/50">
                                 <SlidersHorizontal size={17} /> Filter
                                 {activeFilters.length > 0 && (
-                                    <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[11px] font-bold flex items-center justify-center">{activeFilters.length}</span>
+                                    <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center">{activeFilters.length}</span>
                                 )}
                             </button>
                         </div>
@@ -138,7 +138,7 @@ export default function Stock() {
                             <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                                 {activeFilters.map((f) => (
                                     <button key={f.key} onClick={f.clear} aria-label={`Remove ${f.label}`}
-                                        className="pressable flex items-center gap-1 pl-3 pr-2 h-7 rounded-full bg-secondary text-xs font-semibold whitespace-nowrap">
+                                        className="pressable flex items-center gap-1 pl-3 pr-2 h-7 rounded-full bg-secondary text-xs font-medium whitespace-nowrap">
                                         {f.label} <X size={13} />
                                     </button>
                                 ))}
@@ -155,14 +155,14 @@ export default function Stock() {
                             {rows.map((row) => (
                                 <button key={row.id} onClick={() => setSelected(row)} className="item-in w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-muted/50 active:bg-muted transition-colors">
                                     <span className="min-w-0">
-                                        <span className="block text-[15px] font-bold truncate">
+                                        <span className="block text-[15px] font-semibold truncate">
                                             {row.model_name}{row.mark ? ` · ${row.mark}` : ''}
                                         </span>
                                         <span className="block text-xs text-muted-foreground truncate">
                                             {[row.company, partTypeLabel(meta, row.part_type), row.quality, `Avg ${rupee(row.avg_cost)}`, `Value ${rupee(row.total_cost)}`].filter(Boolean).join(' · ')}
                                         </span>
                                     </span>
-                                    <span className={cn('min-w-9 h-8 px-2 rounded-full bg-muted flex items-center justify-center text-sm font-bold tabular-nums flex-shrink-0', countClass(row))}>{row.count}</span>
+                                    <span className={cn('min-w-9 h-8 px-2 rounded-full bg-muted flex items-center justify-center text-sm font-semibold tabular-nums flex-shrink-0', countClass(row))}>{row.count}</span>
                                 </button>
                             ))}
                         </div>
@@ -180,16 +180,16 @@ export default function Stock() {
                                         <tr key={row.id} onClick={() => setSelected(row)} className="item-in border-t border-border hover:bg-muted/50 cursor-pointer">
                                             <td className="p-2.5 whitespace-nowrap">{partTypeLabel(meta, row.part_type)}</td>
                                             <td className="p-2.5 whitespace-nowrap">{row.company || '-'}</td>
-                                            <td className="p-2.5 whitespace-nowrap font-semibold">{row.model_name}</td>
+                                            <td className="p-2.5 whitespace-nowrap font-medium">{row.model_name}</td>
                                             <td className="p-2.5 whitespace-nowrap">{row.mark || '-'}</td>
                                             <td className="p-2.5 whitespace-nowrap">{row.quality || '-'}</td>
-                                            <td className={cn('p-2.5 text-right font-bold tabular-nums', countClass(row))}>{row.count}</td>
+                                            <td className={cn('p-2.5 text-right font-semibold tabular-nums', countClass(row))}>{row.count}</td>
                                             <td className="p-2.5 text-right tabular-nums">{rupee(row.avg_cost)}</td>
                                             <td className="p-2.5 text-right tabular-nums">{rupee(row.total_cost)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
-                                <tfoot className="bg-muted/50 font-semibold">
+                                <tfoot className="bg-muted/50 font-medium">
                                     <tr className="border-t border-border">
                                         <td className="p-2.5" colSpan={5}>Total</td>
                                         <td className="p-2.5 text-right tabular-nums">{rows.reduce((s, r) => s + r.count, 0)}</td>
@@ -209,26 +209,26 @@ export default function Stock() {
                     <DialogHeader><DialogTitle>Filter stock</DialogTitle></DialogHeader>
                     <div className="space-y-4">
                         <div>
-                            <p className="text-xs font-semibold text-muted-foreground mb-2">SHOW</p>
+                            <p className="text-xs font-medium text-muted-foreground mb-2">SHOW</p>
                             <div className="flex gap-1.5">
                                 <Chip active={!low} onClick={() => setParams({})}>All parts</Chip>
                                 <Chip active={low} onClick={() => setParams({ low: '1' })}>Low stock only</Chip>
                             </div>
                         </div>
                         <div>
-                            <p className="text-xs font-semibold text-muted-foreground mb-2">CATEGORY</p>
+                            <p className="text-xs font-medium text-muted-foreground mb-2">CATEGORY</p>
                             <div className="flex flex-wrap gap-1.5">
                                 <Chip active={!partType} onClick={() => setPartType('')}>All</Chip>
                                 {meta?.part_types?.map((p) => <Chip key={p.key} active={partType === p.key} onClick={() => setPartType(p.key)}>{p.label}</Chip>)}
                             </div>
                         </div>
                         <div>
-                            <p className="text-xs font-semibold text-muted-foreground mb-2">COMPANY</p>
+                            <p className="text-xs font-medium text-muted-foreground mb-2">COMPANY</p>
                             <SelectField value={company} onChange={setCompany} title="Company"
                                 options={[['', 'All companies'], ...(meta?.companies || []).map((c) => [c, c])]} />
                         </div>
                         <div>
-                            <p className="text-xs font-semibold text-muted-foreground mb-2">SORT BY</p>
+                            <p className="text-xs font-medium text-muted-foreground mb-2">SORT BY</p>
                             <div className="flex flex-wrap gap-1.5">
                                 {SORT_OPTIONS.map(([value, label]) => (
                                     <Chip key={value} active={sortValue === value} onClick={() => { const [by, dir] = value.split(':'); setSort({ by, desc: dir === 'desc' }); }}>{label}</Chip>

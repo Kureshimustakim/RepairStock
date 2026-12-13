@@ -15,7 +15,7 @@ export function useSort(data, keys, ascFirst = []) {
         return (x < y ? -1 : x > y ? 1 : 0) * (sort.desc ? -1 : 1);
     }) : data;
     const th = (by, label, right = false) => (
-        <th className={cn('p-3 font-semibold whitespace-nowrap', right ? 'text-right' : 'text-left')}>
+        <th className={cn('p-3 font-medium whitespace-nowrap', right ? 'text-right' : 'text-left')}>
             <button onClick={() => setSort((s) => (s?.by === by ? { by, desc: !s.desc } : { by, desc: !ascFirst.includes(by) }))}
                 className={cn('inline-flex items-center gap-1 hover:text-foreground', sort?.by === by && 'text-foreground')}>
                 {label}{sort?.by === by && (sort.desc ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}

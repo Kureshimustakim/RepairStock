@@ -10,7 +10,7 @@ export function Section({ icon: Icon, title, subtitle, children }) {
             <button type="button" onClick={() => setOpen(!open)} className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/50">
                 <span className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center flex-shrink-0"><Icon size={18} /></span>
                 <span className="flex-1 min-w-0">
-                    <span className="block font-semibold">{title}</span>
+                    <span className="block font-medium">{title}</span>
                     {subtitle && <span className="block text-xs text-muted-foreground truncate">{subtitle}</span>}
                 </span>
                 <ChevronDown size={18} className={cn('text-muted-foreground transition-transform', open && 'rotate-180')} />

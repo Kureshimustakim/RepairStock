@@ -11,8 +11,8 @@ export function PasswordCard() {
     return (
         <div>
             <div className="grid sm:grid-cols-2 gap-3">
-                <Field label="Current password"><Input type="password" value={f.current_password} onChange={(e) => setF({ ...f, current_password: e.target.value })} className="h-11" autoComplete="current-password" /></Field>
-                <Field label="New password" hint="At least 8 characters with upper and lower case, a number and a symbol."><Input type="password" value={f.new_password} onChange={(e) => setF({ ...f, new_password: e.target.value })} className="h-11" autoComplete="new-password" /></Field>
+                <Field label="Current password"><Input type="password" value={f.current_password} onChange={(e) => setF({ ...f, current_password: e.target.value })} className="h-10" autoComplete="current-password" /></Field>
+                <Field label="New password" hint="At least 8 characters with upper and lower case, a number and a symbol."><Input type="password" value={f.new_password} onChange={(e) => setF({ ...f, new_password: e.target.value })} className="h-10" autoComplete="new-password" /></Field>
             </div>
             <Button loading={save.isPending} className="w-full mt-3" variant="outline" disabled={!f.current_password || !f.new_password || save.isPending} onClick={() => save.mutate()}>Change password</Button>
         </div>

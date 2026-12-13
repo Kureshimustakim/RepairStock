@@ -41,7 +41,7 @@ export function initials(name) {
 export function Logo({ src, name, size = 'w-16 h-16 text-xl' }) {
     return src
         ? <img src={src} alt="Logo" className={cn(size, 'rounded-full object-cover border border-border bg-white flex-shrink-0')} />
-        : <div className={cn(size, 'rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center flex-shrink-0')}>{initials(name)}</div>;
+        : <div className={cn(size, 'rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center flex-shrink-0')}>{initials(name)}</div>;
 }
 
 /** Shop profile like a phone's account card: tap to see details, pen to edit. */
@@ -67,13 +67,13 @@ export function ShopProfileCard() {
 
     return (
         <div className="rounded-3xl bg-card border border-border shadow-sm overflow-hidden">
-            <button type="button" onClick={() => { if (!f) setOpen(!open); }} className="w-full flex items-center justify-between gap-4 p-5 text-left">
+            <button type="button" onClick={() => { if (!f) setOpen(!open); }} className="w-full flex items-center justify-between gap-4 p-4 lg:p-5 text-left">
                 <div className="min-w-0">
-                    <p className="text-xl font-bold truncate">{shop.shop_name || 'Your shop'}</p>
+                    <p className="text-lg lg:text-xl font-semibold truncate">{shop.shop_name || 'Your shop'}</p>
                     <p className="text-sm text-muted-foreground truncate">Shop profile{shop.owner_name ? ` · ${shop.owner_name}` : ''}</p>
                     {missing.length > 0 && <p className="text-xs text-amber-700 mt-1">Add {missing.join(' and ')}</p>}
                 </div>
-                <Logo src={shop.logo} name={shop.shop_name} />
+                <Logo src={shop.logo} name={shop.shop_name} size="w-12 h-12 text-base lg:w-16 lg:h-16 lg:text-xl" />
             </button>
 
             {open && !f && (
@@ -102,14 +102,14 @@ export function ShopProfileCard() {
                         </button>
                         <input ref={logoInput} type="file" accept="image/*" className="hidden" onChange={pickLogo} />
                         <div className="text-sm">
-                            <button type="button" className="font-semibold text-primary block" onClick={() => logoInput.current?.click()}>{f.logo ? 'Change logo' : 'Add logo'}</button>
+                            <button type="button" className="font-medium text-primary block" onClick={() => logoInput.current?.click()}>{f.logo ? 'Change logo' : 'Add logo'}</button>
                             {f.logo && <button type="button" className="text-muted-foreground" onClick={() => setF({ ...f, logo: null })}>Remove logo</button>}
                         </div>
                     </div>
-                    <Field label="Shop name"><Input value={f.shop_name || ''} onChange={set('shop_name')} className="h-11" /></Field>
+                    <Field label="Shop name"><Input value={f.shop_name || ''} onChange={set('shop_name')} className="h-10" /></Field>
                     {PROFILE_FIELDS.map(([key, label, inputMode, placeholder]) => (
                         <Field key={key} label={label}>
-                            <Input value={f[key] || ''} onChange={set(key)} inputMode={inputMode || undefined} placeholder={placeholder} className="h-11" />
+                            <Input value={f[key] || ''} onChange={set(key)} inputMode={inputMode || undefined} placeholder={placeholder} className="h-10" />
                         </Field>
                     ))}
                     <div className="grid grid-cols-2 gap-2 pt-1">

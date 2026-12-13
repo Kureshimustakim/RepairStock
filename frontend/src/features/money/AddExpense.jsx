@@ -26,23 +26,23 @@ export default function AddExpense() {
         <div className="max-w-md">
             <PageHeader title="Add expense" back />
             <Card>
-                <div className="space-y-4">
+                <div className="space-y-3 lg:space-y-4">
                     <Field label="Category">
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="flex flex-wrap gap-1.5">
                             {meta?.expense_categories?.map((c) => (
                                 <button key={c} type="button" onClick={() => setCategory(c)}
-                                    className={cn('h-10 rounded-xl border text-sm font-semibold', category === c ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-muted')}>{c}</button>
+                                    className={cn('h-8 px-3 rounded-full border text-[13px] font-medium', category === c ? 'bg-primary text-primary-foreground border-primary' : 'bg-white border-border text-foreground hover:bg-muted')}>{c}</button>
                             ))}
                         </div>
                     </Field>
                     <Field label="Amount"><AmountInput value={amount} onChange={setAmount} /></Field>
                     <ModeToggle value={mode} onChange={setMode} />
                     <Field label={category === 'School fee' ? 'Note (whose fee, which month)' : 'Note (optional)'}>
-                        <Input value={note} onChange={(e) => setNote(e.target.value)} className="h-11" />
+                        <Input value={note} onChange={(e) => setNote(e.target.value)} className="h-10" />
                     </Field>
                     <Field label="Date"><DateField value={date} onChange={setDate} max={todayISO()} title="Expense date" /></Field>
                     <SaveBar>
-                        <Button loading={save.isPending} className="w-full h-12 text-base" disabled={!category || !(paise > 0) || save.isPending} onClick={async () => { if (await confirmBalance(mode, paise)) save.mutate(); }}>
+                        <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!category || !(paise > 0) || save.isPending} onClick={async () => { if (await confirmBalance(mode, paise)) save.mutate(); }}>
                             Save {paise > 0 ? rupee(paise) : ''}
                         </Button>
                     </SaveBar>

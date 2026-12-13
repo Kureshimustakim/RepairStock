@@ -11,7 +11,7 @@ export function WhatsAppSetting() {
             <p className="text-xs text-muted-foreground">Which app opens for tokens, receipts and account messages on this device.</p>
             {options.map(([value, label]) => (
                 <button key={label} type="button" onClick={() => { setWhatsAppPref(value); setPref(value); toast.success(`WhatsApp: ${label}`); }}
-                    className={cn('w-full h-11 px-3 rounded-xl border text-sm font-semibold text-left', pref === value ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted')}>
+                    className={cn('w-full h-10 px-3 rounded-xl border text-sm font-medium text-left', pref === value ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted')}>
                     {label}
                 </button>
             ))}

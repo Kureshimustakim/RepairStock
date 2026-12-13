@@ -41,16 +41,16 @@ export default function Parties({ type, selectedId, inSplit = false }) {
                 <div className="bg-card border border-border rounded-2xl divide-y divide-border">
                     {data.map((p) => (
                         <button key={p.id} onClick={() => navigate(`${path}/${p.id}`, { replace: inSplit && !!selectedId })} aria-current={p.id === selectedId ? 'true' : undefined}
-                            className={cn('item-in w-full flex items-center justify-between gap-3 p-4 text-left transition-colors first:rounded-t-2xl last:rounded-b-2xl',
+                            className={cn('item-in w-full flex items-center justify-between gap-3 px-3.5 py-2.5 lg:p-4 text-left transition-colors first:rounded-t-2xl last:rounded-b-2xl',
                                 p.id === selectedId ? 'bg-secondary shadow-[inset_3px_0_0_hsl(var(--primary))]' : 'hover:bg-muted/50 active:bg-muted')}>
                             <span className="flex items-center gap-3 min-w-0">
                                 <Avatar name={p.name} />
                                 <span className="min-w-0">
-                                    <span className="block font-semibold truncate">{p.name}</span>
+                                    <span className="block text-[15px] font-medium truncate">{p.name}</span>
                                     <span className="text-xs text-muted-foreground">{p.mobile || 'No mobile'}</span>
                                 </span>
                             </span>
-                            <span className={`font-bold tabular-nums ${p.balance > 0 ? 'text-red-700' : p.balance < 0 ? 'text-green-700' : 'text-muted-foreground'}`}>{rupee(p.balance)}</span>
+                            <span className={`text-[15px] font-semibold tabular-nums ${p.balance > 0 ? 'text-red-700' : p.balance < 0 ? 'text-green-700' : 'text-muted-foreground'}`}>{rupee(p.balance)}</span>
                         </button>
                     ))}
                 </div>

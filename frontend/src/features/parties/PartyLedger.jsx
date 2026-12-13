@@ -61,7 +61,7 @@ export default function PartyLedger({ type }) {
 
             <Card>
                 <p className="text-sm text-muted-foreground">{isRetailer ? (party.balance >= 0 ? 'Owes you' : 'You owe (advance)') : (party.balance >= 0 ? 'You owe' : 'Advance paid')}</p>
-                <p className="text-3xl font-extrabold tabular-nums">{rupee(Math.abs(party.balance))}</p>
+                <p className="text-3xl font-bold tabular-nums">{rupee(Math.abs(party.balance))}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
                     <Button onClick={() => navigate(`${isRetailer ? '/payments/receive' : '/payments/pay-supplier'}?party=${party.id}`)}>
                         <IndianRupee className="w-4 h-4 mr-1" /> {isRetailer ? 'Receive' : 'Pay'}
@@ -89,7 +89,7 @@ export default function PartyLedger({ type }) {
             </div>
 
             <Card title={only ? `Ledger · only ${smart.find((x) => x.key === only)?.label.toLowerCase()}` : 'Ledger'}
-                action={only && <button onClick={() => setOnly('')} className="text-xs font-semibold text-primary inline-flex items-center gap-0.5"><X size={12} /> Show all</button>}>
+                action={only && <button onClick={() => setOnly('')} className="text-xs font-medium text-primary inline-flex items-center gap-0.5"><X size={12} /> Show all</button>}>
                 {shown.length === 0 ? <p className="text-sm text-muted-foreground">No entries yet.</p> : (
                     <div className="divide-y divide-border">
                         {shown.map((l) => (
@@ -99,10 +99,10 @@ export default function PartyLedger({ type }) {
                                     <p className="text-xs text-muted-foreground truncate">{shortDate(l.date)}{l.note ? ` · ${l.note}` : ''}</p>
                                 </button>
                                 <div className="text-right flex-shrink-0">
-                                    <p className={`font-bold tabular-nums ${l.amount < 0 ? 'text-green-700' : ''}`}>{l.amount < 0 ? '-' : '+'}{rupee(Math.abs(l.amount))}</p>
+                                    <p className={`font-semibold tabular-nums ${l.amount < 0 ? 'text-green-700' : ''}`}>{l.amount < 0 ? '-' : '+'}{rupee(Math.abs(l.amount))}</p>
                                     <p className="text-xs text-muted-foreground tabular-nums">Bal {rupee(l.balance_after)}</p>
                                     {l.ref_type === 'payment' && l.kind === 'payment' && !l.reversed && (
-                                        <button className="text-xs text-destructive font-semibold inline-flex items-center gap-0.5 mt-1"
+                                        <button className="text-xs text-destructive font-medium inline-flex items-center gap-0.5 mt-1"
                                             onClick={async () => (await askConfirm({ title: 'Cancel this payment?', message: 'A reversing entry will be added to the ledger and to Cash/GPay. The original stays in history.', confirmText: 'Cancel payment' })) && cancelPayment.mutate(l.ref_id)}>
                                             <X size={12} /> Cancel
                                         </button>

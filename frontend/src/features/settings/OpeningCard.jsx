@@ -22,7 +22,7 @@ export function OpeningCard() {
                 <Field label="Opening GPay"><AmountInput value={f.gpay} onChange={(v) => setF({ ...f, gpay: v })} /></Field>
             </div>
             <Button loading={save.isPending} className="w-full mt-4" variant="outline" disabled={Number.isNaN(toPaise(f.cash)) || Number.isNaN(toPaise(f.gpay)) || save.isPending} onClick={() => save.mutate()}>Save opening balances</Button>
-            <Link to="/suppliers" className="block text-center text-sm text-primary font-semibold mt-3">Open suppliers</Link>
+            <Link to="/suppliers" className="block text-center text-sm text-primary font-medium mt-3">Open suppliers</Link>
         </div>
     );
 }

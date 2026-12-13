@@ -16,14 +16,14 @@ export function ChoiceSheet({ open, onOpenChange, title, options, value, onPick 
                 {options.length > 8 && (
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="pl-9 h-11" />
+                        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="pl-9 h-10" />
                     </div>
                 )}
                 <div className="-mx-2 overflow-y-auto">
                     {list.map(([v, label]) => (
                         <button key={String(v)} type="button" onClick={() => { onPick(v); onOpenChange(false); setQ(''); }}
                             className={cn('w-full flex items-center justify-between gap-3 px-3 h-12 rounded-xl text-left transition-colors',
-                                v === value ? 'bg-secondary font-semibold' : 'hover:bg-muted')}>
+                                v === value ? 'bg-secondary font-medium' : 'hover:bg-muted')}>
                             <span className="truncate">{label}</span>
                             {v === value && <Check size={18} className="text-primary flex-shrink-0" />}
                         </button>
@@ -42,7 +42,7 @@ export function SelectField({ value, onChange, options, title = 'Choose', placeh
     return (
         <>
             <button type="button" disabled={disabled} onClick={() => setOpen(true)} aria-label={ariaLabel}
-                className={cn('w-full h-11 px-3 flex items-center justify-between gap-2 rounded-md lg:rounded-xl border border-input bg-background text-base text-left disabled:opacity-60 hover:border-primary/50', className)}>
+                className={cn('w-full h-10 px-3 flex items-center justify-between gap-2 rounded-md lg:rounded-xl border border-input bg-white text-sm text-left disabled:opacity-60 hover:border-primary/50', className)}>
                 <span className={cn('truncate', !current && 'text-[hsl(var(--placeholder))]')}>{current ? current[1] : placeholder}</span>
                 <ChevronDown size={18} className="text-muted-foreground flex-shrink-0" aria-hidden="true" />
             </button>

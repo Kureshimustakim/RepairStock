@@ -54,7 +54,7 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
             {(from || to) && (
                 <div className="flex">
                     <button onClick={() => { setFrom(''); setTo(''); }} aria-label={`Remove dates ${rangeText(from, to)}`}
-                        className="pressable flex items-center gap-1 pl-3 pr-2 h-7 rounded-full bg-secondary text-xs font-semibold whitespace-nowrap">
+                        className="pressable flex items-center gap-1 pl-3 pr-2 h-7 rounded-full bg-secondary text-xs font-medium whitespace-nowrap">
                         {rangeText(from, to)} <X size={13} />
                     </button>
                 </div>
@@ -74,9 +74,9 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                         <thead className="bg-muted/50 text-xs text-muted-foreground">
                             <tr>
                                 {th('bill', 'Bill')}{th('date', 'Date')}{th('party', isSale ? 'Retailer' : 'Supplier')}
-                                {!isSale && <th className="p-3 text-left font-semibold">Supplier bill</th>}
-                                {th('total', 'Total', true)}<th className="p-3 text-right font-semibold">Paid now</th>{th('due', 'On account', true)}
-                                <th className="p-3 text-left font-semibold">Status</th>
+                                {!isSale && <th className="p-3 text-left font-medium">Supplier bill</th>}
+                                {th('total', 'Total', true)}<th className="p-3 text-right font-medium">Paid now</th>{th('due', 'On account', true)}
+                                <th className="p-3 text-left font-medium">Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -85,17 +85,17 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                                 const due = b.total - (b.paid_now || 0);
                                 return (
                                     <tr key={b.id} onClick={() => navigate(`${path}/${b.id}`)} className={cn('item-in border-t border-border hover:bg-muted/50 cursor-pointer', cancelled && 'text-muted-foreground')}>
-                                        <td className="p-3 font-semibold whitespace-nowrap">#{b.bill_no}</td>
+                                        <td className="p-3 font-medium whitespace-nowrap">#{b.bill_no}</td>
                                         <td className="p-3 whitespace-nowrap">{shortDate(b.date)}</td>
                                         <td className="p-3"><span className="flex items-center gap-2.5"><Avatar name={party(b)} className={cn('w-8 h-8 text-xs', cancelled && 'opacity-50')} />{party(b)}</span></td>
                                         {!isSale && <td className="p-3 whitespace-nowrap">{b.bill_ref || '-'}</td>}
-                                        <td className={cn('p-3 text-right tabular-nums font-bold', cancelled && 'line-through font-medium')}>{rupee(b.total)}</td>
+                                        <td className={cn('p-3 text-right tabular-nums font-semibold', cancelled && 'line-through font-medium')}>{rupee(b.total)}</td>
                                         <td className="p-3 text-right tabular-nums">{b.paid_now ? rupee(b.paid_now) : '-'}</td>
-                                        <td className={cn('p-3 text-right tabular-nums', !cancelled && due > 0 && 'font-semibold text-amber-800')}>{!cancelled && due > 0 ? rupee(due) : '-'}</td>
+                                        <td className={cn('p-3 text-right tabular-nums', !cancelled && due > 0 && 'font-medium text-amber-800')}>{!cancelled && due > 0 ? rupee(due) : '-'}</td>
                                         <td className="p-3">
                                             {cancelled
-                                                ? <span className="text-xs font-semibold text-red-700 bg-red-50 rounded-full px-2 py-0.5">Cancelled</span>
-                                                : <span className="text-xs font-semibold text-green-800 bg-green-50 rounded-full px-2 py-0.5">Active</span>}
+                                                ? <span className="text-xs font-medium text-red-700 bg-red-50 rounded-full px-2 py-0.5">Cancelled</span>
+                                                : <span className="text-xs font-medium text-green-800 bg-green-50 rounded-full px-2 py-0.5">Active</span>}
                                         </td>
                                     </tr>
                                 );
@@ -110,14 +110,14 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                         const due = b.total - (b.paid_now || 0);
                         return (
                             <button key={b.id} onClick={() => navigate(`${path}/${b.id}`, { replace: inSplit && !!selectedId })} aria-current={b.id === selectedId ? 'true' : undefined}
-                                className={cn('item-in w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors',
+                                className={cn('item-in w-full flex items-center justify-between gap-3 px-3.5 py-2.5 lg:px-4 lg:py-3 text-left transition-colors',
                                     b.id === selectedId ? 'bg-secondary shadow-[inset_3px_0_0_hsl(var(--primary))]' : 'hover:bg-muted/50 active:bg-muted')}>
                                 <span className="flex items-center gap-3 min-w-0">
                                 <Avatar name={isSale ? b.retailer_name : b.supplier_name} className={cancelled ? 'opacity-50' : ''} />
                                 <span className="min-w-0">
-                                    <span className="block font-semibold truncate">
+                                    <span className="block text-[15px] font-medium truncate">
                                         #{b.bill_no} · {isSale ? b.retailer_name : b.supplier_name}
-                                        {cancelled && <span className="ml-2 text-xs font-semibold text-red-700 bg-red-50 rounded px-1.5 py-0.5">Cancelled</span>}
+                                        {cancelled && <span className="ml-2 text-xs font-medium text-red-700 bg-red-50 rounded px-1.5 py-0.5">Cancelled</span>}
                                     </span>
                                     <span className="block text-xs text-muted-foreground">
                                         {shortDate(b.date)}{b.bill_ref ? ` · Supplier bill ${b.bill_ref}` : ''}
@@ -125,7 +125,7 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                                     </span>
                                 </span>
                                 </span>
-                                <span className={cn('font-bold tabular-nums', cancelled && 'line-through text-muted-foreground')}>{rupee(b.total)}</span>
+                                <span className={cn('font-semibold tabular-nums', cancelled && 'line-through text-muted-foreground')}>{rupee(b.total)}</span>
                             </button>
                         );
                     })}

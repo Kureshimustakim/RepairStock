@@ -43,7 +43,7 @@ export default function Prices() {
     }, ['model', 'cat', 'quality']);
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-3 lg:space-y-4">
             <PageHeader title="Price list" subtitle="Total = part price + fitting" actions={<Button onClick={() => setForm({ ...empty, part_type: meta?.part_types?.[0]?.key || 'display' })}><Plus className="w-4 h-4 mr-1" /> Price</Button>} />
             <div className="lg:flex lg:items-center lg:gap-3 space-y-4 lg:space-y-0">
             <div className="lg:w-96 lg:flex-shrink-0"><SearchBox value={q} onChange={setQ} placeholder="Search company or model" /></div>
@@ -58,27 +58,27 @@ export default function Prices() {
                         <thead className="bg-muted/50 text-xs text-muted-foreground">
                             <tr className="border-b border-border">
                                 <th colSpan={3} />
-                                <th colSpan={3} className="px-3 pt-2.5 text-center font-bold tracking-wide border-l border-border">RETAILER</th>
-                                <th colSpan={3} className="px-3 pt-2.5 text-center font-bold tracking-wide border-l border-border">DIRECT CUSTOMER</th>
+                                <th colSpan={3} className="px-3 pt-2.5 text-center font-semibold tracking-wide border-l border-border">RETAILER</th>
+                                <th colSpan={3} className="px-3 pt-2.5 text-center font-semibold tracking-wide border-l border-border">DIRECT CUSTOMER</th>
                             </tr>
                             <tr>
                                 {th('model', 'Model')}{th('cat', 'Category')}{th('quality', 'Quality')}
-                                <th className="p-3 text-right font-semibold border-l border-border">Part</th><th className="p-3 text-right font-semibold">Fitting</th>{th('retailer', 'Total', true)}
-                                <th className="p-3 text-right font-semibold border-l border-border">Part</th><th className="p-3 text-right font-semibold">Fitting</th>{th('direct', 'Total', true)}
+                                <th className="p-3 text-right font-medium border-l border-border">Part</th><th className="p-3 text-right font-medium">Fitting</th>{th('retailer', 'Total', true)}
+                                <th className="p-3 text-right font-medium border-l border-border">Part</th><th className="p-3 text-right font-medium">Fitting</th>{th('direct', 'Total', true)}
                             </tr>
                         </thead>
                         <tbody className="tabular-nums">
                             {rows.map((p) => (
                                 <tr key={p.id} onClick={() => edit(p)} className="item-in border-t border-border hover:bg-muted/50 cursor-pointer">
-                                    <td className="p-3 font-semibold">{name(p)}</td>
+                                    <td className="p-3 font-medium">{name(p)}</td>
                                     <td className="p-3">{partTypeLabel(meta, p.part_type)}</td>
                                     <td className="p-3 text-muted-foreground">{p.quality || '-'}</td>
                                     <td className="p-3 text-right border-l border-border text-muted-foreground">{rupee(p.retailer.part)}</td>
                                     <td className="p-3 text-right text-muted-foreground">{rupee(p.retailer.fitting)}</td>
-                                    <td className="p-3 text-right font-bold">{rupee(p.retailer.part + p.retailer.fitting)}</td>
+                                    <td className="p-3 text-right font-semibold">{rupee(p.retailer.part + p.retailer.fitting)}</td>
                                     <td className="p-3 text-right border-l border-border text-muted-foreground">{rupee(p.direct.part)}</td>
                                     <td className="p-3 text-right text-muted-foreground">{rupee(p.direct.fitting)}</td>
-                                    <td className="p-3 text-right font-bold">{rupee(p.direct.part + p.direct.fitting)}</td>
+                                    <td className="p-3 text-right font-semibold">{rupee(p.direct.part + p.direct.fitting)}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -91,9 +91,9 @@ export default function Prices() {
                         <tbody>
                             {data.map((p) => (
                                 <tr key={p.id} onClick={() => edit(p)} className="item-in border-t border-border hover:bg-muted/50 cursor-pointer">
-                                    <td className="p-3"><p className="font-semibold">{[p.company, p.model_name].filter(Boolean).join(' ')}</p><p className="text-xs text-muted-foreground">{partTypeLabel(meta, p.part_type)}{p.quality ? ` · ${p.quality}` : ''}</p></td>
-                                    <td className="p-3 text-right tabular-nums"><p className="font-bold">{rupee(p.retailer.part + p.retailer.fitting)}</p><p className="text-xs text-muted-foreground">{rupee(p.retailer.part)} + {rupee(p.retailer.fitting)}</p></td>
-                                    <td className="p-3 text-right tabular-nums"><p className="font-bold">{rupee(p.direct.part + p.direct.fitting)}</p><p className="text-xs text-muted-foreground">{rupee(p.direct.part)} + {rupee(p.direct.fitting)}</p></td>
+                                    <td className="p-3"><p className="font-medium">{[p.company, p.model_name].filter(Boolean).join(' ')}</p><p className="text-xs text-muted-foreground">{partTypeLabel(meta, p.part_type)}{p.quality ? ` · ${p.quality}` : ''}</p></td>
+                                    <td className="p-3 text-right tabular-nums"><p className="font-semibold">{rupee(p.retailer.part + p.retailer.fitting)}</p><p className="text-xs text-muted-foreground">{rupee(p.retailer.part)} + {rupee(p.retailer.fitting)}</p></td>
+                                    <td className="p-3 text-right tabular-nums"><p className="font-semibold">{rupee(p.direct.part + p.direct.fitting)}</p><p className="text-xs text-muted-foreground">{rupee(p.direct.part)} + {rupee(p.direct.fitting)}</p></td>
                                 </tr>
                             ))}
                         </tbody>
@@ -113,17 +113,17 @@ export default function Prices() {
                                 onChange={(v) => setForm({ ...form, company: v.company, model_name: v.model })} />
                             {spec.has_quality && (
                                 <Field label="Quality">
-                                    <Input value={form.quality} onChange={set('quality')} list="price-qualities" disabled={!!form.id} className="h-11" />
+                                    <Input value={form.quality} onChange={set('quality')} list="price-qualities" disabled={!!form.id} className="h-10" />
                                     <datalist id="price-qualities">{meta?.qualities?.map((m) => <option key={m} value={m} />)}</datalist>
                                 </Field>
                             )}
-                            <p className="font-semibold text-sm pt-1">Retailer</p>
+                            <p className="font-medium text-sm pt-1">Retailer</p>
                             <div className="grid grid-cols-2 gap-2"><Field label="Part price"><AmountInput value={form.rp} onChange={set('rp')} /></Field><Field label="Fitting"><AmountInput value={form.rf} onChange={set('rf')} /></Field></div>
-                            <p className="font-semibold text-sm pt-1">Direct customer</p>
+                            <p className="font-medium text-sm pt-1">Direct customer</p>
                             <div className="grid grid-cols-2 gap-2"><Field label="Part price"><AmountInput value={form.dp} onChange={set('dp')} /></Field><Field label="Fitting"><AmountInput value={form.df} onChange={set('df')} /></Field></div>
                             <div className="flex gap-2 pt-1">
-                                {form.id && <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Delete" onClick={async () => (await askConfirm({ title: 'Remove this price?', confirmText: 'Remove' })) && remove.mutate(form.id)}><Trash2 className="w-4 h-4" /></Button>}
-                                <Button loading={save.isPending} className="flex-1 h-11" disabled={!form.company.trim() || !form.model_name.trim() || bad || save.isPending} onClick={() => save.mutate()}>Save price</Button>
+                                {form.id && <Button variant="outline" size="icon" className="h-10 w-10" aria-label="Delete" onClick={async () => (await askConfirm({ title: 'Remove this price?', confirmText: 'Remove' })) && remove.mutate(form.id)}><Trash2 className="w-4 h-4" /></Button>}
+                                <Button loading={save.isPending} className="flex-1 h-10" disabled={!form.company.trim() || !form.model_name.trim() || bad || save.isPending} onClick={() => save.mutate()}>Save price</Button>
                             </div>
                         </div>
                     </DialogContent>

@@ -16,7 +16,7 @@ const PAGE = 30;
 function ViewSwitch({ board, onView }) {
     const item = (on, label, Icon, v) => (
         <button onClick={() => onView(v)} aria-pressed={on}
-            className={cn('flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-semibold transition-colors', on ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            className={cn('flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-medium transition-colors', on ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}>
             <Icon size={15} /> {label}
         </button>
     );
@@ -62,25 +62,25 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
             {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty icon={Wrench} text={q ? 'No repair matches your search.' : 'No repairs here.'}>
                     {!q && <Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New repair</Button>}
                 </Empty> : (
-                <div className={cn('grid gap-2', !inSplit && 'md:grid-cols-2')}>
+                // Phone: one white card with thin lines between rows. Computer: separate cards.
+                <div className={cn('max-lg:bg-card max-lg:border max-lg:border-border max-lg:rounded-2xl max-lg:divide-y max-lg:divide-border max-lg:overflow-hidden lg:grid lg:gap-2', !inSplit && 'lg:grid-cols-2')}>
                     {rows.map((r) => (
                         // Keep the filter in the address so the list stays the same beside the details
                         <button key={r.id} onClick={() => navigate(`/repairs/${r.id}${params.toString() ? `?${params}` : ''}`, { replace: inSplit && !!selectedId })}
                             aria-current={r.id === selectedId ? 'true' : undefined}
-                            className={cn('item-in pressable lift text-left border rounded-2xl p-4 flex gap-3',
-                                r.id === selectedId ? 'bg-secondary border-primary/50 shadow-[inset_4px_0_0_hsl(var(--primary))]' : 'bg-card border-border hover:border-primary/40')}>
+                            className={cn('item-in pressable w-full text-left flex items-center gap-3 px-3.5 py-2.5 lg:lift lg:border lg:rounded-2xl lg:p-4 lg:items-start',
+                                r.id === selectedId ? 'bg-secondary lg:border-primary/50 shadow-[inset_4px_0_0_hsl(var(--primary))]' : 'active:bg-muted lg:bg-card lg:border-border lg:hover:border-primary/40')}>
                             <Avatar name={r.retailer_name || r.customer_name || r.phone_model} />
                             <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="font-extrabold">#{r.token}</span>
-                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
-                            </div>
-                            <p className="font-semibold mt-1 truncate">{r.phone_model} <span className="text-muted-foreground font-normal">· {r.problem}</span></p>
-                            <div className="flex justify-between text-sm text-muted-foreground mt-1">
-                                <span className="truncate">{r.retailer_name ? `🏪 ${r.retailer_name}` : r.customer_name}</span>
-                                <span>{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : shortDate(r.created_at)}</span>
-                            </div>
-                            {r.note && r.status === 'in_repair' && <p className="text-xs text-amber-700 mt-1 truncate">Note: {r.note}</p>}
+                                <div className="flex items-center justify-between gap-2">
+                                    <p className="text-sm truncate"><span className="font-semibold">#{r.token}</span> <span className="font-medium">{r.phone_model}</span></p>
+                                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
+                                </div>
+                                <div className="flex justify-between gap-2 text-xs text-muted-foreground mt-0.5">
+                                    <span className="truncate">{r.problem} · {r.retailer_name ? `🏪 ${r.retailer_name}` : r.customer_name}</span>
+                                    <span className="tabular-nums flex-shrink-0">{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : shortDate(r.created_at)}</span>
+                                </div>
+                                {r.note && r.status === 'in_repair' && <p className="text-xs text-amber-700 mt-0.5 truncate">Note: {r.note}</p>}
                             </div>
                         </button>
                     ))}

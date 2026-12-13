@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const APP_START = typeof performance !== 'undefined' ? performance.now() : 0;
+// Counts only while the app is opening (first few seconds), not on every
+// visit to Home; and never with the phone's "reduce motion" setting.
+const reduceMotion = () => (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    || performance.now() - APP_START > 4000;
 
-/** A number that counts up quickly (about half a second) to its value, then
+/** A number that counts up quickly (about half a second) to its value when
+ * the app opens, then
  * stays exact. `format` turns the number into text (e.g. rupeeShort);
  * `step` rounds while counting (100 for paise, so it counts whole rupees). */
 export function CountUp({ value, format = (n) => n, duration = 600, step = 1 }) {

@@ -22,10 +22,10 @@ export function PriceFields({ value, onChange }) {
     const total = (a, b) => (Number.isNaN(toPaise(a)) || Number.isNaN(toPaise(b)) ? '-' : rupee(toPaise(a) + toPaise(b)));
     const row = (label, partKey, fitKey) => (
         <div className="grid grid-cols-[4.5rem_1fr_1fr_4.5rem] gap-2 items-center">
-            <span className="text-sm font-semibold">{label}</span>
+            <span className="text-sm font-medium">{label}</span>
             <AmountInput value={value[partKey]} onChange={set(partKey)} placeholder="Part" aria-label={`${label} part price`} />
             <AmountInput value={value[fitKey]} onChange={set(fitKey)} placeholder="Fitting" aria-label={`${label} fitting`} />
-            <span className="text-sm font-bold tabular-nums text-right">{total(value[partKey], value[fitKey])}</span>
+            <span className="text-sm font-semibold tabular-nums text-right">{total(value[partKey], value[fitKey])}</span>
         </div>
     );
     return (

@@ -46,14 +46,14 @@ export function PartPicker({ open, onOpenChange, onPick, inStockOnly = false, al
                                 <button key={row.id} onClick={() => { onPick(row); onOpenChange(false); }}
                                     className="w-full flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted text-left border-b border-border last:border-0">
                                     <span className="min-w-0">
-                                        <span className="block font-semibold truncate">{row.label}</span>
+                                        <span className="block font-medium truncate">{row.label}</span>
                                         {priceFor ? (
                                             <span className={`text-xs ${row.price ? 'text-muted-foreground' : 'text-amber-700'}`}>
                                                 {row.price ? `Price ${rupee(row.price)}` : 'No price set (add in Prices)'}
                                             </span>
                                         ) : <span className="text-xs text-muted-foreground">Avg cost {rupee(row.avg_cost)}</span>}
                                     </span>
-                                    <span className={`text-sm font-bold tabular-nums ${row.count === 0 ? 'text-red-700' : ''}`}>{row.count} pcs</span>
+                                    <span className={`text-sm font-semibold tabular-nums ${row.count === 0 ? 'text-red-700' : ''}`}>{row.count} pcs</span>
                                 </button>
                             ))}
                         </div>

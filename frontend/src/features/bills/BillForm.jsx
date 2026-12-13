@@ -68,11 +68,11 @@ export default function BillForm({ kind }) {
             <div className="space-y-4">
             <Card>
                 <Field label={isSale ? 'Retailer' : 'Supplier'}>
-                    <button type="button" onClick={() => setPartyPicker(true)} className="w-full h-11 px-3 text-left rounded-md border border-input bg-background flex justify-between items-center">
-                        {party ? <><span className="font-semibold">{party.name}</span><span className="text-sm text-muted-foreground">Balance {rupee(party.balance)}</span></> : <span className="text-muted-foreground">Choose</span>}
+                    <button type="button" onClick={() => setPartyPicker(true)} className="w-full h-10 px-3 text-left rounded-md border border-input bg-white flex justify-between items-center">
+                        {party ? <><span className="font-medium">{party.name}</span><span className="text-sm text-muted-foreground">Balance {rupee(party.balance)}</span></> : <span className="text-muted-foreground">Choose</span>}
                     </button>
                 </Field>
-                {!isSale && <Field label="Supplier bill no. (optional)" className="mt-3"><Input value={billRef} onChange={(e) => setBillRef(e.target.value)} className="h-11" /></Field>}
+                {!isSale && <Field label="Supplier bill no. (optional)" className="mt-3"><Input value={billRef} onChange={(e) => setBillRef(e.target.value)} className="h-10" /></Field>}
             </Card>
 
             <Card title="Parts" action={<Button size="sm" variant="outline" onClick={() => setPartPicker(true)}><Plus className="w-4 h-4 mr-1" /> Add part</Button>}>
@@ -82,15 +82,15 @@ export default function BillForm({ kind }) {
                             <div key={l.row.id} className="border-b border-border pb-3 last:border-0">
                                 <div className="flex justify-between items-start gap-2">
                                     <div className="min-w-0">
-                                        <p className="font-semibold truncate">{l.row.label}</p>
-                                        <p className={`text-xs ${isSale && Number(l.qty) > l.row.count ? 'text-red-700 font-semibold' : 'text-muted-foreground'}`}>{l.row.count} in stock</p>
+                                        <p className="font-medium truncate">{l.row.label}</p>
+                                        <p className={`text-xs ${isSale && Number(l.qty) > l.row.count ? 'text-red-700 font-medium' : 'text-muted-foreground'}`}>{l.row.count} in stock</p>
                                     </div>
                                     <button aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} className="p-1.5 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>
                                 </div>
                                 <div className="grid grid-cols-[80px_1fr_auto] gap-2 items-center mt-2">
-                                    <Input value={l.qty} onChange={(e) => setLine(i, 'qty', e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="h-11 text-center" aria-label="Quantity" />
+                                    <Input value={l.qty} onChange={(e) => setLine(i, 'qty', e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="h-10 text-center" aria-label="Quantity" />
                                     <AmountInput value={l.price} onChange={(v) => setLine(i, 'price', v)} aria-label={isSale ? 'Rate' : 'Cost per piece'} placeholder={isSale ? 'Rate' : 'Cost / piece'} />
-                                    <span className="font-semibold tabular-nums w-24 text-right">{rupee((Number(l.qty) || 0) * (toPaise(l.price) || 0))}</span>
+                                    <span className="font-medium tabular-nums w-24 text-right">{rupee((Number(l.qty) || 0) * (toPaise(l.price) || 0))}</span>
                                 </div>
                             </div>
                         ))}
@@ -101,16 +101,16 @@ export default function BillForm({ kind }) {
 
             <div className="space-y-4 lg:sticky lg:top-0">
             <Card>
-                <div className="flex justify-between items-center mb-4"><span className="font-bold">Total</span><span className="text-2xl font-extrabold tabular-nums">{rupee(total)}</span></div>
+                <div className="flex justify-between items-center mb-4"><span className="font-semibold">Total</span><span className="text-2xl font-bold tabular-nums">{rupee(total)}</span></div>
                 <Field label="Paid now" hint="The rest goes to the balance.">
                     <AmountInput value={paid} onChange={setPaid} />
-                    {total > 0 && <button type="button" className="text-xs text-primary font-semibold mt-1" onClick={() => setPaid(paiseToInput(total))}>Paid in full</button>}
+                    {total > 0 && <button type="button" className="text-xs text-primary font-medium mt-1" onClick={() => setPaid(paiseToInput(total))}>Paid in full</button>}
                 </Field>
                 {paidPaise > 0 && <div className="mt-3"><ModeToggle value={mode} onChange={setMode} /></div>}
                 {paidPaise > total && <p className="text-sm text-red-700 mt-2">Paid now is more than the total.</p>}
             </Card>
             <SaveBar onPage className="lg:static lg:mx-0 lg:p-0 lg:bg-none">
-                <Button loading={save.isPending} className="w-full h-12 text-base" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>
+                <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>
             </SaveBar>
             </div>
             </div>

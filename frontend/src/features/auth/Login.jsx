@@ -77,19 +77,19 @@ export default function Login({ setUser }) {
     const [dot, label] = STATUS[server];
     return (
         <AuthLayout footer={`RepairStock v${VERSION}`}>
-            <h2 className="text-2xl font-bold tracking-tight">Welcome back</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">Welcome back</h2>
             <p className="text-sm text-muted-foreground mt-1 mb-6">Sign in to your shop</p>
             <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-1.5">
-                    <label htmlFor="username" className="text-sm font-semibold">Username</label>
+                    <label htmlFor="username" className="text-sm font-medium">Username</label>
                     <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} required
-                        autoCapitalize="none" autoComplete="username" placeholder="Enter your username" className="h-12 text-base" />
+                        autoCapitalize="none" autoComplete="username" placeholder="Enter your username" className="h-11 text-[15px]" />
                 </div>
                 <div className="space-y-1.5">
-                    <label htmlFor="password" className="text-sm font-semibold">Password</label>
+                    <label htmlFor="password" className="text-sm font-medium">Password</label>
                     <div className="relative">
                         <Input id="password" type={showPassword ? 'text' : 'password'} value={password} required autoComplete="current-password"
-                            autoFocus={!!username} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" className="h-12 text-base pr-11" />
+                            autoFocus={!!username} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" className="h-11 text-[15px] pr-11" />
                         <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                             {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -105,7 +105,7 @@ export default function Login({ setUser }) {
                         <AlertCircle size={16} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {error}
                     </p>
                 )}
-                <Button type="submit" disabled={loading} className="w-full h-12 text-base font-semibold rounded-xl">
+                <Button type="submit" disabled={loading} className="w-full h-11 text-[15px] font-medium rounded-xl">
                     {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Signing in...</> : <>Sign in <ArrowRight className="w-4 h-4 ml-2" /></>}
                 </Button>
             </form>
@@ -113,7 +113,7 @@ export default function Login({ setUser }) {
             <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground" role="status" aria-live="polite">
                 <span className={cn('w-2 h-2 rounded-full', dot)} aria-hidden="true" />
                 {label}
-                {server === 'offline' && <button type="button" onClick={recheck} className="font-semibold text-foreground underline">Try again</button>}
+                {server === 'offline' && <button type="button" onClick={recheck} className="font-medium text-foreground underline">Try again</button>}
             </div>
 
             <div className="mt-4 text-center">

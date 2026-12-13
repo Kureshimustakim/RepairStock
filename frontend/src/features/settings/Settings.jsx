@@ -58,14 +58,14 @@ export default function Settings({ onLogout }) {
                                     className={cn('w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors', pick === key ? 'bg-secondary' : 'hover:bg-muted/50')}>
                                     <span className={cn('w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0', pick === key ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary')}><Icon size={18} /></span>
                                     <span className="min-w-0">
-                                        <span className="block font-semibold text-sm">{title}</span>
+                                        <span className="block font-medium text-sm">{title}</span>
                                         {subtitle && <span className="block text-xs text-muted-foreground truncate">{subtitle}</span>}
                                     </span>
                                 </button>
                             ))}
                             <button type="button" onClick={onLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left hover:bg-red-50 text-destructive">
                                 <span className="w-9 h-9 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0"><LogOut size={18} /></span>
-                                <span className="font-semibold text-sm">Logout</span>
+                                <span className="font-medium text-sm">Logout</span>
                             </button>
                         </nav>
                     </div>
@@ -73,7 +73,7 @@ export default function Settings({ onLogout }) {
                         <div className="flex items-center gap-3 mb-5">
                             <span className="w-11 h-11 rounded-2xl bg-secondary text-primary flex items-center justify-center"><current.icon size={20} /></span>
                             <div>
-                                <h2 className="text-lg font-bold">{current.title}</h2>
+                                <h2 className="text-lg font-semibold">{current.title}</h2>
                                 {current.subtitle && <p className="text-sm text-muted-foreground">{current.subtitle}</p>}
                             </div>
                         </div>
@@ -94,7 +94,7 @@ export default function Settings({ onLogout }) {
                 ))}
                 <button type="button" onClick={onLogout} className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/50 text-destructive">
                     <span className="w-9 h-9 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0"><LogOut size={18} /></span>
-                    <span className="font-semibold">Logout</span>
+                    <span className="font-medium">Logout</span>
                 </button>
             </div>
         </div>
