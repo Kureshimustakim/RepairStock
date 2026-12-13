@@ -4,6 +4,7 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Phone: one header per screen, lighter and smaller text, more fits on each screen, calmer animations; the font is built into the app. Computer: RepairStock name and mark at the top left.
 - New black-and-white look and a black app icon. On a computer: top pill menu, new Home with this week at a glance, "Where the money went" on Money, round pill buttons. On the phone: the bottom bar has a floating circle that glides to the open tab.
 - On a computer: Repairs board with drag and drop, search everything in the top bar, keyboard shortcuts (press ?), count buttons on retailers and suppliers, new Money, Reports, Settings and Prices layouts, neater scrollbars.
 - On a computer: Repairs, Retailers, Suppliers and Bills show the list and the details side by side; New repair and bill forms use two columns.

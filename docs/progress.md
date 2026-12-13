@@ -214,3 +214,5 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Money: "Where the money went" bar; Home report gives this week's figures
 - [x] Computer: round pill buttons, search and date fields, softer inputs and pop-ups
 - [x] Phone: floating notch on the bottom bar that glides to the open tab; layout otherwise unchanged
+- [x] Computer top bar: RepairStock mark and name at the top left; shop logo in the shop menu
+- [x] Phone polish: one header per screen (menu beside the title), lighter fonts, Inter bundled, compact lists, forms and cards, no scrollbar lines, calmer motion
