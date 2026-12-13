@@ -81,10 +81,13 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
 
     return (
         <header className="hidden lg:flex items-center gap-4 h-[76px] px-8 flex-shrink-0 z-30">
-            <Link to="/" replace aria-label={shop?.shop_name || 'Home'} title={shop?.shop_name || 'RepairStock'} className="flex-shrink-0">
-                {shop?.logo
-                    ? <img src={shop.logo} alt="" className="w-10 h-10 rounded-full object-cover bg-white shadow-sm" />
-                    : <span className="w-10 h-10 rounded-full bg-foreground text-white flex items-center justify-center text-sm font-extrabold shadow-sm">{initialsOf(shop?.shop_name)}</span>}
+            <Link to="/" replace aria-label="RepairStock home" title="RepairStock" className="flex-shrink-0 flex items-center gap-2.5">
+                <span className="w-10 h-10 rounded-full bg-foreground flex items-center justify-center shadow-sm">
+                    <svg width="46%" height="46%" viewBox="0 0 32 32" aria-hidden="true">
+                        <polygon points="16,4 28,27 4,27" fill="#fff" />
+                    </svg>
+                </span>
+                <span className="text-lg font-extrabold tracking-tight hidden min-[1360px]:inline">RepairStock</span>
             </Link>
 
             {/* The pages, as pills in one white capsule */}
@@ -136,7 +139,9 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                 <div ref={shopMenu.box} className="relative">
                     <button onClick={() => shopMenu.setOpen((v) => !v)} aria-expanded={shopMenu.open} aria-label="Shop menu"
                         className="pressable flex items-center gap-1 h-10 pl-1 pr-2 rounded-full bg-card shadow-sm text-muted-foreground hover:text-foreground">
-                        <span className="w-8 h-8 rounded-full bg-secondary text-foreground flex items-center justify-center text-xs font-bold">{initialsOf(shop?.owner_name || shop?.shop_name)}</span>
+                        {shop?.logo
+                            ? <img src={shop.logo} alt="" className="w-8 h-8 rounded-full object-cover bg-white" />
+                            : <span className="w-8 h-8 rounded-full bg-secondary text-foreground flex items-center justify-center text-xs font-bold">{initialsOf(shop?.owner_name || shop?.shop_name)}</span>}
                         <ChevronDown size={15} />
                     </button>
                     {shopMenu.open && (
