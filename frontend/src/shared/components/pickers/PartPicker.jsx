@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
-import { Chip, Empty, Loading, SearchBox, useDebounced } from '@/shared/components';
+import { Chip, Empty, Loading, QtyStepper, SearchBox, useDebounced } from '@/shared/components';
+import { cn } from '@/shared/lib/utils';
 import { get } from '@/shared/api/client';
 import { rupee } from '@/shared/lib/format';
 import { useMeta } from '@/shared/api/queries';
@@ -13,12 +14,30 @@ import { NewPartForm } from '@/shared/components/pickers/NewPartForm';
  * Easy part picking: search, filter by category, then tap the row.
  * inStockOnly hides empty rows (sales, repairs, damaged).
  * customerType shows the price for retailer or direct.
+ * multi (bills): tick several parts with a quantity each, then "Add N parts"
+ * gives onPickMany([{ row, qty }]). `taken`: ids already on the bill.
+ * `limitToStock`: the quantity cannot go above the pieces in stock (sales).
  */
-export function PartPicker({ open, onOpenChange, onPick, inStockOnly = false, allowNew = false, title = 'Choose part', priceFor = '' }) {
+export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = false, taken = [], limitToStock = false,
+    inStockOnly = false, allowNew = false, title = 'Choose part', priceFor = '' }) {
     const { data: meta } = useMeta();
     const [q, setQ] = useState('');
     const [partType, setPartType] = useState('');
     const [adding, setAdding] = useState(false);
+    const [picked, setPicked] = useState({}); // id -> { row, qty } (multi)
+    const pickedList = Object.values(picked);
+    const close = () => { onOpenChange(false); setAdding(false); setPicked({}); };
+    const toggle = (row) => setPicked((p) => {
+        const next = { ...p };
+        if (next[row.id]) delete next[row.id]; else next[row.id] = { row, qty: '1' };
+        return next;
+    });
+    const setQty = (id, qty) => setPicked((p) => ({ ...p, [id]: { ...p[id], qty } }));
+    const unpick = (id) => setPicked((p) => { const next = { ...p }; delete next[id]; return next; });
+    const addPicked = () => {
+        onPickMany(pickedList.map(({ row, qty }) => ({ row, qty: String(Math.max(1, Number(qty) || 1)) })));
+        close();
+    };
     const dq = useDebounced(q);
     const { data = [], isLoading } = useQuery({
         queryKey: ['/catalog/stock', 'picker', dq, partType, inStockOnly, priceFor],
@@ -27,11 +46,15 @@ export function PartPicker({ open, onOpenChange, onPick, inStockOnly = false, al
     });
 
     return (
-        <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setAdding(false); }}>
+        <Dialog open={open} onOpenChange={(v) => { if (v) onOpenChange(v); else close(); }}>
             <DialogContent className="sm:max-w-lg flex flex-col">
                 <DialogHeader><DialogTitle>{adding ? 'New part' : title}</DialogTitle></DialogHeader>
                 {adding ? (
-                    <div className="overflow-y-auto"><NewPartForm initialModel={q} onCancel={() => setAdding(false)} onSaved={(row) => { setAdding(false); onPick(row); onOpenChange(false); }} /></div>
+                    <div className="overflow-y-auto"><NewPartForm initialModel={q} onCancel={() => setAdding(false)} onSaved={(row) => {
+                        setAdding(false);
+                        if (multi) setPicked((p) => ({ ...p, [row.id]: { row, qty: '1' } }));
+                        else { onPick(row); onOpenChange(false); }
+                    }} /></div>
                 ) : (
                     <>
                         <SearchBox value={q} onChange={setQ} placeholder="Model, mark or quality (e.g. y200 oled)" autoFocus />
@@ -42,22 +65,47 @@ export function PartPicker({ open, onOpenChange, onPick, inStockOnly = false, al
                         <div className="overflow-y-auto flex-1 min-h-[160px] -mx-1 px-1">
                             {isLoading ? <Loading /> : data.length === 0 ? (
                                 <Empty text={inStockOnly ? 'No matching part in stock' : 'No matching part'} />
-                            ) : data.map((row) => (
-                                <button key={row.id} onClick={() => { onPick(row); onOpenChange(false); }}
-                                    className="w-full flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted text-left border-b border-border last:border-0">
-                                    <span className="min-w-0">
-                                        <span className="block font-medium truncate">{row.label}</span>
-                                        {priceFor ? (
-                                            <span className={`text-xs ${row.price ? 'text-muted-foreground' : 'text-amber-700'}`}>
-                                                {row.price ? `Price ${rupee(row.price)}` : 'No price set (add in Prices)'}
+                            ) : data.map((row) => {
+                                const isTaken = multi && taken.includes(row.id);
+                                const sel = picked[row.id];
+                                return (
+                                    <div key={row.id} role="button" tabIndex={isTaken ? -1 : 0} aria-pressed={multi ? !!sel : undefined} aria-disabled={isTaken || undefined}
+                                        onClick={() => { if (isTaken) return; if (multi) toggle(row); else { onPick(row); onOpenChange(false); } }}
+                                        onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}
+                                        className={cn('w-full flex items-center justify-between gap-2 py-2.5 px-2 rounded-lg text-left border-b border-border last:border-0 select-none',
+                                            isTaken ? 'opacity-50' : sel ? 'bg-secondary cursor-pointer' : 'hover:bg-muted cursor-pointer')}>
+                                        <span className="flex items-center gap-2.5 min-w-0">
+                                            {multi && (
+                                                <span aria-hidden="true" className={cn('w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0',
+                                                    sel || isTaken ? 'bg-primary border-primary text-primary-foreground' : 'border-input bg-white')}>
+                                                    {(sel || isTaken) && <Check size={13} strokeWidth={3} />}
+                                                </span>
+                                            )}
+                                            <span className="min-w-0">
+                                                <span className="block text-sm font-medium truncate">{row.label}</span>
+                                                {isTaken ? <span className="text-xs text-muted-foreground">Added</span> : priceFor ? (
+                                                    <span className={`text-xs ${row.price ? 'text-muted-foreground' : 'text-amber-700'}`}>
+                                                        {row.price ? `Price ${rupee(row.price)}` : 'No price set (add in Prices)'}
+                                                    </span>
+                                                ) : <span className="text-xs text-muted-foreground">{sel ? `${row.count} in stock · ` : ''}Avg cost {rupee(row.avg_cost)}</span>}
                                             </span>
-                                        ) : <span className="text-xs text-muted-foreground">Avg cost {rupee(row.avg_cost)}</span>}
-                                    </span>
-                                    <span className={`text-sm font-semibold tabular-nums ${row.count === 0 ? 'text-red-700' : ''}`}>{row.count} pcs</span>
-                                </button>
-                            ))}
+                                        </span>
+                                        {sel ? (
+                                            <QtyStepper value={sel.qty} onChange={(v) => setQty(row.id, v)} onBelowMin={() => unpick(row.id)}
+                                                max={limitToStock ? row.count : undefined} />
+                                        ) : (
+                                            <span className={`text-sm font-medium tabular-nums flex-shrink-0 ${row.count === 0 ? 'text-red-700' : ''}`}>{row.count} pcs</span>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                         {allowNew && <Button variant="outline" onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> New part</Button>}
+                        {multi && (
+                            <Button className="h-11 text-[15px]" disabled={pickedList.length === 0} onClick={addPicked}>
+                                {pickedList.length === 0 ? 'Tick the parts to add' : `Add ${pickedList.length} part${pickedList.length > 1 ? 's' : ''}`}
+                            </Button>
+                        )}
                     </>
                 )}
             </DialogContent>

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, Card, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
+import { AmountInput, Card, Field, ModeToggle, PageHeader, QtyStepper, SaveBar } from '@/shared/components';
 import { PartPicker, PartyPicker } from '@/shared/components/pickers';
 import { get, post } from '@/shared/api/client';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
@@ -33,16 +33,20 @@ export default function BillForm({ kind }) {
         else setPartyPicker(true);
     }, [params, partyType]);
 
-    const addLine = async (row) => {
-        if (lines.some((l) => l.row.id === row.id)) return;
-        let price = '';
-        if (isSale) {
-            const p = await get(`/catalog/stock/${row.id}/price`, { customer_type: 'retailer' }).catch(() => ({}));
-            price = paiseToInput(p.part);
-        } else {
-            price = paiseToInput(row.avg_cost);
-        }
-        setLines((ls) => [...ls, { row, qty: '1', price }]);
+    // Parts ticked in the picker (each with its quantity), with the usual price filled in.
+    const addLines = async (picked) => {
+        const fresh = picked.filter(({ row }) => !lines.some((l) => l.row.id === row.id));
+        const added = await Promise.all(fresh.map(async ({ row, qty }) => {
+            let price = '';
+            if (isSale) {
+                const p = await get(`/catalog/stock/${row.id}/price`, { customer_type: 'retailer' }).catch(() => ({}));
+                price = paiseToInput(p.part);
+            } else {
+                price = paiseToInput(row.avg_cost);
+            }
+            return { row, qty, price };
+        }));
+        setLines((ls) => [...ls, ...added.filter((a) => !ls.some((l) => l.row.id === a.row.id))]);
     };
     const setLine = (i, k, v) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
     const total = lines.reduce((sum, l) => sum + (Number(l.qty) || 0) * (toPaise(l.price) || 0), 0);
@@ -75,8 +79,8 @@ export default function BillForm({ kind }) {
                 {!isSale && <Field label="Supplier bill no. (optional)" className="mt-3"><Input value={billRef} onChange={(e) => setBillRef(e.target.value)} className="h-10" /></Field>}
             </Card>
 
-            <Card title="Parts" action={<Button size="sm" variant="outline" onClick={() => setPartPicker(true)}><Plus className="w-4 h-4 mr-1" /> Add part</Button>}>
-                {lines.length === 0 ? <p className="text-sm text-muted-foreground">Add one or more parts.</p> : (
+            <Card title="Parts" action={<Button size="sm" variant="outline" onClick={() => setPartPicker(true)}><Plus className="w-4 h-4 mr-1" /> Add parts</Button>}>
+                {lines.length === 0 ? <p className="text-sm text-muted-foreground">Tap "Add parts" and tick all the parts at once.</p> : (
                     <div className="space-y-3">
                         {lines.map((l, i) => (
                             <div key={l.row.id} className="border-b border-border pb-3 last:border-0">
@@ -87,10 +91,10 @@ export default function BillForm({ kind }) {
                                     </div>
                                     <button aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} className="p-1.5 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>
                                 </div>
-                                <div className="grid grid-cols-[80px_1fr_auto] gap-2 items-center mt-2">
-                                    <Input value={l.qty} onChange={(e) => setLine(i, 'qty', e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="h-10 text-center" aria-label="Quantity" />
+                                <div className="grid grid-cols-[auto_1fr_auto] gap-2 items-center mt-2">
+                                    <QtyStepper value={l.qty} onChange={(v) => setLine(i, 'qty', v)} max={isSale ? l.row.count : undefined} />
                                     <AmountInput value={l.price} onChange={(v) => setLine(i, 'price', v)} aria-label={isSale ? 'Rate' : 'Cost per piece'} placeholder={isSale ? 'Rate' : 'Cost / piece'} />
-                                    <span className="font-medium tabular-nums w-24 text-right">{rupee((Number(l.qty) || 0) * (toPaise(l.price) || 0))}</span>
+                                    <span className="font-medium tabular-nums w-20 lg:w-24 text-right">{rupee((Number(l.qty) || 0) * (toPaise(l.price) || 0))}</span>
                                 </div>
                             </div>
                         ))}
@@ -116,7 +120,8 @@ export default function BillForm({ kind }) {
             </div>
 
             <PartyPicker open={partyPicker} onOpenChange={setPartyPicker} type={partyType} onPick={setParty} />
-            <PartPicker open={partPicker} onOpenChange={setPartPicker} onPick={addLine} inStockOnly={isSale} allowNew={!isSale} />
+            <PartPicker open={partPicker} onOpenChange={setPartPicker} multi onPickMany={addLines} taken={lines.map((l) => l.row.id)}
+                limitToStock={isSale} inStockOnly={isSale} allowNew={!isSale} title={isSale ? 'Choose parts' : 'Parts bought'} />
         </div>
     );
 }

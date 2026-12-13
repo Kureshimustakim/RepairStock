@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Minus, Plus, Search } from 'lucide-react';
 import { Input } from '@/shared/ui/input';
 import { cn } from '@/shared/lib/utils';
 
@@ -73,3 +73,21 @@ export function Chip({ active, onClick, children }) {
     );
 }
 
+
+/** Quantity with small − and + buttons; the number can also be typed.
+ * `value` is text (as typed). `max` stops + (e.g. pieces in stock).
+ * `onBelowMin`: what − does at 1 (e.g. untick); without it − stops at 1. */
+export function QtyStepper({ value, onChange, max, onBelowMin, className }) {
+    const n = Number(value) || 0;
+    const btn = 'pressable w-8 h-8 flex-shrink-0 rounded-full border border-border bg-white flex items-center justify-center text-foreground disabled:opacity-35';
+    return (
+        <div className={cn('flex items-center gap-1', className)} onClick={(e) => e.stopPropagation()}>
+            <button type="button" aria-label="One less" className={btn} disabled={n <= 1 && !onBelowMin}
+                onClick={() => (n <= 1 ? onBelowMin?.() : onChange(String(n - 1)))}><Minus size={14} /></button>
+            <input value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" aria-label="Quantity"
+                className="w-10 h-8 rounded-lg border border-input bg-white text-center text-sm font-medium tabular-nums focus:outline-none focus:border-primary" />
+            <button type="button" aria-label="One more" className={btn} disabled={max != null && n >= max}
+                onClick={() => onChange(String(n + 1))}><Plus size={14} /></button>
+        </div>
+    );
+}
