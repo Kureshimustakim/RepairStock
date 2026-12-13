@@ -1,21 +1,25 @@
 import { Link } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
-/** Phone bottom bar: five equal slots (tab, tab, +, tab, tab) on a coffee
- * gradient. A light pill slides to the open tab; the + opens the quick
- * actions, which fan out above it. Animations live in index.css (dock-*). */
+/** Phone bottom bar: five equal slots (tab, tab, New, tab, tab) on a black bar.
+ * A curved notch slides to the open tab and its icon floats up in a white
+ * circle. "New" opens the quick actions: the notch moves to the middle and the
+ * circle becomes a close button. Animations live in index.css (dock-*). */
 export default function BottomBar({ tabs, activeHref, quickActions, open, setOpen, onPick }) {
     const slots = [tabs[0], tabs[1], null, tabs[2], tabs[3]];
     const activeSlot = slots.findIndex((t) => t && t.href === activeHref);
+    const notch = open ? 2 : activeSlot; // which slot the notch and circle sit over (-1: none)
+    const active = notch >= 0 ? slots[notch] : null;
+    const FloatIcon = open ? X : active?.Icon;
 
     return (
         <>
             {open && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[3px]" onClick={() => setOpen(false)} />}
             <div className="kb-hide lg:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 z-50 max-w-md mx-auto">
                 {open && (
-                    // Each button fits its text; in this order they get wider going down (a "mountain"), centred over the +
-                    <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-9 flex flex-col items-center gap-2.5">
+                    // Each button fits its text; in this order they get wider going down (a "mountain"), centred over the circle
+                    <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-12 flex flex-col items-center gap-2.5">
                         {quickActions.map(({ name, href, Icon }, i) => (
                             <button key={href} onClick={() => onPick(href)}
                                 style={{ animationDelay: `${(quickActions.length - 1 - i) * 40}ms` }}
@@ -27,36 +31,44 @@ export default function BottomBar({ tabs, activeHref, quickActions, open, setOpe
                     </div>
                 )}
 
-                <nav aria-label="Main" className="dock-gradient relative grid grid-cols-5 h-[68px] px-1.5 rounded-[26px]">
-                    {/* The light pill behind the open tab; slides between slots */}
-                    <span aria-hidden="true"
-                        className={cn('dock-pill absolute top-2 bottom-2 rounded-[20px] bg-white', activeSlot < 0 && 'opacity-0')}
-                        style={{ left: `calc(0.375rem + ${Math.max(activeSlot, 0)} * (100% - 0.75rem) / 5 + 4px)`, width: 'calc((100% - 0.75rem) / 5 - 8px)' }} />
+                {/* --notch-x is shared by the cut-out and the circle, so both glide together */}
+                <div className="dock-track relative" style={{ '--notch-x': `${(Math.max(notch, 0) * 20) + 10}%` }}>
+                    <div className="dock-shadow">
+                        <nav aria-label="Main" className={cn('dock-gradient grid grid-cols-5 h-[66px] rounded-[26px]', notch >= 0 && 'dock-notch')}>
+                            {slots.map((tab, i) => {
+                                const on = i === notch;
+                                if (!tab) {
+                                    return (
+                                        <button key="new" aria-label={open ? 'Close quick actions' : 'Quick actions'} aria-expanded={open} onClick={() => setOpen((v) => !v)}
+                                            className="relative flex flex-col items-center justify-end pb-2.5 gap-0.5 text-white/70 active:scale-90 transition-transform">
+                                            <Plus size={22} strokeWidth={2.2} className={cn('dock-slot-icon', on && 'dock-slot-icon-up')} />
+                                            <span className={cn('text-[11px] leading-tight', on ? 'font-bold text-white' : 'font-medium')}>New</span>
+                                        </button>
+                                    );
+                                }
+                                const { name, href, Icon } = tab;
+                                return (
+                                    <Link key={href} to={href} replace aria-current={i === activeSlot ? 'page' : undefined} onClick={() => setOpen(false)}
+                                        className={cn('relative flex flex-col items-center justify-end pb-2.5 gap-0.5 min-w-0 active:scale-90 transition-[transform,color] duration-200',
+                                            on ? 'text-white' : 'text-white/70 hover:text-white')}>
+                                        <Icon size={22} strokeWidth={2} className={cn('dock-slot-icon', on && 'dock-slot-icon-up')} />
+                                        <span className={cn('text-[11px] leading-tight truncate max-w-full px-1', on ? 'font-bold' : 'font-medium')}>{name}</span>
+                                    </Link>
+                                );
+                            })}
+                        </nav>
+                    </div>
 
-                    {slots.map((tab, i) => {
-                        if (!tab) {
-                            return (
-                                <div key="plus" className="relative flex justify-center">
-                                    <button aria-label={open ? 'Close quick actions' : 'Quick actions'} aria-expanded={open} onClick={() => setOpen((v) => !v)}
-                                        className="dock-fab absolute -top-5 w-[58px] h-[58px] rounded-full flex items-center justify-center text-white ring-4 ring-background active:scale-90 transition-transform">
-                                        <Plus size={26} strokeWidth={2.5} className={cn('transition-transform duration-300 ease-out', open && 'rotate-[135deg]')} />
-                                    </button>
-                                </div>
-                            );
-                        }
-                        const on = i === activeSlot;
-                        const { name, href, Icon } = tab;
-                        return (
-                            <Link key={href} to={href} replace aria-current={on ? 'page' : undefined}
-                                className={cn('relative z-10 flex flex-col items-center justify-center gap-0.5 min-w-0 active:scale-90 transition-[transform,color] duration-200',
-                                    on ? 'text-[#111111]' : 'text-white/70 hover:text-white')}>
-                                {/* key: replay the pop each time this tab opens */}
-                                <Icon key={on ? 'on' : 'off'} size={22} strokeWidth={on ? 2.4 : 2} className={on ? 'dock-pop' : ''} />
-                                <span className={cn('text-[11px] leading-tight truncate max-w-full px-1', on ? 'font-bold' : 'font-medium')}>{name}</span>
-                            </Link>
-                        );
-                    })}
-                </nav>
+                    {/* The white circle floating in the notch, with the open tab's icon */}
+                    {FloatIcon && (
+                        <button type="button" tabIndex={open ? 0 : -1} aria-hidden={!open} aria-label={open ? 'Close quick actions' : undefined}
+                            onClick={() => open && setOpen(false)}
+                            className={cn('dock-float absolute -top-[30px] w-[52px] h-[52px] -ml-[26px] rounded-full bg-white text-[#111111] flex items-center justify-center', !open && 'pointer-events-none')}>
+                            {/* key: replay the pop each time the circle gets a new icon */}
+                            <FloatIcon key={open ? 'close' : active.href} size={24} strokeWidth={2.4} className="dock-pop" />
+                        </button>
+                    )}
+                </div>
             </div>
         </>
     );

@@ -164,12 +164,26 @@ tr.item-in { animation-name: rs-fade-in; }
   background: linear-gradient(135deg, #0B0B0B 0%, #1C1C1C 60%, #2E2E2E 100%);
   box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
-.dock-fab {
-  background: linear-gradient(150deg, #5A5A5A 0%, #2A2A2A 35%, #0B0B0B 100%);
-  box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.6);
+/* Curved notch: a round cut-out in the top edge of the bar at --notch-x.
+   --notch-x is registered so it can glide (spring) from tab to tab. */
+@property --notch-x { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+.dock-track { transition: --notch-x 420ms cubic-bezier(0.34, 1.25, 0.5, 1); }
+.dock-notch {
+  -webkit-mask: radial-gradient(circle at var(--notch-x) -8px, transparent 33px, #000 34.5px);
+  mask: radial-gradient(circle at var(--notch-x) -8px, transparent 33px, #000 34.5px);
 }
-/* the pill glides with a small overshoot, like a spring */
-.dock-pill { transition: left 340ms cubic-bezier(0.34, 1.4, 0.5, 1), opacity 200ms ease; }
+/* the shadow follows the notch (a box-shadow would be cut off by the mask) */
+.dock-shadow { filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.28)); }
+.dock-gradient.dock-notch, .dock-shadow .dock-gradient { box-shadow: none; }
+/* the white circle sits in the notch and glides with it */
+.dock-float {
+  left: var(--notch-x);
+  box-shadow: 0 8px 18px -4px rgba(0, 0, 0, 0.35);
+  animation: rs-pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+/* the open tab's own icon slips up into the circle (hidden in the bar) */
+.dock-slot-icon { transition: transform 260ms cubic-bezier(0.3, 0.8, 0.4, 1), opacity 180ms ease; }
+.dock-slot-icon-up { transform: translateY(-14px) scale(0.6); opacity: 0; }
 @keyframes dock-pop {
   0% { transform: translateY(0) scale(0.9); }
   45% { transform: translateY(-3px) scale(1.15); }
