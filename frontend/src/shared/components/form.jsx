@@ -52,8 +52,8 @@ export function AmountInput({ value, onChange, placeholder = '0', ...props }) {
 export function SearchBox({ value, onChange, placeholder = 'Search', autoFocus }) {
     return (
         <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pl-9 h-11" autoFocus={autoFocus} />
+            <Search className="absolute left-3 lg:left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pl-9 h-11 lg:rounded-full lg:pl-10 lg:border-border lg:bg-card lg:shadow-sm" autoFocus={autoFocus} />
         </div>
     );
 }
@@ -65,7 +65,7 @@ export function Chip({ active, onClick, children }) {
             onClick={onClick}
             className={cn(
                 'px-3 h-8 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors',
-                active ? 'bg-foreground text-background border-foreground' : 'bg-card text-muted-foreground border-border hover:bg-muted',
+                active ? 'bg-foreground text-background border-foreground' : 'bg-card text-muted-foreground border-border hover:bg-muted lg:border-transparent lg:shadow-sm lg:hover:text-foreground',
             )}
         >
             {children}

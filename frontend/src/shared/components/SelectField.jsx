@@ -42,7 +42,7 @@ export function SelectField({ value, onChange, options, title = 'Choose', placeh
     return (
         <>
             <button type="button" disabled={disabled} onClick={() => setOpen(true)} aria-label={ariaLabel}
-                className={cn('w-full h-11 px-3 flex items-center justify-between gap-2 rounded-md border border-input bg-background text-base text-left disabled:opacity-60 hover:border-primary/50', className)}>
+                className={cn('w-full h-11 px-3 flex items-center justify-between gap-2 rounded-md lg:rounded-xl border border-input bg-background text-base text-left disabled:opacity-60 hover:border-primary/50', className)}>
                 <span className={cn('truncate', !current && 'text-[hsl(var(--placeholder))]')}>{current ? current[1] : placeholder}</span>
                 <ChevronDown size={18} className="text-muted-foreground flex-shrink-0" aria-hidden="true" />
             </button>
