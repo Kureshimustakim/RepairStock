@@ -220,3 +220,4 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Stock item box: compact numbers strip, price line, six icon actions, - / + for limit, correction and damaged
 - [x] Fix: renaming a stock part moves its price instead of leaving a duplicate in the price list
 - [x] Phone bottom bar: black pill with a sliding white pill on the open tab, separate round + on the right
+- [x] In-app update: APK builds published to the public RepairStock-app releases (RELEASES_TOKEN secret); the app shows "New version ready" with Update / Later

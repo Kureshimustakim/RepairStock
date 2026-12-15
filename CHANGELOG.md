@@ -4,6 +4,7 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- The phone app tells you when a new version is ready and downloads it with one tap (Update / Later).
 - Fixed: renaming a stock part no longer leaves a duplicate in the price list. New phone bottom bar: sliding white pill on the open tab and a separate round + button.
 - Sale and purchase bills: tick several parts at once, each with - / + quantity. Stock item box made compact with icon buttons and - / + controls.
 - Phone: one header per screen, lighter and smaller text, more fits on each screen, calmer animations; the font is built into the app. Computer: RepairStock name and mark at the top left.
