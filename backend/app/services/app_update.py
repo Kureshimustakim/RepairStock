@@ -1,6 +1,6 @@
 """The newest phone app (APK) for the in-app "Update available" message.
 
-Every APK build also publishes a GitHub release in a small public repository
+Every APK build also publishes a GitHub release in the public repository
 (APP_RELEASES_REPO) with the APK and a latest.json. The app asks this server
 (not GitHub) so there is no cross-site or rate-limit problem; the answer is
 kept for 10 minutes."""

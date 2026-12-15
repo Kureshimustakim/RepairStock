@@ -83,16 +83,12 @@ yarn start                                   # http://localhost:3000 -> http://l
 
 ## In-app update (phone app)
 
-Every APK build is also published as a GitHub release in the **public**
-repository `Kureshimustakim/RepairStock-app` (APK + `latest.json`). The
-backend reads it at `/api/v1/app/latest` (setting `APP_RELEASES_REPO`), and
-the installed app shows "New version ready · Update".
+Every APK build is also published as a GitHub release of this repository
+(APK + `latest.json`), using the workflow's own token (no extra secret).
+The backend reads it at `/api/v1/app/latest` (setting `APP_RELEASES_REPO`,
+default `Kureshimustakim/RepairStock`), and the installed app shows
+"New version ready · Update".
 
-One-time setup:
-1. Create the public repository `RepairStock-app` with a README (an empty
-   repository can't hold releases).
-2. Create a fine-grained token: only `RepairStock-app`, Contents read/write.
-   Renew it before it expires.
-3. Save it as the Actions secret `RELEASES_TOKEN` in the main repository.
-
-Without the secret the APK is still built; only the publishing step is skipped.
+This needs the repository to stay **public**: the app downloads the APK
+without logging in to GitHub. If it is made private, updates stop (the app
+keeps working); then publish to a separate public repository instead.

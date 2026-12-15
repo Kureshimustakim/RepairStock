@@ -36,9 +36,9 @@ class Settings(BaseSettings):
     )
     BOOTSTRAP_ADMIN_PASSWORD: str = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "")
 
-    # Public GitHub repository where each phone app build is published
+    # Public GitHub repository whose releases hold each phone app build
     # ("owner/name"); empty = no "Update available" message.
-    APP_RELEASES_REPO: str = os.getenv("APP_RELEASES_REPO", "Kureshimustakim/RepairStock-app")
+    APP_RELEASES_REPO: str = os.getenv("APP_RELEASES_REPO", "Kureshimustakim/RepairStock")
 
     # CORS
     CORS_ORIGINS: str = os.getenv(

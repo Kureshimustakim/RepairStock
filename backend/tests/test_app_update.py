@@ -2,7 +2,7 @@
 repository is offered, and a missing release simply means no update."""
 from app.services import app_update
 
-REPO = "Kureshimustakim/RepairStock-app"
+REPO = "Kureshimustakim/RepairStock"
 GOOD = {"version": "1.0.52", "build": 52, "notes": "New bottom bar",
         "apk": f"https://github.com/{REPO}/releases/download/v1.0.52/RepairStock-1.0.52.apk"}
 

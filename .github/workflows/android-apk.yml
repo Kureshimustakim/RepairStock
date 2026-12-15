@@ -2,8 +2,8 @@ name: Build Android APK
 
 # Builds a signed release APK on every push to main that changes the app,
 # or by hand from the Actions tab. Download it from the run's Artifacts.
-# With the RELEASES_TOKEN secret it is also published to the public
-# RELEASES_REPO, where the installed app finds it ("Update available").
+# It is also published as a release of this (public) repository, where the
+# installed app finds it ("Update available").
 on:
   push:
     branches: [main]
@@ -11,6 +11,10 @@ on:
       - 'frontend/**'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch: {}
+
+# Creating the release needs write access to this repository's contents.
+permissions:
+  contents: write
 
 concurrency:
   group: android-apk
@@ -84,14 +88,10 @@ jobs:
       - name: Publish for in-app update
         working-directory: .
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          RELEASES_REPO: Kureshimustakim/RepairStock-app
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_REPO: ${{ github.repository }}
           BUILD: ${{ github.run_number }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::No RELEASES_TOKEN secret, so no in-app update is published."
-            exit 0
-          fi
           VERSION="1.0.$BUILD"
           APK="RepairStock-$VERSION.apk"
           NOTES="Improvements and fixes."
@@ -101,6 +101,6 @@ jobs:
           if gh release view "v$VERSION" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
             gh release upload "v$VERSION" "$APK" latest.json --repo "$RELEASES_REPO" --clobber   # re-run of the same build
           else
-            gh release create "v$VERSION" "$APK" latest.json --repo "$RELEASES_REPO" \
+            gh release create "v$VERSION" "$APK" latest.json --repo "$RELEASES_REPO" --target "$GITHUB_SHA" \
               --title "RepairStock $VERSION" --notes "$NOTES" --latest
           fi
