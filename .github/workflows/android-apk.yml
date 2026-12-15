@@ -40,6 +40,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Keep Gradle's downloads between runs (fewer calls to Maven Central)
+          cache: gradle
+          cache-dependency-path: |
+            frontend/android/**/*.gradle*
+            frontend/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Install
         run: yarn install --frozen-lockfile
@@ -75,7 +80,14 @@ jobs:
           APP_VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          # Maven Central sometimes answers "429 Too Many Requests" to GitHub's
+          # machines; wait and try again (downloads already made are kept).
+          for try in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon && break
+            if [ "$try" = 3 ]; then exit 1; fi
+            echo "Build failed (try $try), retrying in $((try * 60))s"
+            sleep $((try * 60))
+          done
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/RepairStock-1.0.${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v5
