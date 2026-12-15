@@ -4,6 +4,7 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Fixed: renaming a stock part no longer leaves a duplicate in the price list. New phone bottom bar: sliding white pill on the open tab and a separate round + button.
 - Sale and purchase bills: tick several parts at once, each with - / + quantity. Stock item box made compact with icon buttons and - / + controls.
 - Phone: one header per screen, lighter and smaller text, more fits on each screen, calmer animations; the font is built into the app. Computer: RepairStock name and mark at the top left.
 - New black-and-white look and a black app icon. On a computer: top pill menu, new Home with this week at a glance, "Where the money went" on Money, round pill buttons. On the phone: the bottom bar has a floating circle that glides to the open tab.

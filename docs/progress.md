@@ -218,3 +218,5 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phone polish: one header per screen (menu beside the title), lighter fonts, Inter bundled, compact lists, forms and cards, no scrollbar lines, calmer motion
 - [x] Bills: tick several parts at once with - / + quantity; - / + on each bill line
 - [x] Stock item box: compact numbers strip, price line, six icon actions, - / + for limit, correction and damaged
+- [x] Fix: renaming a stock part moves its price instead of leaving a duplicate in the price list
+- [x] Phone bottom bar: black pill with a sliding white pill on the open tab, separate round + on the right
