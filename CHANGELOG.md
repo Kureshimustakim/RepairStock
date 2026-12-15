@@ -5,7 +5,7 @@ Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
 - New phone menu (☰): a rounded panel floating at the right, pages with live number tags (open repairs, low stock, to get, to pay, Cash and GPay), round Settings / Back up / Logout buttons, app version; Logout now asks first.
-- The phone app tells you when a new version is ready and downloads it with one tap (Update / Later).
+- The phone app tells you when a new version is ready; Update downloads it inside the app (with %) and opens Install (the first time Android asks to allow installs from RepairStock).
 - Fixed: renaming a stock part no longer leaves a duplicate in the price list. New phone bottom bar: sliding white pill on the open tab and a separate round + button.
 - Sale and purchase bills: tick several parts at once, each with - / + quantity. Stock item box made compact with icon buttons and - / + controls.
 - Phone: one header per screen, lighter and smaller text, more fits on each screen, calmer animations; the font is built into the app. Computer: RepairStock name and mark at the top left.
