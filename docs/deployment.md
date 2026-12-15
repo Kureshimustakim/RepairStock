@@ -89,11 +89,6 @@ The backend reads it at `/api/v1/app/latest` (setting `APP_RELEASES_REPO`,
 default `Kureshimustakim/RepairStock`), and the installed app shows
 "New version ready · Update".
 
-Update downloads the APK inside the app (`AppUpdatePlugin.java`, github.com
-links only) and opens Android's Install screen. The first time, Android asks
-to allow installs from RepairStock (permission `REQUEST_INSTALL_PACKAGES`).
-If the download fails, the app offers to open the link in the browser.
-
 This needs the repository to stay **public**: the app downloads the APK
 without logging in to GitHub. If it is made private, updates stop (the app
 keeps working); then publish to a separate public repository instead.

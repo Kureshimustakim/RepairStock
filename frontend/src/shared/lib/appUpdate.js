@@ -1,6 +1,6 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import { get } from '@/shared/api/client';
 
 /** This app's version, set by the GitHub build ("1.0.<build number>"). */
@@ -35,54 +35,7 @@ export function useAppUpdate() {
     return { update: snoozed ? null : update, latest: update, checked: native && isSuccess, remindLater };
 }
 
-// The app's own Android code (AppUpdatePlugin.java): download, then install.
-const AppUpdate = registerPlugin('AppUpdate');
-
-/* Where the update is, shared by the banner and the menu:
- * { step: 'idle' | 'downloading' | 'install' | 'allow' | 'error', percent, build } */
-let state = { step: 'idle', percent: 0, build: 0 };
-const listeners = new Set();
-const setState = (next) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
-const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l); };
-
-/** The update's progress (see above). */
-export function useUpdateProgress() {
-    return useSyncExternalStore(subscribe, () => state);
-}
-
-/** Opens Android's Install screen for the downloaded file. The first time,
- * Android sends the owner to "Allow from this source" instead; they come back
- * and tap Install again. */
-export async function installDownloaded() {
-    try {
-        const r = await AppUpdate.install();
-        setState({ step: r?.needsPermission ? 'allow' : 'install' });
-    } catch {
-        setState({ step: 'error' });
-    }
-}
-
-/** Downloads the new APK inside the app (with %), then opens Install.
- * Outside the installed app, or if the download fails, the link opens in the
- * browser as before. */
-export async function downloadUpdate(update) {
-    if (!Capacitor.isNativePlatform()) { window.open(update.apk, '_blank'); return; }
-    if (state.step === 'downloading') return;
-    if (state.build === update.build && (state.step === 'install' || state.step === 'allow')) { await installDownloaded(); return; }
-    setState({ step: 'downloading', percent: 0, build: update.build });
-    const sub = await AppUpdate.addListener('progress', ({ percent }) => setState({ percent }));
-    try {
-        await AppUpdate.download({ url: update.apk });
-    } catch {
-        setState({ step: 'error' });
-        return;
-    } finally {
-        sub.remove();
-    }
-    await installDownloaded();
-}
-
-/** Last resort: open the download link in the browser. */
-export function openUpdateLink(update) {
+/** Opens the APK download; Android then offers to install it over this app. */
+export function downloadUpdate(update) {
     window.open(update.apk, '_blank');
 }

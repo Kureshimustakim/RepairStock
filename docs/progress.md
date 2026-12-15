@@ -222,6 +222,5 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phone bottom bar: black pill with a sliding white pill on the open tab, separate round + on the right
 - [x] In-app update: APK builds published as releases of this public repository (workflow token, no extra secret); the app shows "New version ready" with Update / Later
 - [x] Phone menu: shop header, Work / People / Money groups with live numbers, backup, Logout asks first, app version and update
-- [x] Phone menu redesign: floating rounded panel, icons in soft circles, coloured number tags, round Settings / Back up / Logout buttons (same pages)
-- [x] In-app update installs inside the app: download with %, then Android's Install screen; allow-from-this-source asked once; browser link as a fallback
 - [x] APK workflow: Gradle downloads kept between runs; build retried when Maven Central answers 429
+- [x] Undone on 2026-12-15 (owner's choice): the floating menu redesign and the in-app download/install; the app is back to 1.0.28. Releases 1.0.29 and 1.0.31 deleted.
