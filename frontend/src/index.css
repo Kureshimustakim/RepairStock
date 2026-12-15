@@ -169,27 +169,8 @@ tr.item-in { animation-name: rs-fade-in; }
   background: linear-gradient(135deg, #0B0B0B 0%, #1C1C1C 60%, #2E2E2E 100%);
   box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
-/* Curved notch: a round cut-out in the top edge of the bar at --notch-x.
-   --notch-x is registered so it can glide (spring) from tab to tab. */
-@property --notch-x { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
-.dock-track { transition: --notch-x 320ms cubic-bezier(0.25, 0.8, 0.25, 1); }
-.dock-notch {
-  -webkit-mask: radial-gradient(circle at var(--notch-x) -8px, transparent 33px, #000 34.5px);
-  mask: radial-gradient(circle at var(--notch-x) -8px, transparent 33px, #000 34.5px);
-}
-/* the shadow follows the notch (a box-shadow would be cut off by the mask) */
-.dock-shadow { filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.28)); }
-.dock-gradient.dock-notch, .dock-shadow .dock-gradient { box-shadow: none; }
-/* the white circle sits in the notch and glides with it */
-.dock-float {
-  left: var(--notch-x);
-  box-shadow: 0 8px 18px -4px rgba(0, 0, 0, 0.35);
-  animation: rs-fade-in 160ms ease-out both;
-}
-/* the open tab's own icon slips up into the circle (hidden in the bar) */
-.dock-slot-icon { transition: transform 240ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 160ms ease; }
-.dock-slot-icon-up { transform: translateY(-14px) scale(0.6); opacity: 0; }
-.dock-pop { animation: rs-fade-in 160ms ease-out both; }
+/* The white pill behind the open tab glides to the new tab */
+.dock-pill { transition: transform 300ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 200ms ease; }
 @keyframes dock-fan {
   from { opacity: 0; transform: translateY(14px) scale(0.85); }
   to { opacity: 1; transform: none; }
