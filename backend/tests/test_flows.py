@@ -75,6 +75,8 @@ def test_home_week_counts_todays_money(api, setup):
     today_row = next(d for d in home["week"] if d["date"] == home["date"])
     assert home["today_in"]["sale"] >= 500 * R  # the paid part of the sale above
     assert today_row["money_in"] == sum(home["today_in"].values())
+    owed = sum(s["balance"] for s in api.get("/suppliers") if s["balance"] > 0)
+    assert home["to_pay"] == owed and owed > 0  # the purchase above is on account
 
 
 def test_failed_sale_changes_nothing(api, setup, mongo):

@@ -28,8 +28,12 @@ async def home(db):
         {"$match": {"status": {"$in": list(counts)}}}, {"$group": {"_id": "$status", "n": {"$sum": 1}}},
     ]):
         counts[row["_id"]] = row["n"]
+    to_pay = 0  # what the shop owes suppliers (the phone menu shows it)
+    async for s in db.suppliers.find({"balance": {"$gt": 0}}, {"_id": 0, "balance": 1}):
+        to_pay += s["balance"]
     return {
         "to_collect": {"total": to_collect, "retailers": top_retailers},
+        "to_pay": to_pay,
         "low_stock": {"count": low_count, "items": low_items},
         "repairs": counts,
         "money": await cash.balances(db),

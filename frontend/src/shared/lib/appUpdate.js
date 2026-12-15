@@ -13,7 +13,7 @@ const LATER_KEY = 'rs-update-later';
  * hides that version's message for a day. */
 export function useAppUpdate() {
     const native = Capacitor.isNativePlatform();
-    const { data } = useQuery({
+    const { data, isSuccess } = useQuery({
         queryKey: ['/app/latest'],
         queryFn: () => get('/app/latest'),
         enabled: native && BUILD > 0,
@@ -30,7 +30,9 @@ export function useAppUpdate() {
         localStorage.setItem(LATER_KEY, JSON.stringify(next));
         setLater(next);
     };
-    return { update: snoozed ? null : update, remindLater };
+    // latest: the newer version even when "Later" was tapped (the menu shows it);
+    // checked: the check ran (so "Up to date" is true).
+    return { update: snoozed ? null : update, latest: update, checked: native && isSuccess, remindLater };
 }
 
 /** Opens the APK download; Android then offers to install it over this app. */

@@ -4,18 +4,18 @@
  * with the pages as pills, search, "+ New" and the shop menu (see TopBar.jsx).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
-    BarChart3, Boxes, FileText, Home, IndianRupee, LogOut, ReceiptIndianRupee, Settings, ShoppingCart,
+    BarChart3, Boxes, FileText, Home, IndianRupee, ReceiptIndianRupee, Settings, ShoppingCart,
     Store, Tags, Truck, Wallet, Wrench,
 } from 'lucide-react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/shared/ui/sheet';
 import { cn } from '@/shared/lib/utils';
 import { useShop } from '@/shared/api/queries';
 import { saveBrand } from '@/shared/lib/brand';
 import { MenuContext } from '@/shared/lib/menu';
 import { UpdateBanner } from '@/shared/components';
 import BottomBar from './BottomBar';
+import PhoneMenu from './PhoneMenu';
 import { DesktopTopBar } from './TopBar';
 
 // The + button order (client's order). Change the order here only.
@@ -74,21 +74,6 @@ export default function AppLayout({ children, onLogout }) {
 
     const openMenu = useCallback(() => setMenuOpen(true), []);
 
-    const navList = (
-        <nav className="space-y-0.5">
-            {NAV.map(({ name, href, Icon }) => (
-                <NavLink key={href} to={href} replace end={href === '/'}
-                    className={cn('pressable flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium',
-                        isActive(location.pathname, href) ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                    <Icon size={18} /> {name}
-                </NavLink>
-            ))}
-            <button onClick={onLogout} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium text-destructive hover:bg-destructive/10">
-                <LogOut size={18} /> Logout
-            </button>
-        </nav>
-    );
-
     return (
         <MenuContext.Provider value={openMenu}>
         <div className="flex h-dvh bg-background overflow-hidden">
@@ -100,13 +85,8 @@ export default function AppLayout({ children, onLogout }) {
                 </main>
             </div>
 
-            {/* Menu sheet (mobile) */}
-            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-                <SheetContent side="right" className="w-72">
-                    <SheetHeader><SheetTitle>{shop?.shop_name || 'RepairStock'}</SheetTitle></SheetHeader>
-                    <div className="mt-4">{navList}</div>
-                </SheetContent>
-            </Sheet>
+            {/* Page menu (phone) */}
+            <PhoneMenu open={menuOpen} onOpenChange={setMenuOpen} pages={NAV} isActive={isActive} pathname={location.pathname} shop={shop} onLogout={onLogout} />
 
             {/* Bottom bar + quick actions (phone) */}
             {!isForm && (
