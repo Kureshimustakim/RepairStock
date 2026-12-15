@@ -1,11 +1,12 @@
 from fastapi import APIRouter
 
 from app.api.v1.routes import (
-    auth, bills, catalog, damaged, data, documents, money, parties, repairs, reports, shop,
+    app_update, auth, bills, catalog, damaged, data, documents, money, parties, repairs, reports, shop,
 )
 
 api_router = APIRouter()
 api_router.include_router(auth.router, prefix="/auth", tags=["Auth"])
+api_router.include_router(app_update.router, prefix="/app", tags=["App updates"])
 api_router.include_router(shop.router, prefix="/shop", tags=["Shop"])
 api_router.include_router(catalog.router, prefix="/catalog", tags=["Stock and prices"])
 api_router.include_router(parties.retailers_router, prefix="/retailers", tags=["Retailers"])

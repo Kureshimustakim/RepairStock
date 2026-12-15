@@ -2,6 +2,8 @@ name: Build Android APK
 
 # Builds a signed release APK on every push to main that changes the app,
 # or by hand from the Actions tab. Download it from the run's Artifacts.
+# With the RELEASES_TOKEN secret it is also published to the public
+# RELEASES_REPO, where the installed app finds it ("Update available").
 on:
   push:
     branches: [main]
@@ -77,3 +79,28 @@ jobs:
           name: RepairStock-apk
           path: RepairStock-*.apk
           retention-days: 30
+
+      # The installed app checks the latest release there and offers the update.
+      - name: Publish for in-app update
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          RELEASES_REPO: Kureshimustakim/RepairStock-app
+          BUILD: ${{ github.run_number }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::No RELEASES_TOKEN secret, so no in-app update is published."
+            exit 0
+          fi
+          VERSION="1.0.$BUILD"
+          APK="RepairStock-$VERSION.apk"
+          NOTES="Improvements and fixes."
+          jq -n --arg v "$VERSION" --argjson b "$BUILD" --arg n "$NOTES" \
+            --arg apk "https://github.com/$RELEASES_REPO/releases/download/v$VERSION/$APK" \
+            '{version: $v, build: $b, apk: $apk, notes: $n}' > latest.json
+          if gh release view "v$VERSION" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "$APK" latest.json --repo "$RELEASES_REPO" --clobber   # re-run of the same build
+          else
+            gh release create "v$VERSION" "$APK" latest.json --repo "$RELEASES_REPO" \
+              --title "RepairStock $VERSION" --notes "$NOTES" --latest
+          fi

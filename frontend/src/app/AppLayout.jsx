@@ -14,6 +14,7 @@ import { cn } from '@/shared/lib/utils';
 import { useShop } from '@/shared/api/queries';
 import { saveBrand } from '@/shared/lib/brand';
 import { MenuContext } from '@/shared/lib/menu';
+import { UpdateBanner } from '@/shared/components';
 import BottomBar from './BottomBar';
 import { DesktopTopBar } from './TopBar';
 
@@ -95,7 +96,7 @@ export default function AppLayout({ children, onLogout }) {
                 <DesktopTopBar nav={TOP_NAV} isActive={isActive} shop={shop} quickActions={QUICK_ACTIONS} onPick={navigate} onLogout={onLogout} />
 
                 <main className="flex-1 overflow-y-auto">
-                    <div className={cn('page-enter', settled && 'settled', 'p-4 lg:px-8 lg:pt-3 lg:pb-10 max-w-[1400px] mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))]')}>{children}</div>
+                    <div className={cn('page-enter', settled && 'settled', 'p-4 lg:px-8 lg:pt-3 lg:pb-10 max-w-[1400px] mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))]')}>{!isForm && <UpdateBanner />}{children}</div>
                 </main>
             </div>
 
