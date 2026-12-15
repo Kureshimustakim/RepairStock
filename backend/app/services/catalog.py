@@ -239,7 +239,8 @@ async def edit_stock_details(db, stock_id: str, body: StockDetails):
     """Rename a part (typing mistake, wrong mark...). Old bills, repairs and
     history keep the name they were saved with. Refused when another part
     already has these details. The selling price follows the new name: if
-    the new name has no price yet, the old one is copied."""
+    the new name has no price yet, the old one moves to it (or is copied when
+    another part, e.g. another mark, still uses the old name)."""
     row = await stock_service.get_row(db, stock_id)
     async with transaction() as s:
         cat, mark, quality = await normalise_part(db, row["part_type"], body.mark, body.quality, s)
@@ -249,20 +250,43 @@ async def edit_stock_details(db, stock_id: str, body: StockDetails):
             raise BusinessError("A part with these details already exists. Correct the count on that part instead.")
         old_price_key = price_key(row["model_key"], row["part_type"], row.get("quality", ""))
         new_price_key = price_key(m["key"], row["part_type"], quality)
-        if old_price_key != new_price_key and not await db.prices.find_one({"key": new_price_key}, {"_id": 1}, session=s):
-            old = await db.prices.find_one({"key": old_price_key}, {"_id": 0}, session=s)
-            if old:
-                await db.prices.insert_one({
-                    **old, "id": new_id(), "key": new_price_key, "model_id": m["id"], "company": m["company"],
-                    "model_name": m["model"], "model_key": m["key"], "quality": quality,
-                    "label": part_label(m["company"], m["model"], cat["label"], "", quality), "updated_at": now_iso(),
-                }, session=s)
+        if old_price_key != new_price_key:
+            await _move_price(db, row, stock_id, old_price_key, new_price_key, m, cat, quality, s)
         await db.stock.update_one({"id": stock_id}, {"$set": {
             "key": key, "model_id": m["id"], "company": m["company"], "company_key": m["company_key"],
             "model_name": m["model"], "model_key": m["key"], "mark": mark, "quality": quality,
             "label": part_label(m["company"], m["model"], cat["label"], mark, quality), "updated_at": now_iso(),
         }}, session=s)
     return stock_service.with_avg(await stock_service.get_row(db, stock_id))
+
+
+async def _move_price(db, row, stock_id, old_key, new_key, m, cat, quality, s):
+    """The selling price follows a renamed part, without leaving a second
+    entry in the price list. Prices are per model + category + quality, so
+    other marks of the old name may still need the old entry: then it is
+    copied, otherwise it is renamed (or dropped when the new name already
+    has its own price)."""
+    old = await db.prices.find_one({"key": old_key}, {"_id": 0}, session=s)
+    if not old:
+        return
+    still_used = False
+    async for other in db.stock.find({"model_key": row["model_key"], "part_type": row["part_type"], "id": {"$ne": stock_id}},
+                                     {"_id": 0, "model_key": 1, "part_type": 1, "quality": 1}, session=s):
+        if price_key(other["model_key"], other["part_type"], other.get("quality", "")) == old_key:
+            still_used = True
+            break
+    renamed = {
+        "key": new_key, "model_id": m["id"], "company": m["company"], "model_name": m["model"], "model_key": m["key"],
+        "quality": quality, "label": part_label(m["company"], m["model"], cat["label"], "", quality), "updated_at": now_iso(),
+    }
+    has_new = await db.prices.find_one({"key": new_key}, {"_id": 1}, session=s)
+    if still_used:
+        if not has_new:
+            await db.prices.insert_one({**old, **renamed, "id": new_id()}, session=s)
+    elif has_new:
+        await db.prices.delete_one({"key": old_key}, session=s)
+    else:
+        await db.prices.update_one({"key": old_key}, {"$set": renamed}, session=s)
 
 
 async def adjust_stock(db, stock_id: str, body: StockAdjust):

@@ -376,7 +376,23 @@ def test_part_name_can_be_fixed(api, setup):
                                 "retailer": {"part": 500 * R, "fitting": 100 * R}, "direct": {"part": 700 * R, "fitting": 100 * R}})
     fixed = api.put(f"/catalog/stock/{part['id']}/details", {"company": "Oppo", "model_name": "A78", "mark": "Ticon", "quality": "AAA"})
     assert fixed["label"] == "Oppo A78 Display Ticon AAA" and fixed["count"] == 2 and fixed["avg_cost"] == 300 * R
-    assert api.get(f"/catalog/stock/{part['id']}/price")["total"] == 600 * R  # price copied to the new name
+    assert api.get(f"/catalog/stock/{part['id']}/price")["total"] == 600 * R  # price follows the new name
+    names = [p["label"] for p in api.get("/catalog/prices", params={"q": "oppo"})]
+    assert names.count("Oppo A78 Display AAA") == 1 and "Oppo A7 Display AAA" not in names  # moved, not duplicated
     other = api.post("/catalog/stock", {"company": "Oppo", "model_name": "A78", "part_type": "display", "mark": "Mercury", "quality": "AAA"})
     clash = api.put(f"/catalog/stock/{other['id']}/details", {"company": "Oppo", "model_name": "A78", "mark": "Ticon", "quality": "AAA"}, expect=400)
     assert "already exists" in clash["detail"]
+
+
+def test_rename_keeps_price_for_other_marks(api, setup):
+    """Two marks share one price. Renaming one copies the price, so the
+    other mark keeps its price under the old name."""
+    a = api.post("/catalog/stock", {"company": "Realme", "model_name": "C5", "part_type": "display", "mark": "Ticon", "quality": "AAA"})
+    b = api.post("/catalog/stock", {"company": "Realme", "model_name": "C5", "part_type": "display", "mark": "Mercury", "quality": "AAA"})
+    api.put("/catalog/prices", {"company": "Realme", "model_name": "C5", "part_type": "display", "quality": "AAA",
+                                "retailer": {"part": 400 * R, "fitting": 100 * R}, "direct": {"part": 600 * R, "fitting": 100 * R}})
+    api.put(f"/catalog/stock/{a['id']}/details", {"company": "Realme", "model_name": "C55", "mark": "Ticon", "quality": "AAA"})
+    names = [p["label"] for p in api.get("/catalog/prices", params={"q": "realme"})]
+    assert sorted(names) == ["Realme C5 Display AAA", "Realme C55 Display AAA"]
+    assert api.get(f"/catalog/stock/{b['id']}/price")["total"] == 500 * R
+    assert api.get(f"/catalog/stock/{a['id']}/price")["total"] == 500 * R
