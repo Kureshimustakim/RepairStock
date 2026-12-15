@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Download, LogOut, X } from 'lucide-react';
+import { Download, LogOut, Settings, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
 import { BrandMark } from '@/shared/components';
 import { get } from '@/shared/api/client';
@@ -11,17 +11,22 @@ import { askConfirm } from '@/shared/lib/confirm';
 import { cn } from '@/shared/lib/utils';
 
 /**
- * Phone page menu (☰): the shop at the top, the pages in three groups with a
- * live number beside each (from the same small Home request), then Settings,
- * backup, Logout (asks first) and the app version / update.
+ * Phone page menu (☰), a rounded panel floating off the right edge: the shop
+ * at the top (opens its profile), the pages with icons in soft circles and a
+ * live number tag (from the same small Home request), then round Settings,
+ * Back up and Logout (asks first) buttons and the app version / update.
  * `pages` is the app's page list (name, href, Icon); Home is in the bottom bar.
  */
-const GROUPS = [
-    ['Work', ['Repairs', 'Bills', 'Stock', 'Prices']],
-    ['People', ['Retailers', 'Suppliers']],
-    ['Money', ['Money', 'Reports']],
-];
+const ORDER = ['Repairs', 'Bills', 'Stock', 'Prices', 'Retailers', 'Suppliers', 'Money', 'Reports'];
 const LABEL = { Money: 'Cash and GPay' };
+
+// The short backup age for the Back up button
+const backupAge = (b) => {
+    if (!b) return '';
+    if (b.days === null || b.days === undefined) return 'never';
+    if (b.days === 0) return 'today';
+    return b.days === 1 ? '1 day ago' : `${b.days} days ago`;
+};
 
 export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathname, shop, onLogout }) {
     const navigate = useNavigate();
@@ -31,15 +36,15 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
     const { latest, checked } = useAppUpdate();
     const page = (name) => pages.find((p) => p.name === name);
 
-    // The number shown beside a page: [text, colour class]
+    // The tag shown beside a page: [text, tag colour classes]
     const hint = (name) => {
         if (!home) return null;
         const open = home.repairs.received + home.repairs.in_repair + home.repairs.ready;
         switch (name) {
             case 'Repairs': return open ? [`${open} open`, ''] : null;
-            case 'Stock': return home.low_stock.count ? [`${home.low_stock.count} low`, 'text-amber-700'] : null;
-            case 'Retailers': return [`${rupeeShort(home.to_collect.total)} to get`, home.to_collect.total > 0 ? 'text-red-700' : ''];
-            case 'Suppliers': return home.to_pay != null ? [`${rupeeShort(home.to_pay)} to pay`, ''] : null;
+            case 'Stock': return home.low_stock.count ? [`${home.low_stock.count} low`, 'bg-amber-100 text-amber-800'] : null;
+            case 'Retailers': return [rupeeShort(home.to_collect.total), home.to_collect.total > 0 ? 'bg-red-100 text-red-700' : ''];
+            case 'Suppliers': return home.to_pay != null ? [rupeeShort(home.to_pay), home.to_pay > 0 ? 'bg-red-100 text-red-700' : ''] : null;
             case 'Money': return [rupee(home.money.cash + home.money.gpay), ''];
             default: return null;
         }
@@ -50,11 +55,14 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
         const h = hint(name);
         return (
             <NavLink key={href} to={href} replace end={href === '/'}
-                className={cn('pressable flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium',
-                    on ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted')}>
-                <Icon size={18} strokeWidth={1.9} className={on ? 'text-white/85' : 'text-muted-foreground'} />
+                className={cn('pressable flex items-center gap-3 h-[46px] px-1.5 rounded-2xl text-sm font-medium',
+                    on ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted/60')}>
+                <span className={cn('w-[34px] h-[34px] rounded-full flex items-center justify-center shrink-0', on ? 'bg-white text-foreground' : 'bg-muted text-foreground')}>
+                    <Icon size={17} strokeWidth={1.9} />
+                </span>
                 <span className="flex-1 truncate">{LABEL[name] || name}</span>
-                {h && <span className={cn('text-xs tabular-nums', on ? 'text-white/80' : h[1] || 'text-muted-foreground')}>{h[0]}</span>}
+                {h && <span className={cn('text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-full mr-1',
+                    on ? 'bg-white/15 text-white' : h[1] || 'bg-muted text-foreground/75')}>{h[0]}</span>}
             </NavLink>
         );
     };
@@ -63,14 +71,17 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
         if (await askConfirm({ title: 'Log out?', message: 'You will need your username and password to log in again.', confirmText: 'Log out' })) onLogout();
     };
     const settings = page('Settings');
-    const neverBacked = backup && (backup.days === null || backup.days === undefined);
+    const settingsOn = settings && isActive(pathname, settings.href);
+    const late = backup && (backup.days === null || backup.days === undefined || backup.days >= 7);
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="right" aria-describedby={undefined}
-                className="w-[300px] max-w-[85vw] p-0 bg-white flex flex-col gap-0 [&>button.absolute]:hidden">
+                className={cn('w-[290px] max-w-[calc(100vw-24px)] h-auto p-0 bg-white flex flex-col gap-0 border-0 rounded-[30px] shadow-2xl',
+                    'top-[calc(12px+env(safe-area-inset-top))] bottom-[calc(12px+env(safe-area-inset-bottom))] right-3',
+                    'data-[state=open]:slide-in-from-right-[110%] data-[state=closed]:slide-out-to-right-[110%] [&>button.absolute]:hidden')}>
                 {/* The shop: tap to open its profile in Settings */}
-                <div className="flex items-center gap-2.5 pl-4 pr-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-3.5 border-b border-border">
+                <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">
                     <button type="button" onClick={() => navigate('/settings', { replace: true })} className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
                         <BrandMark className="w-[38px] h-[38px]" />
                         <span className="min-w-0">
@@ -80,35 +91,38 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
                             </span>
                         </span>
                     </button>
-                    <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="p-1.5 text-muted-foreground"><X size={18} /></button>
+                    <button type="button" aria-label="Close" onClick={() => onOpenChange(false)}
+                        className="pressable w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground shrink-0"><X size={16} /></button>
                 </div>
 
-                <nav aria-label="Pages" className="flex-1 overflow-y-auto px-2.5 py-1.5">
-                    {GROUPS.map(([group, names]) => (
-                        <div key={group}>
-                            <p className="text-[10.5px] tracking-wider font-semibold text-muted-foreground/80 px-2 pt-3 pb-1 uppercase">{group}</p>
-                            {names.map((n) => page(n)).filter(Boolean).map(row)}
-                        </div>
-                    ))}
+                <nav aria-label="Pages" className="flex-1 overflow-y-auto px-3 pb-2">
+                    {ORDER.map((n) => page(n)).filter(Boolean).map(row)}
                 </nav>
 
-                <div className="border-t border-border px-2.5 pt-2 pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
-                    {settings && row(settings)}
-                    <div className="flex items-center gap-3 h-11 pl-3 pr-1">
-                        <Download size={18} strokeWidth={1.9} className="text-muted-foreground" />
-                        <span className="flex-1 min-w-0 text-sm font-medium leading-tight">Backup
-                            <span className={cn('block text-[11.5px] font-normal', neverBacked || backup?.days >= 7 ? 'text-amber-700' : 'text-muted-foreground')}>{backupText(backup)}</span>
-                        </span>
-                        <button type="button" onClick={makeBackup} className="pressable h-8 px-3 rounded-full bg-primary text-primary-foreground text-xs font-semibold">Back up</button>
+                <div className="mx-3 border-t border-border pt-3 pb-3.5">
+                    <div className="flex items-center gap-2 px-1">
+                        {settings && (
+                            <NavLink to={settings.href} replace aria-label="Settings"
+                                className={cn('pressable w-11 h-11 rounded-full flex items-center justify-center shrink-0',
+                                    settingsOn ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>
+                                <Settings size={19} strokeWidth={1.9} />
+                            </NavLink>
+                        )}
+                        <button type="button" onClick={makeBackup} title={backupText(backup)}
+                            className="pressable flex-1 min-w-0 h-11 rounded-full bg-primary text-primary-foreground text-[13px] font-semibold flex items-center justify-center gap-1.5">
+                            <Download size={15} strokeWidth={2} />
+                            <span className="truncate">Back up{backup ? ' · ' : ''}<span className={late ? 'text-amber-300' : 'text-white/70'}>{backupAge(backup)}</span></span>
+                        </button>
+                        <button type="button" onClick={logout} aria-label="Logout"
+                            className="pressable w-11 h-11 rounded-full bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+                            <LogOut size={19} strokeWidth={1.9} />
+                        </button>
                     </div>
-                    <button type="button" onClick={logout} className="pressable w-full flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium text-red-700 hover:bg-red-50">
-                        <LogOut size={18} strokeWidth={1.9} /> Logout
-                    </button>
-                    <div className="flex items-center justify-between px-3 pt-1.5 text-[11.5px] text-muted-foreground">
-                        <span>RepairStock {APP_VERSION === 'dev' ? '' : APP_VERSION}</span>
+                    <div className="text-center pt-2.5 text-[11px] text-muted-foreground">
+                        RepairStock {APP_VERSION === 'dev' ? '' : APP_VERSION}
                         {latest ? (
-                            <button type="button" onClick={() => downloadUpdate(latest)} className="font-semibold text-foreground underline underline-offset-2">Update to {latest.version}</button>
-                        ) : checked ? <span className="text-green-700">Up to date</span> : null}
+                            <> · <button type="button" onClick={() => downloadUpdate(latest)} className="font-semibold text-foreground underline underline-offset-2">Update to {latest.version}</button></>
+                        ) : checked ? <> · <span className="text-green-700">Up to date</span></> : null}
                     </div>
                 </div>
             </SheetContent>
