@@ -6,7 +6,7 @@ import { BrandMark } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort } from '@/shared/lib/format';
 import { backupText, useBackup, useBackupStatus } from '@/shared/api/queries';
-import { APP_VERSION, downloadUpdate, useAppUpdate } from '@/shared/lib/appUpdate';
+import { APP_VERSION, downloadUpdate, installDownloaded, useAppUpdate, useUpdateProgress } from '@/shared/lib/appUpdate';
 import { askConfirm } from '@/shared/lib/confirm';
 import { cn } from '@/shared/lib/utils';
 
@@ -29,6 +29,7 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
     const { data: backup } = useBackupStatus();
     const makeBackup = useBackup();
     const { latest, checked } = useAppUpdate();
+    const progress = useUpdateProgress();
     const page = (name) => pages.find((p) => p.name === name);
 
     // The number shown beside a page: [text, colour class]
@@ -61,6 +62,14 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
 
     const logout = async () => {
         if (await askConfirm({ title: 'Log out?', message: 'You will need your username and password to log in again.', confirmText: 'Log out' })) onLogout();
+    };
+    // The version line's update link: Update / Downloading % / Install / Try again
+    const updateAction = () => {
+        const step = progress.build === latest.build ? progress.step : 'idle';
+        const link = 'font-semibold text-foreground underline underline-offset-2';
+        if (step === 'downloading') return <span className="tabular-nums text-foreground">Downloading {progress.percent}%</span>;
+        if (step === 'install' || step === 'allow') return <button type="button" onClick={installDownloaded} className={link}>Install {latest.version}</button>;
+        return <button type="button" onClick={() => downloadUpdate(latest)} className={link}>{step === 'error' ? 'Try again' : `Update to ${latest.version}`}</button>;
     };
     const settings = page('Settings');
     const neverBacked = backup && (backup.days === null || backup.days === undefined);
@@ -106,9 +115,7 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
                     </button>
                     <div className="flex items-center justify-between px-3 pt-1.5 text-[11.5px] text-muted-foreground">
                         <span>RepairStock {APP_VERSION === 'dev' ? '' : APP_VERSION}</span>
-                        {latest ? (
-                            <button type="button" onClick={() => downloadUpdate(latest)} className="font-semibold text-foreground underline underline-offset-2">Update to {latest.version}</button>
-                        ) : checked ? <span className="text-green-700">Up to date</span> : null}
+                        {latest ? updateAction() : checked ? <span className="text-green-700">Up to date</span> : null}
                     </div>
                 </div>
             </SheetContent>
