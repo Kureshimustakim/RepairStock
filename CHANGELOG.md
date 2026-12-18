@@ -4,6 +4,10 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Update button downloads the new version inside the app (with %), then Android's Install screen opens.
+- Saved files (samples, backups, PDFs) show a 'Download complete' notification in the phone's bar; tap it to open the file.
+- Adding a part that is already in stock with pieces is refused instead of counting them twice.
+- Phone Home shows the RepairStock name and mark at the top.
 - Safer saves: clear message for a bad date; very large amounts or quantities are refused; no new bills or repairs for inactive retailers or suppliers; a sale or purchase line needs a typed rate; one name per retailer or supplier.
 - Correct count on a part at 0 stock values the found pieces at the last cost paid (or asks for the cost).
 - Print on a computer opens its tab right away; if the browser blocks it, the PDF is saved instead.

@@ -234,6 +234,9 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] M5 Rs 0 delivery needs a second tap; Undo delivery (`POST /repairs/{id}/undo-delivery`)
 - [x] M6 stock import refuses parts already in stock
 - [x] M7 WhatsApp bill message uses the balance of the bill's own day
-- [ ] H4 broken Update button in 1.0.28 (not in this round)
+- [x] H4 Update button: the new version downloads inside the app (with %), then Android's Install screen opens; asks once to allow installs from RepairStock
 - [x] Group 4 (owner chose the suggested ones): L1 bad date message; L2 limits on amounts (Rs 100 crore) and quantities (100,000); L3 no new bills or repairs for inactive parties; L4 API docs off unless `SHOW_API_DOCS=true`; L5 bill lines need a typed rate; L6 found pieces at 0 stock valued at the last cost; L8 Print opens its tab on the tap; L9 unique retailer / supplier names in the database; L13 PyJWT instead of python-jose, axios 1.22, React Router 7.18
 - [ ] Left for later: L7 login scrambling tied to screen size, L10 phone passwords tied to the secret key, L11 small speed items, L12 receipt font for Hindi / Gujarati, L14 accessibility, L15 tidying
+- [x] Saved files show a 'Download complete' notification in the phone's bar (tap to open); Android 13+ asks once for notifications
+- [x] Duplicate check: adding a part already in stock with a count is refused (no double counting); all other saves already deduped
+- [x] Phone Home: RepairStock name and mark at the top; the menu stays as it was (owner's choice)
