@@ -14,7 +14,7 @@ import re
 
 from app.services.catalog import price_for
 from app.db.session import transaction
-from app.services import cash, crypto, ledger, stock
+from app.services import cash, crypto, ledger, reversal, stock
 from app.core.errors import BusinessError
 from app.services.counters import next_number
 from app.utils.dates import now_iso, today
@@ -235,6 +235,35 @@ async def deliver(db, repair_id: str, body: DeliverIn):
     out["balance_before"] = balance_before
     out["balance_after"] = balance_after
     return out
+
+
+async def undo_delivery(db, repair_id: str):
+    """Delivered by mistake (wrong amount, wrong repair): the bill and any
+    money taken are reversed and the repair is Ready again. Parts stay on it."""
+    repair = await load(db, repair_id)
+    if repair["status"] != "delivered":
+        raise BusinessError("Only a delivered repair can be undone")
+    ref = {"ref_type": "repair", "ref_id": repair_id}
+    async with transaction() as s:
+        if not await db.repairs.find_one_and_update({"id": repair_id, "status": "delivered"}, {"$set": {"status": "ready"}}, session=s):
+            raise BusinessError("Already undone. Refresh to see it.", 409)
+        try:
+            # A Rs 0 delivery with nothing paid made no lines; nothing to reverse.
+            if (await db.ledger_lines.find_one({**ref, "reversal": False, "reversed": False}, {"_id": 1}, session=s)
+                    or await db.payments.find_one({**ref, "reversal_of": None, "reversed": False}, {"_id": 1}, session=s)):
+                await reversal.reverse_ref(db, "repair", repair_id, note=f"Delivery undone, token #{repair['token']}", session=s)
+        except BaseException:
+            if s is None:  # no transaction (local MongoDB): undo the claim by hand
+                await db.repairs.update_one({"id": repair_id}, {"$set": {"status": "delivered"}})
+            raise
+        await db.repairs.update_one(
+            {"id": repair_id},
+            {"$set": {"total": 0, "paid_now": 0, "mode": None, "delivered_at": None},
+             "$unset": {"delivered_date": ""},
+             "$push": {"history": history_entry("Delivery undone")}},
+            session=s,
+        )
+    return public(await load(db, repair_id))
 
 
 async def return_without_repair(db, repair_id: str):

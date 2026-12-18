@@ -56,6 +56,11 @@ async def deliver(repair_id: str, body: DeliverIn):
     return await service.deliver(db_manager.db, repair_id=repair_id, body=body)
 
 
+@router.post("/{repair_id}/undo-delivery")
+async def undo_delivery(repair_id: str):
+    return await service.undo_delivery(db_manager.db, repair_id=repair_id)
+
+
 @router.post("/{repair_id}/return")
 async def return_without_repair(repair_id: str):
     return await service.return_without_repair(db_manager.db, repair_id=repair_id)

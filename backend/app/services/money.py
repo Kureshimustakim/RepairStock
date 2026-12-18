@@ -216,10 +216,22 @@ async def money_summary(db, date_from: str, date_to: str):
         totals[key["mode"]][key["direction"]] += row["total"]
     balance = await cash.balances(db, date_to)
     opening = await cash.balances(db, _day_before(date_from))
+    # "Where the money went": money out in these dates by expense category or
+    # kind, leaving out cancelled entries and transfers between Cash and GPay.
+    out_by = [
+        {"category": row["_id"]["category"], "purpose": row["_id"]["purpose"], "amount": row["total"]}
+        async for row in db.payments.aggregate([
+            {"$match": {**match, "direction": "out", "purpose": {"$nin": [*OPENING_PURPOSES, "transfer"]},
+                        "reversed": {"$ne": True}, "reversal_of": None}},
+            {"$group": {"_id": {"category": "$category", "purpose": "$purpose"}, "total": {"$sum": "$amount"}}},
+            {"$sort": {"total": -1}},
+        ])
+    ]
     return {
         "date_from": date_from, "date_to": date_to,
         "modes": {m: {**totals[m], "opening": opening[m], "balance": balance[m]} for m in MODES},
         "days": sorted(days.values(), key=lambda d: d["date"], reverse=True),
+        "out_by": out_by,
     }
 
 

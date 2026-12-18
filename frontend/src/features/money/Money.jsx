@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowLeftRight, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -88,13 +88,16 @@ function TransferDialog({ open, onOpenChange }) {
 // "Where the money went" bar: fixed colour order (checked for colour blindness); the rest is grey
 const OUT_COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'];
 
-/** Computer: money in hand and one bar showing where the money went in these dates. */
-function MoneyHero({ summary, payments, rangeLabel }) {
+const PAGE = 100;
+
+/** Computer: money in hand and one bar showing where the money went in these
+ * dates (added up on the server, so every entry counts, not just those loaded). */
+function MoneyHero({ summary, rangeLabel }) {
     const inHand = summary.modes.cash.balance + summary.modes.gpay.balance;
     const groups = {};
-    payments.filter((p) => p.direction === 'out' && !p.reversed && !p.reversal_of && p.purpose !== 'transfer').forEach((p) => {
-        const key = p.category || PURPOSE[p.purpose] || p.purpose;
-        groups[key] = (groups[key] || 0) + p.amount;
+    (summary.out_by || []).forEach((o) => {
+        const key = o.category || PURPOSE[o.purpose] || o.purpose;
+        groups[key] = (groups[key] || 0) + o.amount;
     });
     const sorted = Object.entries(groups).sort((a, b) => b[1] - a[1]);
     const parts = sorted.slice(0, 5).map(([label, value], i) => ({ label, value, colour: OUT_COLOURS[i] }));
@@ -137,10 +140,13 @@ export default function Money() {
     const [to, setTo] = useState(todayISO());
     const [mode, setMode] = useState('');
     const { data: summary, isLoading } = useQuery({ queryKey: ['/payments/summary', from, to], queryFn: () => get('/payments/summary', { date_from: from, date_to: to }) });
-    const { data: payments = [] } = useQuery({
+    const list = useInfiniteQuery({
         queryKey: ['/payments', from, to, mode],
-        queryFn: () => get('/payments', { date_from: from, date_to: to, mode, limit: 300 }),
+        queryFn: ({ pageParam = 0 }) => get('/payments', { date_from: from, date_to: to, mode, skip: pageParam, limit: PAGE }),
+        getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : undefined),
+        initialPageParam: 0,
     });
+    const payments = list.data?.pages.flat() ?? [];
     const cancel = useSave((id) => post(`/payments/${id}/cancel`), { success: 'Cancelled with a reversing entry' });
     const [ownerOpen, setOwnerOpen] = useState(false);
     const [transferOpen, setTransferOpen] = useState(false);
@@ -162,7 +168,7 @@ export default function Money() {
                 <Button variant="outline" onClick={() => setOwnerOpen(true)}><Wallet className="w-4 h-4 mr-1" /> Owner money</Button>
                 <Button variant="outline" onClick={() => setTransferOpen(true)}><ArrowLeftRight className="w-4 h-4 mr-1" /> Transfer</Button>
             </div>
-            {desktop && summary && <MoneyHero summary={summary} payments={payments} rangeLabel={rangeText(from, to)} />}
+            {desktop && summary && <MoneyHero summary={summary} rangeLabel={rangeText(from, to)} />}
             <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Dates" />
             <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-5 lg:items-start">
             <div className="space-y-4 lg:sticky lg:top-0">
@@ -241,6 +247,11 @@ export default function Money() {
                                 </div>
                             </div>
                         ))}
+                    </div>
+                )}
+                {list.hasNextPage && (
+                    <div className="text-center mt-4">
+                        <Button variant="outline" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>Load more</Button>
                     </div>
                 )}
             </Card>

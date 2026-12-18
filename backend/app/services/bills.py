@@ -86,6 +86,19 @@ def bill_query(party_field: str, name_field: str, party_id: str, q: str, date_fr
     return query
 
 
+async def bill_totals(collection, query: dict) -> dict:
+    """Count and total of the active (not cancelled) bills a filter finds,
+    for the Bills header, however many pages of bills are loaded."""
+    query = dict(query)
+    if query.get("status") == "cancelled":
+        return {"count": 0, "total": 0}
+    query["status"] = {"$ne": "cancelled"}
+    rows = [r async for r in collection.aggregate([
+        {"$match": query}, {"$group": {"_id": None, "count": {"$sum": 1}, "total": {"$sum": "$total"}}},
+    ])]
+    return {"count": rows[0]["count"], "total": rows[0]["total"]} if rows else {"count": 0, "total": 0}
+
+
 async def list_sales(db, retailer_id: str, q: str, date_from: str, date_to: str, status: str, skip: int, limit: int):
     query = bill_query("retailer_id", "retailer_name", retailer_id, q, date_from, date_to, status)
     cursor = db.sales.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit)
@@ -97,6 +110,15 @@ async def get_sale(db, sale_id: str):
     if not sale:
         raise BusinessError("Bill not found", 404)
     return sale
+
+
+async def sale_with_balance(db, sale_id: str):
+    """The bill plus the retailer's balance just after it was made
+    (balance_after, None if unknown), the same figure the PDF bill prints."""
+    sale = await get_sale(db, sale_id)
+    last = await db.ledger_lines.find_one({"ref_type": "sale", "ref_id": sale_id, "reversal": False},
+                                          {"_id": 0, "balance_after": 1}, sort=[("created_at", -1)])
+    return {**sale, "balance_after": last["balance_after"] if last else None}
 
 
 async def cancel_sale(db, sale_id: str):

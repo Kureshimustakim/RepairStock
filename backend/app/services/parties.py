@@ -101,4 +101,20 @@ async def party_ledger(db, party_type: str, party_id: str, skip: int, limit: int
     party = await ledger.get_party(db, party_type, party_id)
     party.pop("name_key", None)
     cursor = db.ledger_lines.find({"party_id": party_id}, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit)
-    return {"party": party, "lines": [line async for line in cursor]}
+    out = {"party": party, "lines": [line async for line in cursor]}
+    if skip == 0:
+        out["summary"] = await ledger_summary(db, party_id)
+    return out
+
+
+async def ledger_summary(db, party_id: str) -> dict:
+    """Bills, repairs and payments on the whole account (not cancelled), for
+    the count buttons above the ledger, however many lines are loaded."""
+    live = {"party_id": party_id, "reversal": {"$ne": True}, "reversed": {"$ne": True}}
+    out = {}
+    async for row in db.ledger_lines.aggregate([
+        {"$match": live}, {"$group": {"_id": "$kind", "count": {"$sum": 1}, "amount": {"$sum": "$amount"}}},
+    ]):
+        out[row["_id"]] = {"count": row["count"], "amount": row["amount"]}
+    last = await db.ledger_lines.find_one({**live, "kind": "payment"}, {"_id": 0, "date": 1, "amount": 1}, sort=[("created_at", -1)])
+    return {"kinds": out, "last_payment": last}

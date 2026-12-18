@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { FileText, IndianRupee, MessageCircle, Pencil, Phone, Plus, Wallet, Wrench, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, Loading, PageHeader } from '@/shared/components';
@@ -13,6 +13,7 @@ import { askConfirm } from '@/shared/lib/confirm';
 import { cn } from '@/shared/lib/utils';
 
 const live = (l) => !l.reversal && !l.reversed;
+const PAGE = 100;
 
 export default function PartyLedger({ type }) {
     const { id } = useParams();
@@ -21,23 +22,36 @@ export default function PartyLedger({ type }) {
     const [editing, setEditing] = useState(false);
     const [only, setOnly] = useState(''); // computer: show only bills / repairs / payments
     const path = type === 'retailer' ? '/retailers' : '/suppliers';
-    const { data, isLoading } = useQuery({ queryKey: [path, id, 'ledger'], queryFn: () => get(`${path}/${id}/ledger`) });
+    const ledger = useInfiniteQuery({
+        queryKey: [path, id, 'ledger'],
+        queryFn: ({ pageParam = 0 }) => get(`${path}/${id}/ledger`, { skip: pageParam, limit: PAGE }),
+        getNextPageParam: (last, all) => (last.lines.length === PAGE ? all.length * PAGE : undefined),
+        initialPageParam: 0,
+    });
     const cancelPayment = useSave((paymentId) => post(`/payments/${paymentId}/cancel`), { success: 'Payment cancelled' });
 
-    if (isLoading || !data) return <Loading />;
-    const { party, lines } = data;
+    if (ledger.isLoading || !ledger.data) return <Loading />;
+    const first = ledger.data.pages[0];
+    const party = first.party;
+    const lines = ledger.data.pages.flatMap((pg) => pg.lines);
     const isRetailer = type === 'retailer';
     const billKind = isRetailer ? 'sale' : 'purchase';
-    const bills = lines.filter((l) => l.kind === billKind && live(l));
-    const repairs = lines.filter((l) => l.kind === 'repair' && live(l));
-    const payments = lines.filter((l) => l.kind === 'payment' && live(l));
-    const lastPay = payments[0]; // newest first
+    // Counts for the whole account come from the server (older servers: from the lines loaded)
+    const kinds = first.summary?.kinds;
+    const kindTotal = (kind) => (kinds ? (kinds[kind] || { count: 0, amount: 0 }) : (() => {
+        const ls = lines.filter((l) => l.kind === kind && live(l));
+        return { count: ls.length, amount: ls.reduce((s, l) => s + l.amount, 0) };
+    })());
+    const bills = kindTotal(billKind);
+    const repairs = kindTotal('repair');
+    const payments = kindTotal('payment');
+    const lastPay = first.summary ? first.summary.last_payment : lines.find((l) => l.kind === 'payment' && live(l)); // newest first
     const shown = only ? lines.filter((l) => l.kind === only) : lines;
     // Small count buttons above the ledger (computer): click to show only those lines
     const smart = [
-        { key: billKind, Icon: FileText, label: isRetailer ? 'Parts bills' : 'Purchases', value: bills.length, sub: rupee(Math.abs(bills.reduce((s, l) => s + l.amount, 0))) },
-        isRetailer && { key: 'repair', Icon: Wrench, label: 'Repairs', value: repairs.length, sub: rupee(Math.abs(repairs.reduce((s, l) => s + l.amount, 0))) },
-        { key: 'payment', Icon: Wallet, label: 'Payments', value: payments.length, sub: lastPay ? `Last ${shortDate(lastPay.date)} · ${rupee(Math.abs(lastPay.amount))}` : 'None yet' },
+        { key: billKind, Icon: FileText, label: isRetailer ? 'Parts bills' : 'Purchases', value: bills.count, sub: rupee(Math.abs(bills.amount)) },
+        isRetailer && { key: 'repair', Icon: Wrench, label: 'Repairs', value: repairs.count, sub: rupee(Math.abs(repairs.amount)) },
+        { key: 'payment', Icon: Wallet, label: 'Payments', value: payments.count, sub: lastPay ? `Last ${shortDate(lastPay.date)} · ${rupee(Math.abs(lastPay.amount))}` : 'None yet' },
     ].filter(Boolean);
 
     const openLine = (line) => {
@@ -110,6 +124,11 @@ export default function PartyLedger({ type }) {
                                 </div>
                             </div>
                         ))}
+                    </div>
+                )}
+                {ledger.hasNextPage && (
+                    <div className="text-center mt-4">
+                        <Button variant="outline" onClick={() => ledger.fetchNextPage()} disabled={ledger.isFetchingNextPage}>Load more</Button>
                     </div>
                 )}
             </Card>

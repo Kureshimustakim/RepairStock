@@ -11,7 +11,7 @@ from app.db.session import transaction
 from app.schemas.parties import PartyIn
 from app.services import categories as cat_service
 from app.services import stock as stock_service
-from app.services.catalog import find_or_create_stock, normalise_part
+from app.services.catalog import find_or_create_stock, model_key_of, normalise_part, stock_key
 from app.services.parties import create_party
 from app.utils.csvfile import csv_bytes
 from app.utils.money import rupees_to_paise
@@ -139,6 +139,12 @@ async def import_rows(db, kind: str, raw: bytes) -> dict:
         key = (norm_key(f"{row.get('company')} {row.get('model')}"), part_type, norm_key(mark), norm_key(quality))
         if key in seen:
             errors.append(f"Row {i}: the same part appears twice")
+        elif clean(row.get("company")) and clean(row.get("model")) and await db.stock.find_one(
+                {"key": stock_key(model_key_of(row.get("company"), row.get("model")), part_type, mark, quality)}, {"_id": 1}):
+            # Importing the same file twice must not double the counts:
+            # parts already in stock are changed on the Stock page.
+            errors.append(f"Row {i}: {clean(row.get('company'))} {clean(row.get('model'))} is already in stock; "
+                          "change its count on the Stock page instead")
         seen.add(key)
         count = _count(row.get("count"), errors, i, "count")
         cost = _amount(row.get("cost_price"), errors, i, "cost_price")

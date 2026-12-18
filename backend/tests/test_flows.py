@@ -214,6 +214,9 @@ def test_csv_import_checks_every_row(api, mongo):
     assert api.post("/data/import/stock", files={"file": ("s.csv", good, "text/csv")})["saved"] == 2
     port = next(r for r in api.get("/catalog/stock?q=redmi middle"))
     assert port["mark"] == "" and port["count"] == 3 and port["total_cost"] == 120 * R
+    again = api.post("/data/import/stock", files={"file": ("s.csv", good, "text/csv")})   # same file twice
+    assert again["saved"] == 0 and "already in stock" in again["errors"][0]
+    assert next(r for r in api.get("/catalog/stock?q=redmi middle"))["count"] == 3
     retailers = "shop_name,mobile,address,opening_balance\nOm Telecom,9123456780,Station Road,250.75\n"
     assert api.post("/data/import/retailers", files={"file": ("r.csv", retailers, "text/csv")})["saved"] == 1
     om = next(r for r in api.get("/retailers?q=om tel"))
@@ -398,3 +401,52 @@ def test_rename_keeps_price_for_other_marks(api, setup):
     assert sorted(names) == ["Realme C5 Display AAA", "Realme C55 Display AAA"]
     assert api.get(f"/catalog/stock/{b['id']}/price")["total"] == 500 * R
     assert api.get(f"/catalog/stock/{a['id']}/price")["total"] == 500 * R
+
+
+def test_bill_keeps_the_balance_of_its_own_day(api, setup):
+    part = api.post("/catalog/stock", {"company": "Oppo", "model_name": "F3", "part_type": "middle"})
+    api.post("/purchases", {"supplier_id": setup["supplier"]["id"], "lines": [{"stock_id": part["id"], "qty": 2, "cost": 50 * R}]})
+    retailer = setup["retailer"]["id"]
+    first = api.post("/sales", {"retailer_id": retailer, "lines": [{"stock_id": part["id"], "qty": 1, "rate": 80 * R}]})
+    then = api.get(f"/retailers/{retailer}")["balance"]
+    api.post("/sales", {"retailer_id": retailer, "lines": [{"stock_id": part["id"], "qty": 1, "rate": 80 * R}]})
+    assert api.get(f"/sales/{first['id']}")["balance_after"] == then          # not today's bigger balance
+    assert api.get(f"/retailers/{retailer}")["balance"] == then + 80 * R
+
+
+def test_undo_delivery_reverses_bill_and_money(api, setup):
+    retailer = setup["retailer"]["id"]
+    before = api.get(f"/retailers/{retailer}")["balance"]
+    rep = api.post("/repairs", {"customer_type": "retailer", "retailer_id": retailer, "phone_model": "A5", "problem": "x"})
+    api.post(f"/repairs/{rep['id']}/deliver", {"final_amount": 500 * R, "paid_now": 200 * R, "mode": "cash"})
+    assert api.get(f"/retailers/{retailer}")["balance"] == before + 300 * R
+    back = api.post(f"/repairs/{rep['id']}/undo-delivery")
+    assert back["status"] == "ready" and back["total"] == 0 and back["history"][-1]["text"] == "Delivery undone"
+    assert api.get(f"/retailers/{retailer}")["balance"] == before
+    api.post(f"/repairs/{rep['id']}/undo-delivery", expect=400)           # only once
+    api.post(f"/repairs/{rep['id']}/deliver", {"final_amount": 450 * R, "paid_now": 0})   # deliver again, right amount
+    assert api.get(f"/retailers/{retailer}")["balance"] == before + 450 * R
+    free = api.post("/repairs", {"customer_type": "direct", "customer_name": "Zero", "phone_model": "A5", "problem": "x"})
+    api.post(f"/repairs/{free['id']}/deliver", {"final_amount": 0, "paid_now": 0})
+    assert api.post(f"/repairs/{free['id']}/undo-delivery")["status"] == "ready"   # nothing to reverse is fine
+
+
+def test_totals_come_from_the_server_not_the_loaded_page(api, setup):
+    retailer = setup["retailer"]["id"]
+    sales = api.get(f"/sales?retailer_id={retailer}&limit=1000")
+    active = [s for s in sales if s["status"] != "cancelled"]
+    totals = api.get(f"/sales/totals?retailer_id={retailer}")
+    assert totals == {"count": len(active), "total": sum(s["total"] for s in active)}
+    assert api.get(f"/sales/totals?retailer_id={retailer}&status=cancelled") == {"count": 0, "total": 0}
+    assert len(api.get(f"/sales?retailer_id={retailer}&limit=1")) == 1
+    first = api.get(f"/retailers/{retailer}/ledger?limit=1")
+    lines = api.get(f"/retailers/{retailer}/ledger?limit=2000")["lines"]
+    live = [l for l in lines if not l.get("reversal") and not l.get("reversed")]
+    kinds = first["summary"]["kinds"]
+    assert kinds["sale"]["count"] == len([l for l in live if l["kind"] == "sale"])
+    assert len(first["lines"]) == 1 and "summary" not in api.get(f"/retailers/{retailer}/ledger?skip=1&limit=1")
+    summary = api.get("/payments/summary")
+    pays = api.get(f"/payments?date_from={summary['date_from']}&date_to={summary['date_to']}&limit=2000")
+    went = sum(p["amount"] for p in pays if p["direction"] == "out" and not p.get("reversed") and not p.get("reversal_of")
+               and p["purpose"] not in ("transfer", "opening", "opening_fix"))
+    assert sum(o["amount"] for o in summary["out_by"]) == went

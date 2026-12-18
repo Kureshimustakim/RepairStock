@@ -45,6 +45,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
     const [mode, setMode] = useState('cash');
     const [password, setPassword] = useState(null);
     const [delivered, setDelivered] = useState(null);
+    const [zeroAsked, setZeroAsked] = useState(false); // a Rs 0 delivery needs a second tap
 
     const update = useSave((body) => patch(`/repairs/${id}`, body), { success: 'Saved' });
     const addPart = useSave((stockId) => post(`/repairs/${id}/parts`, { stock_id: stockId, qty: 1 }), { success: 'Part added from stock' });
@@ -54,7 +55,12 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
     }), {
         success: 'Delivered', onDone: (res) => { setDeliverOpen(false); setDelivered(res); },
     });
+    const undoDeliver = useSave(() => post(`/repairs/${id}/undo-delivery`), {
+        success: 'Delivery undone. The repair is Ready again.', onDone: () => setDelivered(null),
+    });
     const returnPhone = useSave(() => post(`/repairs/${id}/return`), { success: 'Returned without repair. Parts went back to stock.' });
+
+    useEffect(() => setZeroAsked(false), [finalText, deliverOpen]);
 
     // Dropped on "Delivered" on the board: ask for the amount right away
     useEffect(() => {
@@ -217,6 +223,16 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                                 <MessageCircle className="w-4 h-4 mr-1" /> WhatsApp account message
                             </Button>
                         )}
+                        {r.status === 'delivered' && (
+                            <Button variant="ghost" className="w-full text-muted-foreground" loading={undoDeliver.isPending} disabled={undoDeliver.isPending}
+                                onClick={async () => (await askConfirm({
+                                    title: 'Undo this delivery?',
+                                    message: 'The amount and any money taken are reversed (the original stays in history). The repair goes back to Ready so you can deliver it again.',
+                                    confirmText: 'Undo delivery',
+                                })) && undoDeliver.mutate()}>
+                                <Undo2 className="w-4 h-4 mr-1" /> Undo delivery
+                            </Button>
+                        )}
                     </div>
                 </Card>
             )}
@@ -250,7 +266,11 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                         )}
                         {paidAmount > 0 && <ModeToggle value={mode} onChange={setMode} />}
                         {deliverError && <p className="text-xs text-red-700">{deliverError}</p>}
-                        <Button loading={deliver.isPending} className="w-full h-10" disabled={deliver.isPending || !!deliverError} onClick={() => deliver.mutate()}>Confirm delivery</Button>
+                        {zeroAsked && <p className="text-sm text-amber-800 bg-amber-50 rounded-lg p-2">The final amount is ₹0, so nothing is charged for this repair. Tap again if that is right.</p>}
+                        <Button loading={deliver.isPending} className="w-full h-10" disabled={deliver.isPending || !!deliverError}
+                            onClick={() => (finalAmount === 0 && !zeroAsked ? setZeroAsked(true) : deliver.mutate())}>
+                            {zeroAsked ? 'Yes, deliver for ₹0' : 'Confirm delivery'}
+                        </Button>
                     </div>
                 </DialogContent>
             </Dialog>

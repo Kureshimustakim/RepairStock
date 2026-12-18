@@ -25,7 +25,9 @@ export default function BillView({ kind }) {
     const cancelled = bill.status === 'cancelled';
     const pdfPath = `/documents/sale/${id}`;
     const sendWhatsApp = () => {
-        const outstanding = party?.balance ?? 0;
+        // The balance saved with this bill, so an old bill sent today still
+        // shows the figures of its own day (older servers: today's balance).
+        const outstanding = bill.balance_after ?? party?.balance ?? 0;
         openWhatsApp(party?.mobile || bill.retailer_mobile, accountMessage({
             retailerName: bill.retailer_name, title: `Bill #${bill.bill_no}`, shop,
             entries: bill.lines.map((l) => ({ label: `${l.qty} x ${l.label}`, amount: l.amount })),

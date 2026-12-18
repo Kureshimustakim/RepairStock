@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { FileText, Plus, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Avatar, Chip, DateRangeField, Empty, Loading, PageHeader, SearchBox, StickyTop, rangeText, useDebounced, useSort } from '@/shared/components';
@@ -9,6 +9,7 @@ import { rupee, rupeeShort, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { useIsDesktop } from '@/shared/lib/useMedia';
 
+const PAGE = 50;
 const STATUS = [['', 'All'], ['active', 'Active'], ['cancelled', 'Cancelled']];
 
 /** Every sale bill and purchase, with search by bill number or name. */
@@ -25,22 +26,27 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
     const dq = useDebounced(q);
     const isSale = tab === 'sales';
     const path = isSale ? '/sales' : '/purchases';
-    const { data = [], isLoading } = useQuery({
+    const filters = { q: dq, date_from: from, date_to: to, status };
+    const list = useInfiniteQuery({
         queryKey: [path, 'list', dq, from, to, status],
-        queryFn: () => get(path, { q: dq, date_from: from, date_to: to, status, limit: 300 }),
+        queryFn: ({ pageParam = 0 }) => get(path, { ...filters, skip: pageParam, limit: PAGE }),
+        getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : undefined),
+        initialPageParam: 0,
     });
+    const data = list.data?.pages.flat() ?? [];
+    const isLoading = list.isLoading;
+    // Header count and total of every matching bill, not only the pages loaded
+    const { data: totals } = useQuery({ queryKey: [path, 'totals', dq, from, to, status], queryFn: () => get(`${path}/totals`, filters) });
     const desktop = useIsDesktop();
     const party = (b) => (isSale ? b.retailer_name : b.supplier_name) || '';
     const { rows, th } = useSort(data, {
         bill: (b) => b.bill_no, date: (b) => b.date, party: (b) => party(b).toLowerCase(), total: (b) => b.total,
         due: (b) => (b.status === 'cancelled' ? -1 : b.total - (b.paid_now || 0)),
     }, ['party']);
-    const active = data.filter((b) => b.status !== 'cancelled');
-    const total = active.reduce((s, b) => s + b.total, 0);
 
     return (
         <div className="space-y-4">
-            <PageHeader title="Bills" subtitle={`${active.length} ${isSale ? 'sale bills' : 'purchases'} · ${rupeeShort(total)}`}
+            <PageHeader title="Bills" subtitle={totals ? `${totals.count} ${isSale ? 'sale bills' : 'purchases'} · ${rupeeShort(totals.total)}` : ' '}
                 actions={<Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'Sale' : 'Purchase'}</Button>} />
             <StickyTop className="space-y-3 -mb-1">
             <div className="flex gap-1.5">
@@ -129,6 +135,11 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                             </button>
                         );
                     })}
+                </div>
+            )}
+            {list.hasNextPage && (
+                <div className="text-center">
+                    <Button variant="outline" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>Load more</Button>
                 </div>
             )}
         </div>
