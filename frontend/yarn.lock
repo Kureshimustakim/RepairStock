@@ -1097,10 +1097,10 @@
   resolved "https://registry.npmjs.org/@bcoe/v8-coverage/-/v8-coverage-0.2.3.tgz"
   integrity sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==
 
-"@capacitor/android@^7.6.8":
-  version "7.6.8"
-  resolved "https://registry.yarnpkg.com/@capacitor/android/-/android-7.6.8.tgz#1ca006dd396d3b8c35f558731362d3747da83c7f"
-  integrity sha512-N5LXe1ls+TA0mq+RhtyDdP1JISzAAI+OuLGL3G7OWQxfQQOZYkiEjEJMYqMV6JR421IqpRsYj08JOfC0PFC3NA==
+"@capacitor/android@^7.6.11":
+  version "7.6.11"
+  resolved "https://registry.yarnpkg.com/@capacitor/android/-/android-7.6.11.tgz#f462365301b98ec645862f71767dd019c11ef706"
+  integrity sha512-ukNpc4yWUAn6p69kL6PbhtdyCc0bhA5+0RJ2P1wb+6HsBl0/p/YH3qI7bfjNLorSxPUm5eyqO80w/c4ylvkH6w==
 
 "@capacitor/app@7":
   version "7.1.2"
@@ -1148,10 +1148,10 @@
     tslib "^2.4.0"
     xml2js "^0.5.0"
 
-"@capacitor/cli@^7.6.8":
-  version "7.6.8"
-  resolved "https://registry.yarnpkg.com/@capacitor/cli/-/cli-7.6.8.tgz#2057e345192dde1a06f2b62ad8ae809be917fb57"
-  integrity sha512-sJYLoSS1wVHjDPwRc0grtNZcQZnkQc7TJKoVZdHL2HI5TPCq+27WBrMAo0mXvQQSH2axPYCz5cyRrcqqakOvxQ==
+"@capacitor/cli@^7.6.11":
+  version "7.6.11"
+  resolved "https://registry.yarnpkg.com/@capacitor/cli/-/cli-7.6.11.tgz#bbfed77322147ebcccce2eb471a1e3c70dbc1bd8"
+  integrity sha512-rmbToOSlm4xGB06kH45U8aFgFsVF0tOMsrgr7YpJlaRDaO/F1tf0dTOWnKsOLfOVPF4e+V2qGv4I0AmLokynPw==
   dependencies:
     "@ionic/cli-framework-output" "^2.2.8"
     "@ionic/utils-subprocess" "^3.0.1"
@@ -1171,10 +1171,10 @@
     tslib "^2.8.1"
     xml2js "^0.6.2"
 
-"@capacitor/core@^7.6.8":
-  version "7.6.8"
-  resolved "https://registry.yarnpkg.com/@capacitor/core/-/core-7.6.8.tgz#bf6c3e9f8b08967eadff500bfb11467028e0462f"
-  integrity sha512-x1xfxvNcTSnj6OoYaAB0n0a0HRvi5f2YjcVnMLxpMhbHDgGDAzzN9z8cnPCYV+SKTvqGF1hezHm82Op32XaAGg==
+"@capacitor/core@^7.6.11":
+  version "7.6.11"
+  resolved "https://registry.yarnpkg.com/@capacitor/core/-/core-7.6.11.tgz#8ec67ca90b451802ef10c1524e1ae10097e7339a"
+  integrity sha512-A5nsGGrbne4G067p67H+wT0Nu46kIuWC8vMm0fButl8R7ia7x+j+pwAjEVfkz7ilPu6C0Ab3gwNhLIWp0kLXfQ==
   dependencies:
     tslib "^2.1.0"
 

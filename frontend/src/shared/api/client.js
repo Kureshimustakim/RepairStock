@@ -1,8 +1,15 @@
 import axios from 'axios';
 import { getSecureToken, removeToken } from '@/shared/lib/security';
 
-// Backend address: ?api=... (saved), REACT_APP_BACKEND_URL, or same host :8000.
+// Backend address. Released builds (website and phone app) use only the
+// address set at build time (REACT_APP_BACKEND_URL): a link like ?api=...
+// must never be able to send the login to another server. Local development
+// may still switch with ?api=... (saved), or use the same host :8000.
 function backendUrl() {
+    if (process.env.NODE_ENV === 'production' && process.env.REACT_APP_BACKEND_URL) {
+        localStorage.removeItem('dynamic_backend_url'); // left by an older build
+        return process.env.REACT_APP_BACKEND_URL;
+    }
     const params = new URLSearchParams(window.location.search);
     const fromQuery = params.get('api');
     if (fromQuery) {
