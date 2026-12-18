@@ -4,6 +4,10 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Safer saves: clear message for a bad date; very large amounts or quantities are refused; no new bills or repairs for inactive retailers or suppliers; a sale or purchase line needs a typed rate; one name per retailer or supplier.
+- Correct count on a part at 0 stock values the found pieces at the last cost paid (or asks for the cost).
+- Print on a computer opens its tab right away; if the browser blocks it, the PDF is saved instead.
+- Server API documentation pages are off; login tokens handled by PyJWT; axios and React Router upgraded.
 - Security: the website and phone app only talk to the shop's own server; Capacitor and server packages with known flaws upgraded.
 - Changing the password logs out every other phone and computer; this one stays signed in.
 - Expense dates must be real and not in the future.
