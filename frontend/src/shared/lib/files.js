@@ -72,7 +72,9 @@ export async function downloadCsv(path, fileName) {
     }
 }
 
-/** Export my data: a zip of CSV files. */
+/** Export my data: a zip of CSV files. Returns true once the file was
+ * downloaded (website) or handed to an app in the Share sheet (phone);
+ * false if it failed or the Share sheet was closed without choosing. */
 export async function downloadZip(path, fileName) {
     try {
         const data = await fetchBinary(path);
@@ -81,8 +83,14 @@ export async function downloadZip(path, fileName) {
         } else {
             browserDownload(data, fileName, 'application/zip');
         }
+        return true;
     } catch (e) {
-        toast.error(getErrorMessage(e, 'Export failed'));
+        if (/cancel/i.test(e?.message || '')) {
+            toast.info('Backup not saved');
+        } else {
+            toast.error(getErrorMessage(e, 'Export failed'));
+        }
+        return false;
     }
 }
 

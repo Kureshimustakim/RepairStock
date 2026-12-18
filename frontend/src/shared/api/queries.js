@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { get, isAlreadySaved, newSaveScope, withSaveScope } from '@/shared/api/client';
+import { get, isAlreadySaved, newSaveScope, post, withSaveScope } from '@/shared/api/client';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { downloadZip } from '@/shared/lib/files';
 import { todayISO } from '@/shared/lib/format';
@@ -61,7 +61,11 @@ export function backupText(status) {
 export function useBackup() {
     const qc = useQueryClient();
     return async () => {
-        await downloadZip('/data/export', `repairstock-data-${todayISO()}.zip`);
+        // The reminder only resets once the file was really saved or shared.
+        const saved = await downloadZip('/data/export?record=false', `repairstock-data-${todayISO()}.zip`);
+        if (saved) {
+            try { await post('/data/backup-done'); } catch { /* the file is saved; the reminder catches up next time */ }
+        }
         qc.invalidateQueries({ queryKey: ['/data/backup-status'] });
     };
 }

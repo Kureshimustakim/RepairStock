@@ -107,4 +107,8 @@ async def change_password(db, user_id: str, current: str, new: str) -> None:
     ok, error = security.validate_password_strength(new)
     if not ok:
         raise BusinessError(error)
-    await db.users.update_one({"id": user_id}, {"$set": {"hashed_password": security.get_password_hash(new)}})
+    await db.users.update_one({"id": user_id}, {"$set": {
+        "hashed_password": security.get_password_hash(new),
+        # Every login made before this moment stops working (see api/deps.py).
+        "password_changed_at": int(_now().timestamp()),
+    }})

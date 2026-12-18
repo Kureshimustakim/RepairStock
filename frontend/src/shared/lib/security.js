@@ -109,9 +109,15 @@ export function setSecureToken(token, remember = false) {
   }
 }
 
+/** Swap in a new token, kept the same way as the current login (remembered or not). */
+export function replaceToken(token) {
+  setSecureToken(token, localStorage.getItem(PERSISTENT_FLAG_KEY) === '1');
+}
+
 /**
  * Get token securely
  */
+
 export function getSecureToken() {
   try {
     const storage = getActiveStorage();

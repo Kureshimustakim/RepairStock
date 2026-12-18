@@ -31,9 +31,16 @@ async def backup_status():
     return await backup.backup_status(db_manager.db)
 
 
+@router.post("/backup-done")
+async def backup_done():
+    """The app saved or shared the export file: the backup counts from now."""
+    await backup.mark_backup_done(db_manager.db)
+    return await backup.backup_status(db_manager.db)
+
+
 @router.get("/export")
-async def export_all():
-    buf = await backup.export_zip(db_manager.db)
+async def export_all(record: bool = True):
+    buf = await backup.export_zip(db_manager.db, record=record)
     return StreamingResponse(
         buf, media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="repairstock-data-{today()}.zip"'},

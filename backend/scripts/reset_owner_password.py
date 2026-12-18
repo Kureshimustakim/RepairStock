@@ -11,6 +11,7 @@ clears any login lock. The owner then logs in with the new password.
 import asyncio
 import getpass
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -40,7 +41,10 @@ async def main():
     if getpass.getpass("Type it again: ") != new:
         print("The two passwords are different. Nothing changed.")
         return
-    await db.users.update_one({"id": owner["id"]}, {"$set": {"hashed_password": security.get_password_hash(new)}})
+    await db.users.update_one({"id": owner["id"]}, {"$set": {
+        "hashed_password": security.get_password_hash(new),
+        "password_changed_at": int(time.time()),  # every device must log in again
+    }})
     await db.login_failures.delete_many({})  # clear every wrong-password lock
     print("Password changed. The owner can log in now.")
     await db_manager.close_database_connection()

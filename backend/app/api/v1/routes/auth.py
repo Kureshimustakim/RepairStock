@@ -1,10 +1,11 @@
 """HTTP routes for login and the owner account. The rules (wrong-password
 lock, password strength) live in app/services/auth.py."""
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
+from jose import jwt
 
 from app.api import deps
 from app.core import security
@@ -69,6 +70,13 @@ async def get_me(owner: User = Depends(deps.get_owner)):
 
 
 @router.post("/change-password")
-async def change_password(body: ChangePasswordRequest, owner: User = Depends(deps.get_owner)):
+async def change_password(body: ChangePasswordRequest, owner: User = Depends(deps.get_owner),
+                          token: str = Depends(deps.oauth2_scheme)):
+    """Other devices are logged out; this one gets a fresh token of the same
+    kind as its old one ("Keep me signed in" = 30 days, otherwise the normal
+    length), matching what the app stores on its side."""
     await service.change_password(db_manager.db, owner.id, body.current_password, body.new_password)
-    return {"message": "Password changed"}
+    left = jwt.get_unverified_claims(token).get("exp", 0) - datetime.now(timezone.utc).timestamp()
+    normal = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    expires = timedelta(days=30) if left > normal.total_seconds() else normal
+    return {"message": "Password changed", "access_token": security.create_access_token({"sub": owner.id}, expires_delta=expires)}

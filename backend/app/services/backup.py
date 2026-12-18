@@ -37,9 +37,16 @@ async def backup_status(db) -> dict:
     return {"last_at": doc.get("last_at"), "days": days, "has_data": has_data}
 
 
-async def export_zip(db) -> io.BytesIO:
+async def mark_backup_done(db) -> None:
+    """Remember today's backup, for the reminder."""
+    await db.app_state.update_one({"_id": "backup"}, {"$set": {"last_at": now_iso(), "date": today()}}, upsert=True)
+
+
+async def export_zip(db, record: bool = True) -> io.BytesIO:
     """Export my data: a zip of CSV files (amounts in rupees) plus a full
-    JSON copy under backup/. Records the export for the reminder."""
+    JSON copy under backup/. With record=False the app marks the backup done
+    itself, only once the file has really been saved or shared; older apps
+    don't ask for that, so their export still counts straight away."""
     expenses = [p async for p in db.payments.find({"purpose": "expense"}, {"_id": 0}).sort("date", 1)]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -59,6 +66,7 @@ async def export_zip(db) -> io.BytesIO:
                 continue
             docs = [d async for d in db[name].find({})]
             zf.writestr(f"backup/{name}.json", json_util.dumps(docs, json_options=json_util.RELAXED_JSON_OPTIONS))
-    await db.app_state.update_one({"_id": "backup"}, {"$set": {"last_at": now_iso(), "date": today()}}, upsert=True)
+    if record:
+        await mark_backup_done(db)
     buf.seek(0)
     return buf

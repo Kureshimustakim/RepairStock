@@ -1,5 +1,7 @@
 """Money in and out, always Cash or GPay: retailer payments, supplier
 payments, expenses, opening balances and the Cash/GPay flow."""
+from datetime import date
+
 from app.db.session import transaction
 from app.services import cash, ledger, reversal
 from app.core.constants import EXPENSE_CATEGORIES, MODES
@@ -38,14 +40,30 @@ async def pay_supplier(db, body: PartyPayment):
     return await party_payment(db, "supplier", body)
 
 
+def expense_date(value) -> str:
+    """The expense's day: a real YYYY-MM-DD date, not in the future (empty = today)."""
+    if not value:
+        return today()
+    try:
+        day = date.fromisoformat(value)
+    except (TypeError, ValueError):
+        raise BusinessError("Choose a valid date")
+    if len(value) != 10 or day.isoformat() != value:
+        raise BusinessError("Choose a valid date")
+    if value > today():
+        raise BusinessError("The expense date can't be in the future")
+    return value
+
+
 async def add_expense(db, body: ExpenseIn):
     if body.category not in EXPENSE_CATEGORIES:
         raise BusinessError("Choose an expense category")
+    day = expense_date(body.date)
     pay_id = new_id()
     async with transaction() as s:
         return await cash.record(
             db, "out", body.mode, body.amount, purpose="expense", category=body.category,
-            ref_type="payment", ref_id=pay_id, note=clean(body.note) or None, date=body.date or today(),
+            ref_type="payment", ref_id=pay_id, note=clean(body.note) or None, date=day,
             payment_id=pay_id, session=s,
         )
 

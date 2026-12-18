@@ -30,4 +30,8 @@ async def get_owner(token: str = Depends(oauth2_scheme)) -> User:
     user = await db_manager.db.users.find_one({"id": user_id}, {"_id": 0})
     if user is None or user.get("role") != "admin":
         raise credentials_exception
+    # After a password change, logins made before it (other phones, other
+    # computers) must log in again with the new password.
+    if int(payload.get("iat") or 0) < int(user.get("password_changed_at") or 0):
+        raise credentials_exception
     return User(**user)
