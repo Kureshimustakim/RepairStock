@@ -224,3 +224,15 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phone menu: shop header, Work / People / Money groups with live numbers, backup, Logout asks first, app version and update
 - [x] APK workflow: Gradle downloads kept between runs; build retried when Maven Central answers 429
 - [x] Undone on 2026-12-15 (owner's choice): the floating menu redesign and the in-app download/install; the app is back to 1.0.28. Releases 1.0.29 and 1.0.31 deleted.
+
+## Audit fixes (2026-12-18; audit score 74/100, groups 1-3 done, LOW items wait for the owner)
+- [x] H1 released builds ignore `?api=`; H3 Capacitor 7.6.11; H2 server packages with known flaws upgraded
+- [x] M1 expense date must be real and not in the future
+- [x] M2 backup reminder resets only after the file is downloaded or shared (`?record=false` + `POST /data/backup-done`; old apps unchanged)
+- [x] M3 password change logs out every other device (token `iat` vs `password_changed_at`); this device gets a new token
+- [x] M4 Money, Bills, ledger load in pages (Load more); totals from the server (`/sales/totals`, `/purchases/totals`, ledger `summary`, money `out_by`)
+- [x] M5 Rs 0 delivery needs a second tap; Undo delivery (`POST /repairs/{id}/undo-delivery`)
+- [x] M6 stock import refuses parts already in stock
+- [x] M7 WhatsApp bill message uses the balance of the bill's own day
+- [ ] H4 broken Update button in 1.0.28 (not in this round)
+- [ ] Group 4: LOW items (L1-L15), after the owner confirms

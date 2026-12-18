@@ -4,6 +4,14 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Security: the website and phone app only talk to the shop's own server; Capacitor and server packages with known flaws upgraded.
+- Changing the password logs out every other phone and computer; this one stays signed in.
+- Expense dates must be real and not in the future.
+- The backup reminder resets only once the backup file is really saved or shared.
+- Long lists (Money, Bills, retailer and supplier ledgers) load in pages with Load more; their totals and counts cover everything, not just the first 300 rows.
+- Repairs: delivering for Rs 0 asks for a second tap; a delivered repair can be undone (amount and money reversed, back to Ready).
+- Importing stock for parts already in stock is refused, so importing the same file twice no longer doubles the counts.
+- The WhatsApp message for an old bill shows the balance of that bill's day.
 - New phone menu (☰): pages grouped with live numbers (open repairs, low stock, to get, to pay, Cash and GPay), backup button, app version; Logout now asks first.
 - The phone app tells you when a new version is ready and downloads it with one tap (Update / Later).
 - Fixed: renaming a stock part no longer leaves a duplicate in the price list. New phone bottom bar: sliding white pill on the open tab and a separate round + button.
