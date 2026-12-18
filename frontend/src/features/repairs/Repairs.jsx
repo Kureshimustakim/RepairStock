@@ -55,9 +55,19 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
             ) : <>
             <StickyTop className="space-y-3 mb-1">
                 <SearchBox value={q} onChange={setQ} placeholder="Token, name, phone or model" />
-                <div className={cn('flex gap-1.5 pb-1', inSplit ? 'lg:flex-wrap overflow-x-auto lg:overflow-visible' : 'overflow-x-auto')}>
+                <div className={cn('flex gap-1.5 pb-1 overflow-x-auto', inSplit && 'lg:hidden')}>
                     {FILTERS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setParams({ status: key })}>{label}</Chip>)}
                 </div>
+                {/* Computer, beside the details: all filters on one line */}
+                {inSplit && (
+                    <div className="hidden lg:flex p-1 rounded-full bg-card shadow-sm" role="group" aria-label="Status">
+                        {FILTERS.map(([key, label]) => (
+                            <button key={key} type="button" onClick={() => setParams({ status: key })} aria-pressed={status === key}
+                                className={cn('flex-1 h-7 px-1 rounded-full text-[11.5px] font-medium whitespace-nowrap transition-colors',
+                                    status === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}>{label}</button>
+                        ))}
+                    </div>
+                )}
             </StickyTop>
             {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty icon={Wrench} text={q ? 'No repair matches your search.' : 'No repairs here.'}>
                     {!q && <Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New repair</Button>}

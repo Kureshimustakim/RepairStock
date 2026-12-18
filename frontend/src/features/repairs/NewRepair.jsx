@@ -24,7 +24,7 @@ export default function NewRepair() {
     const ready = f.phone_model.trim() && f.problem.trim() && (type === 'retailer' ? retailer : f.customer_name.trim()) && !Number.isNaN(toPaise(f.estimate));
 
     return (
-        <div className="max-w-xl lg:max-w-5xl">
+        <div className="max-w-xl lg:max-w-none">
             <PageHeader title="New repair" back />
             <Card className="lg:p-6">
                 <form className="space-y-3 lg:space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) save.mutate(); }}>

@@ -4,6 +4,7 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Computer: neater layout. Soft gradient top bar lined up with the page, same edges on every page, more on Home without scrolling, Repairs filters on one line, Stock search and buttons on one row, tidier Money page, wider bill and repair forms.
 - Update button downloads the new version inside the app (with %), then Android's Install screen opens.
 - Saved files (samples, backups, PDFs) show a 'Download complete' notification in the phone's bar; tap it to open the file.
 - Adding a part that is already in stock with pieces is refused instead of counting them twice.

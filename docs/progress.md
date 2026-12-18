@@ -240,3 +240,4 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Saved files show a 'Download complete' notification in the phone's bar (tap to open); Android 13+ asks once for notifications
 - [x] Duplicate check: adding a part already in stock with a count is refused (no double counting); all other saves already deduped
 - [x] Phone Home: RepairStock name and mark at the top; the menu stays as it was (owner's choice)
+- [x] Computer layout tidy-up (owner kept the black-and-white look): soft gradient top bar lined up with the page; same left and right edges on every page; shorter Home top box and equal-height cards; Repairs filters on one line; full-height details box; Stock toolbar on one row, Mark / Quality hidden when unused; Money title, Cancel column, By day spacing; sale, purchase and repair forms full width

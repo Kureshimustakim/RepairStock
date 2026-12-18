@@ -161,7 +161,7 @@ export default function Money() {
 
     return (
         <div className="space-y-3 lg:space-y-4">
-            <PageHeader title="Cash and GPay" />
+            <PageHeader title="Money" subtitle="Cash and GPay" />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <Button variant="outline" onClick={() => navigate('/payments/pay-supplier')}><Truck className="w-4 h-4 mr-1" /> Pay supplier</Button>
                 <Button variant="outline" onClick={() => navigate('/expenses/new')}><ReceiptIndianRupee className="w-4 h-4 mr-1" /> Expense</Button>
@@ -193,13 +193,13 @@ export default function Money() {
                 <Card title="By day">
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
-                            <thead><tr className="text-muted-foreground text-xs"><th className="text-left font-medium py-1">Date</th><th className="text-right font-medium">Cash in</th><th className="text-right font-medium">Cash out</th><th className="text-right font-medium">GPay in</th><th className="text-right font-medium">GPay out</th></tr></thead>
+                            <thead><tr className="text-muted-foreground text-xs"><th className="text-left font-medium py-1">Date</th><th className="text-right font-medium pl-2">Cash in</th><th className="text-right font-medium pl-2">Cash out</th><th className="text-right font-medium pl-2">GPay in</th><th className="text-right font-medium pl-2">GPay out</th></tr></thead>
                             <tbody>
                                 {summary.days.map((d) => (
                                     <tr key={d.date} className="border-t border-border tabular-nums">
-                                        <td className="py-1.5">{shortDate(d.date)}</td>
-                                        <td className="text-right text-green-700">{rupee(d.cash.in)}</td><td className="text-right text-red-700">{rupee(d.cash.out)}</td>
-                                        <td className="text-right text-green-700">{rupee(d.gpay.in)}</td><td className="text-right text-red-700">{rupee(d.gpay.out)}</td>
+                                        <td className="py-1.5 whitespace-nowrap">{shortDate(d.date).replace(/ \d{4}$/, '')}</td>
+                                        <td className="text-right pl-2 text-green-700">{rupee(d.cash.in)}</td><td className="text-right pl-2 text-red-700">{rupee(d.cash.out)}</td>
+                                        <td className="text-right pl-2 text-green-700">{rupee(d.gpay.in)}</td><td className="text-right pl-2 text-red-700">{rupee(d.gpay.out)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -213,7 +213,7 @@ export default function Money() {
                     <div className="-mx-4 -mb-4 overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-xs text-muted-foreground border-y border-border">
-                                <tr>{th('date', 'Date')}{th('what', 'What')}{th('party', 'Party')}{th('mode', 'Mode')}<th className="p-3 text-left font-medium">Note</th>{th('amount', 'Amount', true)}<th className="p-3" /></tr>
+                                <tr>{th('date', 'Date')}{th('what', 'What')}{th('party', 'Party')}{th('mode', 'Mode')}<th className="p-3 text-left font-medium">Note</th>{th('amount', 'Amount', true)}<th className="p-3 w-24"><span className="sr-only">Cancel</span></th></tr>
                             </thead>
                             <tbody>
                                 {sorted.map((p) => (

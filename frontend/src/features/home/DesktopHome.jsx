@@ -66,15 +66,15 @@ function Hero({ data, shop }) {
     const today = new Date(`${data.date}T00:00:00`);
     const total = Object.values(data.today_in).reduce((s, v) => s + v, 0);
     return (
-        <section className="item-in bg-card rounded-3xl p-7 grid grid-cols-[1fr_auto_minmax(260px,320px)] gap-10 items-center">
+        <section className="item-in bg-card rounded-3xl px-7 py-5 grid grid-cols-[1fr_auto_minmax(260px,320px)] gap-10 items-center">
             <div className="min-w-0">
                 <p className="text-sm text-muted-foreground font-medium truncate">{shop?.shop_name || 'RepairStock'}</p>
-                <h1 className="text-4xl font-bold tracking-tight mt-1">{today.toLocaleDateString('en-IN', { weekday: 'long' })}</h1>
+                <h1 className="text-3xl font-bold tracking-tight mt-0.5">{today.toLocaleDateString('en-IN', { weekday: 'long' })}</h1>
                 <p className="text-sm text-muted-foreground mt-1">{today.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
             </div>
             <div className="text-right">
                 <p className="text-xs text-muted-foreground font-medium">Taken in today</p>
-                <p className="text-5xl font-bold tabular-nums tracking-tight mt-1"><CountUp value={total} format={rupeeShort} step={100} /></p>
+                <p className="text-4xl font-bold tabular-nums tracking-tight mt-1"><CountUp value={total} format={rupeeShort} step={100} /></p>
             </div>
             <div className="space-y-2.5">
                 {BREAKDOWN.map(([key, label, dot]) => (
@@ -99,7 +99,7 @@ function WeekStrip({ week, todayISO }) {
                 const future = d.date > todayISO;
                 return (
                     <div key={d.date} title={`${rupee(d.money_in)} in · ${d.received} received · ${d.delivered} delivered`}
-                        className={cn('item-in rounded-3xl p-3 flex flex-col items-center gap-1.5 transition-colors',
+                        className={cn('item-in rounded-3xl py-2.5 px-3 flex flex-col items-center gap-1 transition-colors',
                             on ? 'bg-foreground text-white shadow-lg' : 'bg-card', future && 'opacity-50')}>
                         <span className={cn('text-xs font-medium', on ? 'text-white/70' : 'text-muted-foreground')}>{day.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
                         <Ring value={d.money_in} max={max} on={on}>{day.getDate()}</Ring>
@@ -127,9 +127,9 @@ export default function DesktopHome({ data, shop, remindBackup, backupLabel, onB
             <Hero data={data} shop={shop} />
             <WeekStrip week={data.week} todayISO={data.date} />
 
-            <div className="grid grid-cols-3 gap-5 items-start">
+            <div className="grid grid-cols-3 gap-5 items-stretch">
                 <Panel title="Phones in shop" note={`${phones} open`} to="/repairs/new" plus>
-                    <div className="space-y-3">
+                    <div className="space-y-4">
                         {[['received', 'Received', 'bg-[#257de0]'], ['in_repair', 'In Repair', 'bg-[#f47230]'], ['ready', 'Ready to deliver', 'bg-[#00b894]']].map(([key, label, color]) => (
                             <Link key={key} to={`/repairs?status=${key}`} className="block group">
                                 <span className="flex justify-between text-sm mb-1.5">
@@ -158,7 +158,7 @@ export default function DesktopHome({ data, shop, remindBackup, backupLabel, onB
                     </div>
                 </Panel>
 
-                <div className="space-y-5">
+                <div className="flex flex-col gap-5">
                     <Panel title="Cash and GPay" note="In hand now" to="/money">
                         <p className={cn('text-3xl font-bold tabular-nums tracking-tight', balanceClass(money))}><CountUp value={money} format={rupeeShort} step={100} /></p>
                         <div className="grid grid-cols-2 gap-2 mt-3">
@@ -171,7 +171,7 @@ export default function DesktopHome({ data, shop, remindBackup, backupLabel, onB
                         </div>
                     </Panel>
                     <Panel title={<span className="flex items-center gap-2"><AlertTriangle size={16} className="text-amber-500" /> Low stock</span>}
-                        note={`${data.low_stock.count} parts`} to="/stock?low=1">
+                        note={`${data.low_stock.count} parts`} to="/stock?low=1" className="flex-1">
                         <div className="space-y-1.5">
                             {data.low_stock.items.map((r) => (
                                 <div key={r.id} className="flex justify-between text-sm">

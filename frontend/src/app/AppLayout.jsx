@@ -80,8 +80,8 @@ export default function AppLayout({ children, onLogout }) {
             <div className="flex-1 flex flex-col min-w-0">
                 <DesktopTopBar nav={TOP_NAV} isActive={isActive} shop={shop} quickActions={QUICK_ACTIONS} onPick={navigate} onLogout={onLogout} />
 
-                <main className="flex-1 overflow-y-auto">
-                    <div className={cn('page-enter', settled && 'settled', 'p-4 lg:px-8 lg:pt-3 lg:pb-10 max-w-[1400px] mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))]')}>{!isForm && <UpdateBanner />}{children}</div>
+                <main className="flex-1 overflow-y-auto lg:[scrollbar-gutter:stable_both-edges]">
+                    <div className={cn('page-enter', settled && 'settled', 'p-4 lg:px-8 lg:pt-5 lg:pb-10 max-w-[1400px] mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))]')}>{!isForm && <UpdateBanner />}{children}</div>
                 </main>
             </div>
 

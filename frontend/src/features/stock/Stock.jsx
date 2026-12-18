@@ -96,19 +96,38 @@ export default function Stock() {
     const clearAll = () => { setParams({}); setPartType(''); setCompany(''); setSort({ by: 'category', desc: false }); };
     const iconBtn = (active) => cn('pressable w-9 h-9 flex items-center justify-center', active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted');
 
+    const filterButton = (
+        <button onClick={() => setFilterOpen(true)}
+            className="pressable relative h-10 px-3 rounded-md lg:rounded-full lg:px-4 border border-input bg-white flex items-center gap-1.5 text-sm font-medium hover:border-primary/50">
+            <SlidersHorizontal size={17} /> Filter
+            {activeFilters.length > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center">{activeFilters.length}</span>
+            )}
+        </button>
+    );
+    // Mark / Quality columns only when some part uses them
+    const hasMark = rows.some((r) => r.mark);
+    const hasQuality = rows.some((r) => r.quality);
+
     return (
         <div className="space-y-3">
             <PageHeader title="Stock" subtitle={tab === 'stock' ? `${totalCount} pieces · ${rupeeShort(totalValue)} at cost` : 'Damaged parts'}
                 actions={tab === 'stock' && <Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Part</Button>} />
             <div className="flex items-center justify-between gap-2">
-                <div className="flex p-1 rounded-xl bg-muted text-sm font-medium" role="tablist">
+                <div className="flex p-1 rounded-xl bg-muted text-sm font-medium flex-shrink-0" role="tablist">
                     {[['stock', 'Stock', {}], ['damaged', 'Damaged', { tab: 'damaged' }]].map(([key, label, p]) => (
                         <button key={key} role="tab" aria-selected={tab === key} onClick={() => setParams(p)}
                             className={cn('px-4 h-8 rounded-lg transition-colors', tab === key ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground')}>{label}</button>
                     ))}
                 </div>
                 {tab === 'stock' && (
-                    <div className="flex items-center gap-2">
+                    <div className="hidden lg:flex flex-1 min-w-0 items-center gap-2 mx-2">
+                        <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Search model, mark, quality" /></div>
+                        {filterButton}
+                    </div>
+                )}
+                {tab === 'stock' && (
+                    <div className="flex items-center gap-2 flex-shrink-0">
                         <div className="flex rounded-xl border border-border overflow-hidden bg-card">
                             <button aria-label="List view" onClick={() => setView('list')} className={iconBtn(view === 'list')}><LayoutList size={17} /></button>
                             <button aria-label="Table view" onClick={() => setView('table')} className={iconBtn(view === 'table')}><Table2 size={17} /></button>
@@ -123,16 +142,10 @@ export default function Stock() {
 
             {tab === 'damaged' ? <Damaged /> : (
                 <>
-                    <StickyTop className="space-y-2 -mb-1">
-                        <div className="flex gap-2">
+                    <StickyTop className="space-y-2 -mb-1 lg:static lg:p-0 lg:m-0 lg:bg-transparent lg:backdrop-blur-none lg:empty:hidden">
+                        <div className="flex gap-2 lg:hidden">
                             <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Search model, mark, quality" /></div>
-                            <button onClick={() => setFilterOpen(true)}
-                                className="pressable relative h-10 px-3 rounded-md border border-input bg-white flex items-center gap-1.5 text-sm font-medium hover:border-primary/50">
-                                <SlidersHorizontal size={17} /> Filter
-                                {activeFilters.length > 0 && (
-                                    <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center">{activeFilters.length}</span>
-                                )}
-                            </button>
+                            {filterButton}
                         </div>
                         {activeFilters.length > 0 && (
                             <div className="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -171,7 +184,7 @@ export default function Stock() {
                             <table className="w-full text-sm min-w-[680px]">
                                 <thead className="bg-muted/50 text-xs text-muted-foreground">
                                     <tr>
-                                        {th('category', 'Category')}{th('company', 'Company')}{th('model', 'Model')}{th(null, 'Mark')}{th(null, 'Quality')}
+                                        {th('category', 'Category')}{th('company', 'Company')}{th('model', 'Model')}{hasMark && th(null, 'Mark')}{hasQuality && th(null, 'Quality')}
                                         {th('count', 'Count', true)}{th(null, 'Avg cost', true)}{th('value', 'Value', true)}
                                     </tr>
                                 </thead>
@@ -181,8 +194,8 @@ export default function Stock() {
                                             <td className="p-2.5 whitespace-nowrap">{partTypeLabel(meta, row.part_type)}</td>
                                             <td className="p-2.5 whitespace-nowrap">{row.company || '-'}</td>
                                             <td className="p-2.5 whitespace-nowrap font-medium">{row.model_name}</td>
-                                            <td className="p-2.5 whitespace-nowrap">{row.mark || '-'}</td>
-                                            <td className="p-2.5 whitespace-nowrap">{row.quality || '-'}</td>
+                                            {hasMark && <td className="p-2.5 whitespace-nowrap">{row.mark || '-'}</td>}
+                                            {hasQuality && <td className="p-2.5 whitespace-nowrap">{row.quality || '-'}</td>}
                                             <td className={cn('p-2.5 text-right font-semibold tabular-nums', countClass(row))}>{row.count}</td>
                                             <td className="p-2.5 text-right tabular-nums">{rupee(row.avg_cost)}</td>
                                             <td className="p-2.5 text-right tabular-nums">{rupee(row.total_cost)}</td>
@@ -191,7 +204,7 @@ export default function Stock() {
                                 </tbody>
                                 <tfoot className="bg-muted/50 font-medium">
                                     <tr className="border-t border-border">
-                                        <td className="p-2.5" colSpan={5}>Total</td>
+                                        <td className="p-2.5" colSpan={3 + hasMark + hasQuality}>Total</td>
                                         <td className="p-2.5 text-right tabular-nums">{rows.reduce((s, r) => s + r.count, 0)}</td>
                                         <td className="p-2.5" />
                                         <td className="p-2.5 text-right tabular-nums">{rupee(rows.reduce((s, r) => s + r.total_cost, 0))}</td>

@@ -67,7 +67,7 @@ export default function BillForm({ kind }) {
     });
 
     return (
-        <div className="max-w-3xl lg:max-w-6xl">
+        <div className="max-w-3xl lg:max-w-none">
             <PageHeader title={isSale ? 'New sale' : 'New purchase'} subtitle={isSale ? 'Parts bill for a retailer' : 'Parts bought from a supplier'} back />
             {/* Computer: party and parts on the left, total and Save always visible on the right */}
             <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:items-start">

@@ -80,7 +80,9 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
     }, [desktop, newOpen, setNewOpen, pathname, navigate]);
 
     return (
-        <header className="hidden lg:flex items-center gap-4 h-[76px] px-8 flex-shrink-0 z-30">
+        // Soft white-to-page gradient with a thin line; the inside lines up with the page content
+        <header className="hidden lg:block flex-shrink-0 z-30 bg-gradient-to-b from-white to-background border-b border-border/70">
+            <div className="flex items-center gap-4 h-[68px] px-8 max-w-[1400px] mx-auto">
             <Link to="/" replace aria-label="RepairStock home" title="RepairStock" className="flex-shrink-0 flex items-center gap-2.5">
                 <span className="w-10 h-10 rounded-full bg-foreground flex items-center justify-center shadow-sm">
                     <svg width="46%" height="46%" viewBox="0 0 32 32" aria-hidden="true">
@@ -174,6 +176,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                     <p className="text-xs text-muted-foreground">In search: ↑ ↓ to move, Enter to open.</p>
                 </DialogContent>
             </Dialog>
+        </div>
         </header>
     );
 }
