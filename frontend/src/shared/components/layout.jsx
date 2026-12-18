@@ -44,6 +44,18 @@ export function BrandMark({ className }) {
     );
 }
 
+/** Phone: the RepairStock name with its mark, at the top of Home and the menu. */
+export function BrandLine({ children }) {
+    return (
+        <div className="flex items-center gap-2">
+            <BrandMark className="w-7 h-7" />
+            <span className="text-[15px] font-bold tracking-tight">RepairStock</span>
+            <span className="flex-1" />
+            {children}
+        </div>
+    );
+}
+
 /** Phone only: opens the list of all pages. */
 export function MenuButton({ onClick }) {
     return (

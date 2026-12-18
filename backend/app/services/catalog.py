@@ -214,6 +214,14 @@ async def list_stock(db, q: str, model: str, part_type: str, low: bool, in_stock
 
 
 async def add_stock(db, body: StockIn):
+    # A part that is already in stock keeps its count: adding it again with
+    # pieces would count them twice. With no pieces it just picks that part.
+    if body.count and clean(body.company) and clean(body.model_name):
+        _, mark, quality = await normalise_part(db, body.part_type, body.mark, body.quality)
+        old = await db.stock.find_one({"key": stock_key(model_key_of(body.company, body.model_name), body.part_type, mark, quality)},
+                                      {"_id": 0, "label": 1})
+        if old:
+            raise BusinessError(f"{old['label']} is already in stock. Add pieces with a purchase or Correct count.")
     async with transaction() as s:
         row = await find_or_create_stock(db, body.company, body.model_name, body.part_type, body.mark, body.quality, body.low_limit, s)
         if body.low_limit and body.low_limit != row["low_limit"]:

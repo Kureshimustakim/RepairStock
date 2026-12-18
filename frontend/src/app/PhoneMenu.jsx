@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Download, LogOut, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
-import { BrandMark } from '@/shared/components';
+import { BrandLine } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort } from '@/shared/lib/format';
 import { backupText, useBackup, useBackupStatus } from '@/shared/api/queries';
@@ -78,10 +78,12 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="right" aria-describedby={undefined}
                 className="w-[300px] max-w-[85vw] p-0 bg-white flex flex-col gap-0 [&>button.absolute]:hidden">
-                {/* The shop: tap to open its profile in Settings */}
-                <div className="flex items-center gap-2.5 pl-4 pr-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-3.5 border-b border-border">
-                    <button type="button" onClick={() => navigate('/settings', { replace: true })} className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
-                        <BrandMark className="w-[38px] h-[38px]" />
+                {/* RepairStock, then the shop: tap the shop to open its profile in Settings */}
+                <div className="pl-4 pr-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-3.5 border-b border-border">
+                    <BrandLine>
+                        <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="p-1.5 text-muted-foreground"><X size={18} /></button>
+                    </BrandLine>
+                    <button type="button" onClick={() => navigate('/settings', { replace: true })} className="flex items-center gap-2.5 min-w-0 w-full text-left mt-3">
                         <span className="min-w-0">
                             <SheetTitle className="text-[15px] font-semibold truncate leading-tight">{shop?.shop_name || 'RepairStock'}</SheetTitle>
                             <span className="block text-xs text-muted-foreground truncate">
@@ -89,7 +91,6 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
                             </span>
                         </span>
                     </button>
-                    <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="p-1.5 text-muted-foreground"><X size={18} /></button>
                 </div>
 
                 <nav aria-label="Pages" className="flex-1 overflow-y-auto px-2.5 py-1.5">

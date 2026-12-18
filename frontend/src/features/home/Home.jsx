@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ChevronRight, Download, IndianRupee, ReceiptIndianRupee, ShoppingCart, Smartphone, Wallet, Wrench } from 'lucide-react';
-import { BrandMark, Card, CountUp, Loading, MenuButton } from '@/shared/components';
+import { BrandLine, Card, CountUp, Loading, MenuButton } from '@/shared/components';
 import { useOpenMenu } from '@/shared/lib/menu';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort } from '@/shared/lib/format';
@@ -82,13 +82,10 @@ export default function Home() {
 
     return (
         <div className="space-y-3">
-            <div className="flex items-center gap-2.5">
-                <BrandMark />
-                <div className="min-w-0 flex-1">
-                    <h1 className="text-lg font-semibold tracking-tight leading-tight truncate">{shop?.shop_name || 'RepairStock'}</h1>
-                    <p className="text-xs text-muted-foreground">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-                </div>
-                {openMenu && <MenuButton onClick={openMenu} />}
+            <BrandLine>{openMenu && <MenuButton onClick={openMenu} />}</BrandLine>
+            <div className="min-w-0">
+                <h1 className="text-xl font-semibold tracking-tight leading-tight truncate">{shop?.shop_name || 'Your shop'}</h1>
+                <p className="text-xs text-muted-foreground">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
             </div>
             {remindBackup && (
                 <div role="status" className="fade-in flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 pl-3 pr-1.5 py-1.5">

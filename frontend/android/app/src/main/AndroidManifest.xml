@@ -41,6 +41,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: "Downloaded ..." notifications for saved files. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- In-app update: opens the Install screen for a downloaded new version. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

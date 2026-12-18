@@ -1,5 +1,9 @@
 package com.repairstock.app;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -11,6 +15,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import androidx.core.app.NotificationCompat;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -30,7 +35,11 @@ import java.nio.charset.StandardCharsets;
 // directly, gated behind the classic WRITE_EXTERNAL_STORAGE permission.
 @CapacitorPlugin(
     name = "SaveFile",
-    permissions = { @Permission(strings = { android.Manifest.permission.WRITE_EXTERNAL_STORAGE }, alias = "storage") }
+    permissions = {
+        @Permission(strings = { android.Manifest.permission.WRITE_EXTERNAL_STORAGE }, alias = "storage"),
+        // Android 13+: needed to show "Downloaded ..." in the phone's notification bar.
+        @Permission(strings = { "android.permission.POST_NOTIFICATIONS" }, alias = "notifications")
+    }
 )
 public class SaveFilePlugin extends Plugin {
 
@@ -45,6 +54,25 @@ public class SaveFilePlugin extends Plugin {
             return;
         }
 
+        // Android 13+: ask once to show notifications, then save either way.
+        if (Build.VERSION.SDK_INT >= 33 && !getActivity().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ASKED, false)
+                && getPermissionState("notifications") != com.getcapacitor.PermissionState.GRANTED) {
+            getActivity().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply();
+            requestPermissionForAlias("notifications", call, "afterNotificationPermission");
+            return;
+        }
+        saveNow(call, fileName, data, mimeType);
+    }
+
+    private static final String PREFS = "repairstock";
+    private static final String ASKED = "asked_notifications";
+
+    @com.getcapacitor.annotation.PermissionCallback
+    private void afterNotificationPermission(PluginCall call) {
+        saveNow(call, call.getString("fileName"), call.getString("data"), call.getString("mimeType", "text/csv"));
+    }
+
+    private void saveNow(PluginCall call, String fileName, String data, String mimeType) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 saveViaMediaStore(call, fileName, data, mimeType);
@@ -228,11 +256,43 @@ public class SaveFilePlugin extends Plugin {
             if (out == null) throw new Exception("Could not open output stream");
             out.write(data.getBytes(StandardCharsets.UTF_8));
         }
+        notifyDownloaded(fileName, itemUri, mimeType);
 
         JSObject ret = new JSObject();
         ret.put("path", "Downloads/" + fileName);
         call.resolve(ret);
     }
+
+    // "Downloaded <file> · Tap to open" in the phone's notification bar, like a
+    // browser download. Silent if notifications are off; the file is saved anyway.
+    private void notifyDownloaded(String fileName, Uri uri, String mimeType) {
+        try {
+            Context context = getContext();
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_DEFAULT));
+            }
+            Intent open = new Intent(Intent.ACTION_VIEW);
+            open.setDataAndType(uri, mimeType);
+            open.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            int id = (int) (System.currentTimeMillis() & 0x7fffffff);
+            PendingIntent tap = PendingIntent.getActivity(context, id, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            Notification n = new NotificationCompat.Builder(context, CHANNEL)
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle(fileName)
+                    .setContentText("Download complete · Saved in Downloads")
+                    .setContentIntent(tap)
+                    .setAutoCancel(true)
+                    .build();
+            nm.notify(id, n);
+        } catch (Exception ignored) {
+            // notifications blocked or no app can open the file: nothing to do
+        }
+    }
+
+    private static final String CHANNEL = "downloads";
 
     private void saveViaLegacyFile(PluginCall call, String fileName, String data) throws Exception {
         File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
@@ -243,6 +303,8 @@ public class SaveFilePlugin extends Plugin {
         try (FileOutputStream out = new FileOutputStream(target)) {
             out.write(data.getBytes(StandardCharsets.UTF_8));
         }
+        Context context = getContext();
+        notifyDownloaded(fileName, FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", target), "text/csv");
 
         JSObject ret = new JSObject();
         ret.put("path", "Downloads/" + fileName);

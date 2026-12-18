@@ -475,3 +475,11 @@ def test_low_audit_checks(api, client, setup, mongo):
     assert api.post(f"/catalog/stock/{never['id']}/adjust", {"qty": 1, "unit_cost": 30 * R})["total_cost"] == 30 * R
     # L9: the database itself refuses a second retailer with the same name
     assert any(ix.get("unique") and "name_key" in ix["key"] for ix in mongo.retailers.list_indexes())
+
+
+def test_adding_an_existing_part_again_does_not_double_its_count(api):
+    first = api.post("/catalog/stock", {"company": "Moto", "model_name": "G5", "part_type": "display", "count": 3, "unit_cost": 500 * R})
+    again = api.post("/catalog/stock", expect=400, json={"company": "moto", "model_name": "g5", "part_type": "display", "count": 3, "unit_cost": 500 * R})
+    assert "already in stock" in again["detail"]
+    picked = api.post("/catalog/stock", {"company": "Moto", "model_name": "G5", "part_type": "display"})   # no pieces: just picks it
+    assert picked["id"] == first["id"] and picked["count"] == 3
