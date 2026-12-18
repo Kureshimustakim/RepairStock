@@ -294,10 +294,24 @@ async def adjust_stock(db, stock_id: str, body: StockAdjust):
     if body.qty == 0:
         raise BusinessError("Quantity must not be zero")
     row = await stock_service.get_row(db, stock_id)
-    cost = body.qty * (body.unit_cost or stock_service.avg_cost(row)) if body.qty > 0 else None
+    cost = None
+    if body.qty > 0:
+        # Found pieces are valued at: the cost typed in, else today's average
+        # cost, else the last cost paid (the part may be at 0 stock now).
+        unit = body.unit_cost or stock_service.avg_cost(row) or await last_unit_cost(db, stock_id)
+        if not unit:
+            raise BusinessError("Enter the cost per piece (this part has no purchase cost yet)")
+        cost = body.qty * unit
     async with transaction() as s:
         await stock_service.change_stock(db, stock_id, body.qty, cost=cost, reason="correction", note=body.note or None, session=s)
     return stock_service.with_avg(await stock_service.get_row(db, stock_id))
+
+
+async def last_unit_cost(db, stock_id: str) -> int:
+    """Cost per piece of the last pieces that came in with a cost, or 0."""
+    h = await db.stock_history.find_one({"stock_id": stock_id, "qty": {"$gt": 0}, "cost": {"$gt": 0}, "reversal": {"$ne": True}},
+                                        {"_id": 0, "qty": 1, "cost": 1}, sort=[("created_at", -1)])
+    return round(h["cost"] / h["qty"]) if h else 0
 
 
 async def stock_history(db, stock_id: str, limit: int):

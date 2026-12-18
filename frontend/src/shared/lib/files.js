@@ -42,16 +42,32 @@ export async function sharePdf(path, fileName, title, phone = '') {
 
 /** Open the PDF so it can be printed (Android PDF viewer or browser tab). */
 export async function printPdf(path, fileName) {
+    // Browser: open the tab right on the tap (a tab opened later, after the
+    // download, is blocked by most browsers), then show the PDF in it.
+    const win = Capacitor.isNativePlatform() ? null : window.open('', '_blank');
     try {
         const data = await fetchBinary(path);
         if (Capacitor.isNativePlatform()) {
             await openFile(data, fileName);
-        } else {
+        } else if (win) {
             const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
-            const win = window.open(url, '_blank');
-            if (win) win.addEventListener('load', () => win.print());
+            win.location.href = url;
+            // The blank page's load listener is lost when the tab moves to the
+            // PDF, so wait for the PDF page itself, then print (give up after 15 s).
+            let tries = 0;
+            const timer = setInterval(() => {
+                tries += 1;
+                try {
+                    if (win.closed || tries > 60) { clearInterval(timer); return; }
+                    if (win.location.href === url && win.document.readyState === 'complete') { clearInterval(timer); win.print(); }
+                } catch { clearInterval(timer); }
+            }, 250);
+        } else {
+            browserDownload(data, fileName, 'application/pdf');
+            toast.info('The browser blocked the print tab. The PDF was saved; open it to print.');
         }
     } catch (e) {
+        if (win) win.close();
         toast.error(getErrorMessage(e, 'Could not open for printing'));
     }
 }

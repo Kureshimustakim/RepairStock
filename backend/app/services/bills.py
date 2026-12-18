@@ -29,7 +29,7 @@ async def claim_cancel(collection, doc_id: str, session):
 
 
 async def create_sale(db, body: SaleIn):
-    retailer = await ledger.get_party(db, "retailer", body.retailer_id)
+    retailer = ledger.require_active(await ledger.get_party(db, "retailer", body.retailer_id))
     needs = {}
     for line in body.lines:
         needs[line.stock_id] = needs.get(line.stock_id, 0) + line.qty
@@ -137,7 +137,7 @@ async def cancel_sale(db, sale_id: str):
 
 
 async def create_purchase(db, body: PurchaseIn):
-    supplier = await ledger.get_party(db, "supplier", body.supplier_id)
+    supplier = ledger.require_active(await ledger.get_party(db, "supplier", body.supplier_id))
     for line in body.lines:
         await stock.get_row(db, line.stock_id)
     total = sum(line.qty * line.cost for line in body.lines)

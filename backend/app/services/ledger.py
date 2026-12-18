@@ -27,6 +27,14 @@ async def get_party(db, party_type: str, party_id: str, session=None) -> dict:
     return party
 
 
+def require_active(party: dict) -> dict:
+    """New bills and repairs only for active parties. Money in or out stays
+    allowed, so old dues can still be settled."""
+    if party.get("active") is False:
+        raise BusinessError(f"{party['name']} is inactive. Make them active first.")
+    return party
+
+
 async def add_line(
     db,
     party_type: str,

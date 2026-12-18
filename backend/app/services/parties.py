@@ -1,6 +1,8 @@
 """Retailers and suppliers, each with a ledger and a running balance."""
 import re
 
+from pymongo.errors import DuplicateKeyError
+
 from app.core.errors import BusinessError
 from app.db.session import transaction
 from app.schemas.parties import ActiveIn, OpeningFix, PartyIn, PartyUpdate
@@ -21,7 +23,10 @@ async def create_party(db, party_type: str, body: PartyIn, session=None) -> dict
         "address": clean(body.address), "balance": 0, "opening_balance": body.opening_balance,
         "created_at": now_iso(),
     }
-    await coll.insert_one(dict(doc), session=session)
+    try:
+        await coll.insert_one(dict(doc), session=session)
+    except DuplicateKeyError:  # the same name saved a moment ago
+        raise BusinessError(f"A {party_type} named {name} already exists")
     if body.opening_balance:
         await ledger.add_line(db, party_type, doc["id"], body.opening_balance, kind="opening", note="Opening balance", session=session)
         doc["balance"] = body.opening_balance
@@ -62,10 +67,13 @@ async def update_party(db, party_type: str, party_id: str, body: PartyUpdate):
     clash = await coll.find_one({"name_key": norm_key(name), "id": {"$ne": party_id}}, {"_id": 1})
     if clash:
         raise BusinessError(f"A {party_type} named {name} already exists")
-    await coll.update_one(
-        {"id": party_id},
-        {"$set": {"name": name, "name_key": norm_key(name), "mobile": clean(body.mobile), "address": clean(body.address)}},
-    )
+    try:
+        await coll.update_one(
+            {"id": party_id},
+            {"$set": {"name": name, "name_key": norm_key(name), "mobile": clean(body.mobile), "address": clean(body.address)}},
+        )
+    except DuplicateKeyError:
+        raise BusinessError(f"A {party_type} named {name} already exists")
     return await get_party(db, party_type, party_id)
 
 

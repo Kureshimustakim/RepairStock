@@ -201,6 +201,11 @@ async def money_summary(db, date_from: str, date_to: str):
     """Cash and GPay: money in, money out and balance, with a row per day."""
     date_to = date_to or today()
     date_from = date_from or date_to[:8] + "01"
+    for day in (date_from, date_to):
+        try:
+            date.fromisoformat(day)
+        except (TypeError, ValueError):
+            raise BusinessError("Choose valid dates")
     match = {"date": {"$gte": date_from, "$lte": date_to}, "purpose": {"$nin": list(OPENING_PURPOSES)},
              "direction": {"$in": ["in", "out"]}, "mode": {"$in": list(MODES)}}
     days = {}

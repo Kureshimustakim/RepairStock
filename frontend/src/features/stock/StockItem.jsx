@@ -4,11 +4,11 @@ import { ArrowUpDown, Bell, ChevronRight, History, PackageX, PencilLine, Tag } f
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { Chip, Field, QtyStepper } from '@/shared/components';
+import { AmountInput, Chip, Field, QtyStepper } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { CompanyModelFields, PartyPicker, PriceFields, emptyPrice, priceBody, priceFromEntry, priceInvalid } from '@/shared/components/pickers';
 import { get, post, put } from '@/shared/api/client';
-import { dateTime, rupee } from '@/shared/lib/format';
+import { dateTime, rupee, toPaise } from '@/shared/lib/format';
 import { partTypeLabel, useMeta, useSave } from '@/shared/api/queries';
 
 const REASON = {
@@ -53,8 +53,8 @@ export default function StockItem({ row, onClose }) {
         company: name.company, model_name: name.model, mark: spec.has_mark ? name.mark : '', quality: spec.has_quality ? name.quality : '',
     }), { success: 'Part name saved', onDone: () => setView('history') });
     const saveLow = useSave(() => put(`/catalog/stock/${row.id}`, { low_limit: Number(low || 0) }), { success: 'Low-stock limit saved', onDone: () => setView('history') });
-    const adjust = useSave(() => post(`/catalog/stock/${row.id}/adjust`, { qty: adj.sign * Number(adj.qty), note: adj.note }), {
-        success: 'Count corrected', onDone: () => { setAdj({ sign: 1, qty: '1', note: '' }); setView('history'); },
+    const adjust = useSave(() => post(`/catalog/stock/${row.id}/adjust`, { qty: adj.sign * Number(adj.qty), note: adj.note, unit_cost: adj.sign === 1 ? toPaise(adj.cost || '') || 0 : 0 }), {
+        success: 'Count corrected', onDone: () => { setAdj({ sign: 1, qty: '1', note: '', cost: '' }); setView('history'); },
     });
     const damage = useSave(() => post('/damaged', { stock_id: row.id, qty: Number(dmg.qty), reason: dmg.reason, state: dmg.state, supplier_id: supplier?.id }), {
         success: 'Damaged part recorded', onDone: () => setView('history'),
@@ -177,6 +177,11 @@ export default function StockItem({ row, onClose }) {
                                 <span className="text-sm">Pieces</span>
                                 <QtyStepper value={adj.qty} onChange={(v) => setAdj({ ...adj, qty: v })} max={adj.sign === -1 ? r.count : undefined} />
                             </div>
+                            {adj.sign === 1 && r.count === 0 && (
+                                <Field label="Cost per piece" hint="Empty: the last purchase cost.">
+                                    <AmountInput value={adj.cost || ''} onChange={(v) => setAdj({ ...adj, cost: v })} />
+                                </Field>
+                            )}
                             <Input value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} placeholder="Reason (e.g. counted the shelf)" className="h-10" />
                             <p className="text-xs text-muted-foreground">Stock becomes {r.count + adj.sign * (Number(adj.qty) || 0)}. Purchases and sales change stock by themselves.</p>
                             <Button loading={adjust.isPending} className="w-full"

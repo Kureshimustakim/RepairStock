@@ -10,6 +10,12 @@
  * the whole app unmounts to a blank screen. Always route error display
  * through this instead.
  */
+/** One check that failed on the server, in plain words where we can. */
+function friendly(item) {
+    if (item?.type === 'less_than_equal') return 'This amount or quantity is too big';
+    return item?.msg;
+}
+
 export function getErrorMessage(error, fallback = 'Something went wrong') {
     const detail = error?.response?.data?.detail;
 
@@ -18,7 +24,7 @@ export function getErrorMessage(error, fallback = 'Something went wrong') {
 
     if (Array.isArray(detail)) {
         const messages = detail
-            .map((item) => (typeof item === 'string' ? item : item?.msg))
+            .map((item) => (typeof item === 'string' ? item : friendly(item)))
             .filter(Boolean);
         return messages.length > 0 ? messages.join('; ') : fallback;
     }

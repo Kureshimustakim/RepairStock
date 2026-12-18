@@ -6,7 +6,7 @@ from collections import OrderedDict
 from typing import Optional, Tuple
 from datetime import datetime, timezone, timedelta
 import bcrypt
-from jose import jwt
+import jwt
 from app.core.config import settings
 
 

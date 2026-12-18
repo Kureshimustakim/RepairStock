@@ -2,6 +2,7 @@
 from typing import Optional
 
 from pydantic import BaseModel, Field
+from app.schemas.limits import MAX_AMOUNT, MAX_QTY
 
 
 class CategoryIn(BaseModel):
@@ -27,13 +28,13 @@ class StockIn(BaseModel):
     part_type: str
     mark: str = ""
     quality: str = ""
-    low_limit: int = Field(default=0, ge=0)
-    count: int = Field(default=0, ge=0)
-    unit_cost: int = Field(default=0, ge=0)  # paise per piece, for the opening count
+    low_limit: int = Field(default=0, ge=0, le=MAX_QTY)
+    count: int = Field(default=0, ge=0, le=MAX_QTY)
+    unit_cost: int = Field(default=0, ge=0, le=MAX_AMOUNT)  # paise per piece, for the opening count
 
 
 class StockUpdate(BaseModel):
-    low_limit: int = Field(ge=0)
+    low_limit: int = Field(ge=0, le=MAX_QTY)
 
 
 class StockDetails(BaseModel):
@@ -45,14 +46,14 @@ class StockDetails(BaseModel):
 
 
 class StockAdjust(BaseModel):
-    qty: int  # + adds, - removes (count correction)
-    unit_cost: int = Field(default=0, ge=0)
+    qty: int = Field(ge=-MAX_QTY, le=MAX_QTY)  # + adds, - removes (count correction)
+    unit_cost: int = Field(default=0, ge=0, le=MAX_AMOUNT)
     note: str = Field(default="", max_length=200)
 
 
 class PriceSide(BaseModel):
-    part: int = Field(default=0, ge=0)
-    fitting: int = Field(default=0, ge=0)
+    part: int = Field(default=0, ge=0, le=MAX_AMOUNT)
+    fitting: int = Field(default=0, ge=0, le=MAX_AMOUNT)
 
 
 class PriceIn(BaseModel):

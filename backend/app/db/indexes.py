@@ -20,6 +20,9 @@ INDEXES = [
     ("prices", "key", {"unique": True}),  # model + part type + quality
     ("retailers", "id", {"unique": True}),
     ("suppliers", "id", {"unique": True}),
+    # One name per retailer / supplier, even if two saves arrive at the same moment.
+    ("retailers", "name_key", {"unique": True}),
+    ("suppliers", "name_key", {"unique": True}),
     ("ledger_lines", "id", {"unique": True}),
     ("ledger_lines", [("party_id", 1), ("created_at", 1)], {}),
     ("ledger_lines", [("ref_type", 1), ("ref_id", 1)], {}),

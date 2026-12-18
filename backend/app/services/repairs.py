@@ -79,7 +79,7 @@ async def create_repair(db, body: RepairIn):
     if body.customer_type == "retailer":
         if not body.retailer_id:
             raise BusinessError("Choose the retailer")
-        retailer = await ledger.get_party(db, "retailer", body.retailer_id)
+        retailer = ledger.require_active(await ledger.get_party(db, "retailer", body.retailer_id))
     elif not clean(body.customer_name):
         raise BusinessError("Customer name is needed")
 

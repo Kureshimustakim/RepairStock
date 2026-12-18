@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     # ("owner/name"); empty = no "Update available" message.
     APP_RELEASES_REPO: str = os.getenv("APP_RELEASES_REPO", "Kureshimustakim/RepairStock")
 
+    # API documentation pages (/docs, /redoc, openapi.json): off unless asked
+    # for, so the live server doesn't list every route to strangers.
+    SHOW_API_DOCS: bool = os.getenv("SHOW_API_DOCS", "false").lower() == "true"
+
     # CORS
     CORS_ORIGINS: str = os.getenv(
         "CORS_ORIGINS",

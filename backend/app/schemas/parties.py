@@ -1,12 +1,13 @@
 """Request bodies for the parties routes."""
 from pydantic import BaseModel, Field
+from app.schemas.limits import MAX_AMOUNT
 
 
 class PartyIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)  # shop name for a retailer
     mobile: str = Field(default="", max_length=20)
     address: str = Field(default="", max_length=300)
-    opening_balance: int = 0  # paise; retailer owes us / we owe supplier
+    opening_balance: int = Field(default=0, ge=-MAX_AMOUNT, le=MAX_AMOUNT)  # paise; retailer owes us / we owe supplier
 
 
 class PartyUpdate(BaseModel):
@@ -16,7 +17,7 @@ class PartyUpdate(BaseModel):
 
 
 class OpeningFix(BaseModel):
-    opening_balance: int  # paise, the correct opening balance
+    opening_balance: int = Field(ge=-MAX_AMOUNT, le=MAX_AMOUNT)  # paise, the correct opening balance
 
 
 class ActiveIn(BaseModel):

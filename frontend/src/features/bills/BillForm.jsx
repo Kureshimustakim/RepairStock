@@ -51,7 +51,9 @@ export default function BillForm({ kind }) {
     const setLine = (i, k, v) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
     const total = lines.reduce((sum, l) => sum + (Number(l.qty) || 0) * (toPaise(l.price) || 0), 0);
     const paidPaise = toPaise(paid);
-    const valid = party && lines.length > 0 && lines.every((l) => Number(l.qty) > 0 && !Number.isNaN(toPaise(l.price)))
+    // An empty rate / cost must be typed (0 is allowed if typed), never saved as Rs 0 by accident.
+    const priceMissing = (l) => String(l.price ?? '').trim() === '';
+    const valid = party && lines.length > 0 && lines.every((l) => Number(l.qty) > 0 && !priceMissing(l) && !Number.isNaN(toPaise(l.price)))
         && !Number.isNaN(paidPaise) && paidPaise <= total
         && (!isSale || lines.every((l) => Number(l.qty) <= l.row.count));
 
@@ -96,6 +98,7 @@ export default function BillForm({ kind }) {
                                     <AmountInput value={l.price} onChange={(v) => setLine(i, 'price', v)} aria-label={isSale ? 'Rate' : 'Cost per piece'} placeholder={isSale ? 'Rate' : 'Cost / piece'} />
                                     <span className="font-medium tabular-nums w-20 lg:w-24 text-right">{rupee((Number(l.qty) || 0) * (toPaise(l.price) || 0))}</span>
                                 </div>
+                                {priceMissing(l) && <p className="text-xs text-red-700 mt-1">{isSale ? 'Enter the rate (no price in the price list)' : 'Enter the cost per piece'}</p>}
                             </div>
                         ))}
                     </div>

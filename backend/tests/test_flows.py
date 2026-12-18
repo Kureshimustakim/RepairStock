@@ -450,3 +450,28 @@ def test_totals_come_from_the_server_not_the_loaded_page(api, setup):
     went = sum(p["amount"] for p in pays if p["direction"] == "out" and not p.get("reversed") and not p.get("reversal_of")
                and p["purpose"] not in ("transfer", "opening", "opening_fix"))
     assert sum(o["amount"] for o in summary["out_by"]) == went
+
+
+def test_low_audit_checks(api, client, setup, mongo):
+    # L1: a bad date is a clear message, not a server crash
+    api.get("/payments/summary?date_from=abc", expect=400)
+    # L2: amounts and quantities too big to store are refused
+    api.post("/payments/expense", expect=422, json={"category": "Others", "amount": 10**20, "mode": "cash"})
+    api.post("/sales", expect=422, json={"retailer_id": setup["retailer"]["id"], "lines": [{"stock_id": setup["display"]["id"], "qty": 10**9, "rate": 1}]})
+    # L3: no new bills or repairs for an inactive retailer
+    gone = api.post("/retailers", {"name": "Closed Shop"})
+    api.put(f"/retailers/{gone['id']}/active", {"active": False})
+    api.post("/sales", expect=400, json={"retailer_id": gone["id"], "lines": [{"stock_id": setup["display"]["id"], "qty": 1, "rate": 1}]})
+    api.post("/repairs", expect=400, json={"customer_type": "retailer", "retailer_id": gone["id"], "phone_model": "x", "problem": "x"})
+    # L4: API documentation pages are off
+    assert client.get("/docs").status_code == 404 and client.get("/api/v1/openapi.json").status_code == 404
+    # L6: found pieces of a part at 0 stock are valued at the last cost paid
+    part = api.post("/catalog/stock", {"company": "Oppo", "model_name": "A9", "part_type": "middle", "count": 1, "unit_cost": 40 * R})
+    api.post(f"/catalog/stock/{part['id']}/adjust", {"qty": -1})
+    found = api.post(f"/catalog/stock/{part['id']}/adjust", {"qty": 2})
+    assert found["count"] == 2 and found["total_cost"] == 80 * R
+    never = api.post("/catalog/stock", {"company": "Oppo", "model_name": "A9", "part_type": "battery"})
+    api.post(f"/catalog/stock/{never['id']}/adjust", expect=400, json={"qty": 1})
+    assert api.post(f"/catalog/stock/{never['id']}/adjust", {"qty": 1, "unit_cost": 30 * R})["total_cost"] == 30 * R
+    # L9: the database itself refuses a second retailer with the same name
+    assert any(ix.get("unique") and "name_key" in ix["key"] for ix in mongo.retailers.list_indexes())

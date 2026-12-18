@@ -8,6 +8,7 @@ import io
 
 from app.core.errors import BusinessError
 from app.db.session import transaction
+from app.schemas.limits import MAX_AMOUNT, MAX_QTY
 from app.schemas.parties import PartyIn
 from app.services import categories as cat_service
 from app.services import stock as stock_service
@@ -74,21 +75,24 @@ def read_rows(raw: bytes, kind: str):
 def _amount(value, errors, line, column, allow_negative=False):
     try:
         paise = rupees_to_paise(value)
-    except ValueError:
+    except (ValueError, ArithmeticError):  # junk, "inf", "nan"
         errors.append(f"Row {line}: {column} '{value}' is not an amount")
         return 0
     if paise < 0 and not allow_negative:
         errors.append(f"Row {line}: {column} cannot be negative")
+    if abs(paise) > MAX_AMOUNT:
+        errors.append(f"Row {line}: {column} is too big")
+        return 0
     return paise
 
 
 def _count(value, errors, line, column):
     try:
         n = int(float(value or 0))
-        if n < 0:
+        if n < 0 or n > MAX_QTY:
             raise ValueError
         return n
-    except ValueError:
+    except (ValueError, OverflowError):
         errors.append(f"Row {line}: {column} '{value}' must be a whole number")
         return 0
 
