@@ -22,7 +22,7 @@ backend/            FastAPI API (Render)
 frontend/           React app (CRA + craco), also the Android project (Capacitor)
   src/              the application (see below)
   android/          Capacitor Android project (package com.repairstock.app)
-docs/               plan, progress, architecture, deployment, runbook, user guide
+docs/               plan, progress, architecture, conventions, deployment, runbook, user guide
 .github/workflows/  APK build, keep-awake ping
 render.yaml         Render blueprint for the backend
 ```
@@ -32,12 +32,14 @@ render.yaml         Render blueprint for the backend
 A request goes **route → service → database**. Each layer has one job.
 
 ```
-main.py             builds the app: middleware, error handler, routers, start-up
-core/               settings (config), passwords and tokens (security),
-                    BusinessError (errors), MODES / EXPENSE_CATEGORIES (constants),
+main.py             builds the app: middleware, error handlers, routers, start-up
+core/               settings (config: every environment setting, read once),
+                    passwords and tokens (security), BusinessError and the error
+                    answers (errors), MODES / EXPENSE_CATEGORIES (constants),
                     request id and security headers (middleware)
 db/                 connection and transaction() (session), the index list (indexes)
-api/deps.py         get_owner: the logged-in owner, for routes that need one
+api/deps.py         get_owner (the logged-in owner) and paging(default, max)
+                    (skip / limit for every list route)
 api/v1/router.py    mounts every route module under /api/v1
 api/v1/routes/      HTTP only: read the request, call a service, return the result
 schemas/            request and response models (Pydantic), one file per area
@@ -47,10 +49,11 @@ utils/              small pure helpers: money (paise), text, dates, ids, csvfile
 
 ### Routes (`api/v1/routes/<area>.py`)
 
-Thin. A route checks nothing itself: it passes the request body (a schema) to the service
-function with the same name and returns what it gets back. Only HTTP details stay here:
-file uploads, PDF / zip responses, the login form and the caller's IP address. Routes
-never import each other.
+Thin. A route checks nothing itself and never reads the database: it passes the request
+body (a schema) to the service function with the same name and returns what it gets back.
+Only HTTP details stay here: file uploads, PDF / zip responses, the login form and the
+caller's IP address. List routes take `page: deps.Page = Depends(deps.paging(50, 500))`.
+Routes never import each other.
 
 ### Services (`services/<area>.py`)
 
@@ -70,9 +73,13 @@ Every rule lives here. A service function takes `db` first, then plain values or
 | `shop` | the shop profile |
 | `auth` | first owner, login with the wrong-password lock, change password |
 | `stock`, `ledger`, `cash`, `reversal` | the building blocks every area uses to change stock, balances and money |
-| `categories`, `counters`, `crypto`, `pdf` | category lookup, bill / token numbers, phone password encryption, PDFs |
+| `documents` | repair slip, repair receipt and sale bill PDFs (data for `pdf`) |
+| `app_update` | the newest APK release, for the in-app update |
+| `categories`, `counters`, `crypto`, `pdf` | category lookup, bill / token numbers, phone password encryption, PDF drawing |
 
 A broken rule raises `BusinessError(message, status)`. The app shows the message as it is.
+Every error answer is JSON `{detail, code?}`. Anything unexpected is logged and answered
+with a polite 500 ("Something went wrong on the server"), never with internals.
 
 ### Rules that keep the numbers right
 
@@ -95,30 +102,60 @@ A broken rule raises `BusinessError(message, status)`. The app shows the message
 
 ## Frontend (`frontend/src`)
 
+A screen goes **page → feature `api.js` → `shared/api`**. Pages only show things.
+
 ```
 index.js, index.css   start-up and theme colours (CSS variables)
-app/                  App (routes, query client, start-up), AppLayout (menu, header)
-features/<area>/      the screens of one area: auth, home, repairs, stock, bills,
-                      parties, money, reports, settings
+app/                  App.jsx (routes, query client, error boundary, start-up),
+                      AppLayout (menu, header, error boundary per page), TopBar,
+                      BottomBar, PhoneMenu, GlobalSearch, SplitPages
+features/<area>/      one area: auth, home, repairs, stock, bills, parties, money,
+                      reports, settings
+  <Screen>.jsx        the screens: layout, boxes and buttons only
+  api.js              every server call of the area: query hooks (useRepair,
+                      useStockList...) and save hooks (useRepairActions...)
+  <sums>.js           calculations kept out of the screens (bills/billSums.js,
+                      repairs/delivery.js)
+shared/config.js      the only place that reads build settings (REACT_APP_*)
 shared/api/           client.js (axios, token, save scope / request id),
-                      queries.js (TanStack Query hooks: useSave, useShop, ...)
+                      queries.js (useSave, usePagedList, useShop, useMeta, backup),
+                      session.js (token storage)
 shared/components/    building blocks used everywhere (index.js exports them):
-                      layout (PageHeader, Card, Row...), form (Field, AmountInput...),
-                      Money, useDebounced; pickers/ (party and part pickers, part form);
-                      ConfirmDialog, WhatsAppChooser, WakingBanner
-shared/lib/           helpers: format, money, files, whatsapp, confirm, brand,
-                      backNav (Android back button), errors, theme...
+                      layout (PageHeader, Card, Row...), form (Field, AmountInput,
+                      ChooseButton...), ErrorBoundary, pickers/ (party and part
+                      pickers, part form), ConfirmDialog, WhatsAppChooser, banners
+shared/hooks/         useDebounced, useMedia (useIsDesktop), useOpenMenu, useSort
+shared/lib/           plain helpers: format, money, errors, confirm, brand, utils
+shared/native/        phone features through Capacitor: files (share / print PDFs),
+                      saveFile, shareFile, whatsapp, keyboard, backNav, appUpdate
 shared/ui/            base UI pieces (button, input, dialog, sheet...)
 ```
 
-- Import with the `@/` alias (`@/shared/components`, `@/features/stock/Stock`), never
+- Import with the `@/` alias (`@/shared/components`, `@/features/stock/api`), never
   with `../..`.
-- `features/` may use `shared/`; `shared/` never uses `features/` or `app/`.
-- Reads use the hooks in `shared/api/queries.js`; every save goes through `useSave`, which
-  sends the request id that stops double saves.
+- `features/` may use `shared/`, and another feature's `api.js` (a bill page reads a
+  party with `@/features/parties/api`); `shared/` never uses `features/` or `app/`.
+- State: server data lives in TanStack Query (the hooks in each `api.js`); everything
+  else is `useState` in the screen. There is no global store, and none is needed: after
+  every save `useSave` refreshes all lists, so balances and counts stay right.
+- Every save goes through `useSave`, which sends the request id that stops double saves.
+  A save hook takes the body when called: `deliver.mutate({ final_amount, ... })`.
+- Errors: `getErrorMessage(e)` turns any failure into words for a toast; a failed read
+  shows one toast (query cache); a crash in a screen shows "Something went wrong on this
+  screen" with Reload / Home instead of a blank page.
+
+### Adding a screen
+
+1. Server calls in `features/<area>/api.js` (`useQuery` for reads, `useSave` for saves,
+   `usePagedList` for a Load more list).
+2. Sums or checks that are more than one line in a small `.js` file next to it.
+3. The screen in `features/<area>/<Screen>.jsx`, using only those hooks and
+   `shared/components`.
+4. A route in `app/App.jsx` (and a menu entry in `AppLayout` if it needs one).
 
 ## Tests
 
-`backend/tests`: `test_helpers` (no database), `test_auth` (login, lock per device address only) and
+`backend/tests`: `test_helpers` (no database), `test_errors` (error answers, paging),
+`test_auth` (login, lock per device address only), `test_app_update` and
 `test_flows`, a day at the shop told in order: the tests build on each other's stock and
 balances, so keep new flow tests at the end or give them their own data.

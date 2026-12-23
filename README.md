@@ -6,7 +6,7 @@ reports. It runs as an Android app and as a website from the same code.
 
 - Spec: [docs/plan.md](docs/plan.md)
 - Build progress: [docs/progress.md](docs/progress.md)
-- Architecture: [docs/architecture.md](docs/architecture.md)
+- Architecture: [docs/architecture.md](docs/architecture.md) · Code conventions: [docs/conventions.md](docs/conventions.md)
 - Deployment: [docs/deployment.md](docs/deployment.md) · Runbook: [docs/runbook.md](docs/runbook.md) · User guide: [docs/user-guide.md](docs/user-guide.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 
@@ -43,11 +43,14 @@ backend/app/
 backend/scripts/   reset_owner_password.py, restore_backup.py
 frontend/src/
   app/             routes and the main layout
-  features/        screens by area: repairs, stock, bills, parties, money, reports, settings...
-  shared/          api (client, queries), components, lib (helpers), ui
+  features/        one folder per area: repairs, stock, bills, parties, money, reports,
+                   settings... Screens (.jsx) plus api.js with the area's server calls
+  shared/          config.js (build settings), api (client, queries, session),
+                   components, hooks, lib (helpers), native (phone features), ui
 ```
 
 Details and where a change should go: [docs/architecture.md](docs/architecture.md).
+How to write it (naming, errors, settings, state): [docs/conventions.md](docs/conventions.md).
 
 ## Run locally (Windows)
 
