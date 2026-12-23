@@ -11,6 +11,7 @@ import { PartPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
 import { del, get, patch, post } from '@/shared/api/client';
 import { STATUS_LABEL, STATUS_STYLE, dateTime, paiseToInput, rupee, toPaise } from '@/shared/lib/format';
+import { getErrorMessage } from '@/shared/lib/errors';
 import { useSave, useShop } from '@/shared/api/queries';
 import { accountMessage, openWhatsApp, readyMessage, tokenMessage } from '@/shared/native/whatsapp';
 import { printPdf, sharePdf } from '@/shared/native/files';
@@ -87,7 +88,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
             : paidAmount > finalAmount ? 'Paid now is more than the final amount' : '';
     const slipPath = `/documents/repair/${id}/slip`;
     const showPassword = async () => {
-        try { setPassword((await get(`/repairs/${id}/password`)).password || '(empty)'); } catch { toast.error('Could not load'); }
+        try { setPassword((await get(`/repairs/${id}/password`)).password || '(empty)'); } catch (e) { toast.error(getErrorMessage(e, 'Could not load the phone password')); }
     };
     const sendAccount = async () => {
         // Right after delivery the server tells us the balances; later we read

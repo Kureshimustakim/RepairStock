@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
@@ -7,6 +8,7 @@ import { AmountInput, ChooseButton, Card, Field, ModeToggle, PageHeader, QtyStep
 import { PartPicker, PartyPicker } from '@/shared/components/pickers';
 import { get, post } from '@/shared/api/client';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
+import { getErrorMessage } from '@/shared/lib/errors';
 import { useSave } from '@/shared/api/queries';
 import { confirmBalance } from '@/shared/lib/money';
 
@@ -29,7 +31,7 @@ export default function BillForm({ kind }) {
 
     useEffect(() => {
         const id = params.get('party');
-        if (id) get(`/${partyType}s/${id}`).then(setParty).catch(() => {});
+        if (id) get(`/${partyType}s/${id}`).then(setParty).catch((e) => toast.error(getErrorMessage(e, 'Could not load the retailer or supplier')));
         else setPartyPicker(true);
     }, [params, partyType]);
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
 import Login from '@/features/auth/Login';
@@ -23,10 +24,21 @@ import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import WakingBanner from '@/shared/components/WakingBanner';
 import TopLoader from '@/shared/components/TopLoader';
 import { useAndroidBack } from '@/shared/native/backNav';
+import { getErrorMessage } from '@/shared/lib/errors';
+import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { axiosInstance, wakeServer } from '@/shared/api/client';
 import { checkSessionTimeout, getSecureToken, removeToken } from '@/shared/api/session';
 
+// A list or page that fails to load says so once (same message = one toast),
+// instead of quietly showing "nothing here". Saves show their own errors (useSave).
 const queryClient = new QueryClient({
+    queryCache: new QueryCache({
+        onError: (error) => {
+            if (error?.response?.status === 401) return; // handled: back to login
+            const message = getErrorMessage(error, 'Could not load. Please try again.');
+            toast.error(message, { id: `load-${message}` });
+        },
+    }),
     defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
 });
 
@@ -89,6 +101,8 @@ export default function App() {
 
     return (
         <div className="App">
+            {/* Last safety net; each page also has its own (AppLayout) */}
+            <ErrorBoundary>
             <QueryClientProvider client={queryClient}>
                 <BrowserRouter>
                     <BackButton />
@@ -123,6 +137,7 @@ export default function App() {
                 </BrowserRouter>
                 <Toaster position="top-center" richColors />
             </QueryClientProvider>
+            </ErrorBoundary>
         </div>
     );
 }
