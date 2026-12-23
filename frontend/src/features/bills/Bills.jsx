@@ -49,9 +49,12 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
             <PageHeader title="Bills" subtitle={totals ? `${totals.count} ${isSale ? 'sale bills' : 'purchases'} · ${rupeeShort(totals.total)}` : ' '}
                 actions={<Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'Sale' : 'Purchase'}</Button>} />
             <StickyTop className="space-y-3 -mb-1">
-            <div className="flex gap-1.5">
+            {/* Sales / Purchases, then the status, on one row */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 <Chip active={isSale} onClick={() => navigate('/bills', { replace: true })}>Sales</Chip>
                 <Chip active={!isSale} onClick={() => navigate('/bills?tab=purchases', { replace: true })}>Purchases</Chip>
+                <span aria-hidden="true" className="w-px h-5 bg-border mx-1 flex-shrink-0" />
+                {STATUS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setStatus(key)}>{label}</Chip>)}
             </div>
             <div className="flex gap-2">
                 <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder={isSale ? 'Bill number or retailer' : 'Bill number, supplier bill no. or supplier'} /></div>
@@ -66,9 +69,6 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                 </div>
             )}
             </StickyTop>
-            <div className="flex gap-1.5">
-                {STATUS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setStatus(key)}>{label}</Chip>)}
-            </div>
 
             {isLoading ? <Loading /> : data.length === 0 ? (
                 <Empty icon={FileText} text={q || from || to || status ? 'No bill matches.' : `No ${isSale ? 'sale bills' : 'purchases'} yet.`}>

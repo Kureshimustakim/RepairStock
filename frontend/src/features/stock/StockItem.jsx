@@ -201,7 +201,7 @@ export default function StockItem({ row, onClose }) {
                             <Input value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} placeholder="Reason (e.g. broke while fitting)" className="h-10" />
                             {dmg.state === 'waiting' && (
                                 <Field label="Supplier who will replace it">
-                                    <button type="button" onClick={() => setPicker(true)} className="w-full h-10 px-3 text-left rounded-md border border-input bg-white">
+                                    <button type="button" onClick={() => setPicker(true)} className="w-full h-10 px-3 text-left rounded-xl border border-input bg-white">
                                         {supplier ? supplier.name : <span className="text-muted-foreground">Choose supplier</span>}
                                     </button>
                                 </Field>

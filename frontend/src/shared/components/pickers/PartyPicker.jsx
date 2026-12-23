@@ -41,11 +41,17 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
                     </div>
                 ) : (
                     <>
-                        <SearchBox value={q} onChange={setQ} placeholder={`Search ${label}s`} autoFocus />
-                        <div className="overflow-y-auto -mx-1 px-1 flex-1 min-h-[120px]">
+                        {/* Search and + New on one row */}
+                        <div className="flex items-center gap-2">
+                            <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder={`Search ${label}s`} autoFocus /></div>
+                            <Button variant="outline" className="h-10 rounded-full px-3.5 flex-shrink-0" onClick={() => { setAdding(true); setForm({ name: q, mobile: '' }); }}>
+                                <Plus className="w-4 h-4" /> New
+                            </Button>
+                        </div>
+                        <div className="overflow-y-auto -mx-1 px-1 flex-1 min-h-[120px] -mt-1 divide-y divide-border">
                             {isLoading ? <Loading /> : data.length === 0 ? <Empty text={`No ${label}s found`} /> : data.map((p) => (
                                 <button key={p.id} onClick={() => { onPick(p); onOpenChange(false); }}
-                                    className="w-full flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted text-left border-b border-border last:border-0">
+                                    className="w-full flex items-center justify-between py-3.5 px-2.5 hover:bg-muted active:bg-muted transition-colors text-left">
                                     <span>
                                         <span className="block font-medium">{p.name}</span>
                                         <span className="text-xs text-muted-foreground">{p.mobile}</span>
@@ -54,9 +60,6 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
                                 </button>
                             ))}
                         </div>
-                        <Button variant="outline" onClick={() => { setAdding(true); setForm({ name: q, mobile: '' }); }}>
-                            <Plus className="w-4 h-4 mr-1" /> New {label}
-                        </Button>
                     </>
                 )}
             </DialogContent>

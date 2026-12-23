@@ -125,7 +125,7 @@ export function Avatar({ name = '', icon: Icon, className }) {
 /** Search and filters that stay at the top while the list scrolls. */
 export function StickyTop({ children, className }) {
     return (
-        <div className={cn('sticky top-0 z-20 -mx-4 px-4 pt-2 pb-3 bg-background/90 backdrop-blur-md lg:-mx-8 lg:px-8', className)}>
+        <div className={cn('sticky top-0 z-20 -mx-4 px-4 pt-2 pb-3 bg-background lg:bg-background/90 lg:backdrop-blur-md lg:-mx-8 lg:px-8', className)}>
             {children}
         </div>
     );

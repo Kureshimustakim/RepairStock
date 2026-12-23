@@ -74,7 +74,7 @@ export default function BillForm({ kind }) {
             <div className="space-y-4">
             <Card>
                 <Field label={isSale ? 'Retailer' : 'Supplier'}>
-                    <button type="button" onClick={() => setPartyPicker(true)} className="w-full h-10 px-3 text-left rounded-md border border-input bg-white flex justify-between items-center">
+                    <button type="button" onClick={() => setPartyPicker(true)} className="w-full h-10 px-3 text-left rounded-xl border border-input bg-white flex justify-between items-center">
                         {party ? <><span className="font-medium">{party.name}</span><span className="text-sm text-muted-foreground">Balance {rupee(party.balance)}</span></> : <span className="text-muted-foreground">Choose</span>}
                     </button>
                 </Field>

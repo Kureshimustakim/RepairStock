@@ -42,7 +42,7 @@ export default function NewRepair() {
                     </div>
                     {type === 'retailer' && (
                         <Field label="Retailer">
-                            <button type="button" onClick={() => setPicker(true)} className="w-full h-10 px-3 text-left rounded-md border border-input bg-white">
+                            <button type="button" onClick={() => setPicker(true)} className="w-full h-10 px-3 text-left rounded-xl border border-input bg-white">
                                 {retailer ? retailer.name : <span className="text-muted-foreground">Choose retailer</span>}
                             </button>
                         </Field>

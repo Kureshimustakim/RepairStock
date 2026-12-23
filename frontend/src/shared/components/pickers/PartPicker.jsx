@@ -57,12 +57,20 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
                     }} /></div>
                 ) : (
                     <>
-                        <SearchBox value={q} onChange={setQ} placeholder="Model, mark or quality (e.g. y200 oled)" autoFocus />
-                        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+                        {/* Search and + New on one row */}
+                        <div className="flex items-center gap-2">
+                            <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Model, mark or quality (e.g. y200 oled)" autoFocus /></div>
+                            {allowNew && (
+                                <Button variant="outline" className="h-10 rounded-full px-3.5 flex-shrink-0" onClick={() => setAdding(true)}>
+                                    <Plus className="w-4 h-4" /> New
+                                </Button>
+                            )}
+                        </div>
+                        <div className="flex gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1 -mt-1">
                             <Chip active={!partType} onClick={() => setPartType('')}>All</Chip>
                             {meta?.part_types?.map((p) => <Chip key={p.key} active={partType === p.key} onClick={() => setPartType(p.key)}>{p.label}</Chip>)}
                         </div>
-                        <div className="overflow-y-auto flex-1 min-h-[160px] -mx-1 px-1">
+                        <div className="overflow-y-auto flex-1 min-h-[160px] -mx-1 px-1 divide-y divide-border">
                             {isLoading ? <Loading /> : data.length === 0 ? (
                                 <Empty text={inStockOnly ? 'No matching part in stock' : 'No matching part'} />
                             ) : data.map((row) => {
@@ -72,7 +80,7 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
                                     <div key={row.id} role="button" tabIndex={isTaken ? -1 : 0} aria-pressed={multi ? !!sel : undefined} aria-disabled={isTaken || undefined}
                                         onClick={() => { if (isTaken) return; if (multi) toggle(row); else { onPick(row); onOpenChange(false); } }}
                                         onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}
-                                        className={cn('w-full flex items-center justify-between gap-2 py-2.5 px-2 rounded-lg text-left border-b border-border last:border-0 select-none',
+                                        className={cn('w-full flex items-center justify-between gap-2 py-3 px-2.5 transition-colors text-left select-none',
                                             isTaken ? 'opacity-50' : sel ? 'bg-secondary cursor-pointer' : 'hover:bg-muted cursor-pointer')}>
                                         <span className="flex items-center gap-2.5 min-w-0">
                                             {multi && (
@@ -100,7 +108,6 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
                                 );
                             })}
                         </div>
-                        {allowNew && <Button variant="outline" onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> New part</Button>}
                         {multi && (
                             <Button className="h-11 text-[15px]" disabled={pickedList.length === 0} onClick={addPicked}>
                                 {pickedList.length === 0 ? 'Tick the parts to add' : `Add ${pickedList.length} part${pickedList.length > 1 ? 's' : ''}`}

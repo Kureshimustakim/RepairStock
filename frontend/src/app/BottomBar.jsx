@@ -11,7 +11,7 @@ export default function BottomBar({ tabs, activeHref, quickActions, open, setOpe
 
     return (
         <>
-            {open && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[3px]" onClick={() => setOpen(false)} />}
+            {open && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-black/40" onClick={() => setOpen(false)} />}
             <div className="kb-hide lg:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 z-50 max-w-md mx-auto flex items-center gap-2">
                 {open && (
                     // Quick actions, right-aligned above the + button

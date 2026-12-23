@@ -71,7 +71,7 @@ function Trigger({ text, placeholder, onOpen, onClear, className }) {
     return (
         <div className={cn('relative', className)}>
             <button type="button" onClick={onOpen}
-                className="w-full h-10 pl-10 pr-9 text-left rounded-md border border-input bg-white lg:rounded-full lg:border-border lg:bg-card lg:shadow-sm text-sm truncate hover:border-primary/50">
+                className="w-full h-10 pl-10 pr-9 text-left rounded-full border border-border bg-card shadow-sm text-sm truncate hover:border-primary/50">
                 {text || <span className="text-[hsl(var(--placeholder))]">{placeholder}</span>}
             </button>
             <CalendarDays size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
@@ -133,7 +133,7 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
         <>
             {icon ? (
                 <button type="button" onClick={openSheet} aria-label={text ? `${title}: ${text}` : title} title={title}
-                    className={cn('pressable h-10 w-10 flex-shrink-0 rounded-md lg:rounded-full lg:border-transparent lg:shadow-sm border flex items-center justify-center',
+                    className={cn('pressable h-10 w-10 flex-shrink-0 rounded-full border-border bg-card shadow-sm lg:border-transparent border flex items-center justify-center',
                         text ? 'bg-primary border-primary text-primary-foreground' : 'bg-white border-input text-foreground hover:border-primary/50', className)}>
                     <CalendarDays size={19} />
                 </button>

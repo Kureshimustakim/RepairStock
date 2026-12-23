@@ -1,4 +1,5 @@
-import { Minus, Plus, Search } from 'lucide-react';
+import { useRef } from 'react';
+import { Minus, Plus, Search, X } from 'lucide-react';
 import { Input } from '@/shared/ui/input';
 import { cn } from '@/shared/lib/utils';
 
@@ -49,11 +50,26 @@ export function AmountInput({ value, onChange, placeholder = '0', ...props }) {
     );
 }
 
+/** Pill search field: × clears it (Esc too), the phone keyboard shows a Search key that closes it. */
 export function SearchBox({ value, onChange, placeholder = 'Search', autoFocus }) {
+    const ref = useRef(null);
+    const clear = () => { onChange(''); ref.current?.focus(); };
     return (
         <div className="relative">
-            <Search className="absolute left-3 lg:left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pl-9 h-10 lg:rounded-full lg:pl-10 lg:border-border lg:bg-card lg:shadow-sm" autoFocus={autoFocus} />
+            <Search className="pointer-events-none absolute left-3.5 lg:left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input ref={ref} type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
+                value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoFocus={autoFocus}
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape' && value) { e.preventDefault(); e.stopPropagation(); onChange(''); }
+                    else if (e.key === 'Enter') e.currentTarget.blur();
+                }}
+                className="pl-10 pr-10 h-10 rounded-full lg:pl-10 border-border bg-card lg:bg-card shadow-sm focus-visible:border-foreground/25 focus-visible:ring-[3px] focus-visible:ring-foreground/[0.05]" />
+            {value && (
+                <button type="button" aria-label="Clear search" onClick={clear}
+                    className="fade-in pressable absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-muted text-muted-foreground flex items-center justify-center hover:text-foreground">
+                    <X size={14} />
+                </button>
+            )}
         </div>
     );
 }

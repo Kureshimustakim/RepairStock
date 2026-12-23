@@ -98,7 +98,7 @@ export default function Stock() {
 
     const filterButton = (
         <button onClick={() => setFilterOpen(true)}
-            className="pressable relative h-10 px-3 rounded-md lg:rounded-full lg:px-4 border border-input bg-white flex items-center gap-1.5 text-sm font-medium hover:border-primary/50">
+            className="pressable relative h-10 px-4 rounded-full border border-border bg-card shadow-sm flex items-center gap-1.5 text-sm font-medium hover:border-primary/50">
             <SlidersHorizontal size={17} /> Filter
             {activeFilters.length > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center">{activeFilters.length}</span>
