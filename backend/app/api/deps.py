@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordBearer
 import jwt
 from jwt import PyJWTError as JWTError
@@ -36,3 +36,21 @@ async def get_owner(token: str = Depends(oauth2_scheme)) -> User:
     if int(payload.get("iat") or 0) < int(user.get("password_changed_at") or 0):
         raise credentials_exception
     return User(**user)
+
+
+class Page:
+    """One page of a list: skip the first `skip` rows, return up to `limit`."""
+
+    def __init__(self, skip: int, limit: int):
+        self.skip = skip
+        self.limit = limit
+
+
+def paging(default: int, maximum: int):
+    """`page: Page = Depends(paging(50, 500))` adds ?skip= and ?limit= to a
+    list route, with that default page size and upper limit."""
+
+    def dependency(skip: int = Query(0, ge=0), limit: int = Query(default, ge=1, le=maximum)) -> Page:
+        return Page(skip, limit)
+
+    return dependency

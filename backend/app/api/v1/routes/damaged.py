@@ -1,5 +1,5 @@
 """HTTP routes for damaged. The rules live in app/services/damaged.py."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 
 from app.api import deps
 from app.db.session import db_manager
@@ -16,8 +16,8 @@ async def add_damaged(body: DamagedIn):
 
 
 @router.get("")
-async def list_damaged(state: str = "", skip: int = Query(0, ge=0), limit: int = Query(200, ge=1, le=1000)):
-    return await service.list_damaged(db_manager.db, state=state, skip=skip, limit=limit)
+async def list_damaged(state: str = "", page: deps.Page = Depends(deps.paging(200, 1000))):
+    return await service.list_damaged(db_manager.db, state=state, skip=page.skip, limit=page.limit)
 
 
 @router.post("/{damaged_id}/replaced")

@@ -39,3 +39,9 @@ def test_unknown_route_and_bad_input_stay_json(client):
     assert r.status_code == 404 and "detail" in r.json()
     r = client.post("/api/v1/auth/login", data={})
     assert r.status_code == 422 and isinstance(r.json()["detail"], list)
+
+
+def test_list_paging_is_checked(api):
+    assert isinstance(api.get("/repairs?limit=2"), list)
+    api.get("/repairs?limit=501", expect=422)  # above this list's maximum
+    api.get("/repairs?skip=-1", expect=422)

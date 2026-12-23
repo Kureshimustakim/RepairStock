@@ -1,6 +1,6 @@
 """HTTP routes for retailers and suppliers (same routes, two prefixes).
 The rules live in app/services/parties.py."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 
 from app.api import deps
 from app.db.session import db_manager
@@ -36,8 +36,8 @@ def make_router(party_type: str) -> APIRouter:
         return await service.set_active(db_manager.db, party_type, party_id, body)
 
     @router.get("/{party_id}/ledger")
-    async def party_ledger(party_id: str, skip: int = Query(0, ge=0), limit: int = Query(300, ge=1, le=2000)):
-        return await service.party_ledger(db_manager.db, party_type, party_id, skip, limit)
+    async def party_ledger(party_id: str, page: deps.Page = Depends(deps.paging(300, 2000))):
+        return await service.party_ledger(db_manager.db, party_type, party_id, page.skip, page.limit)
 
     return router
 

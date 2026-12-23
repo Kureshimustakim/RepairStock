@@ -1,5 +1,5 @@
 """HTTP routes for repairs. The rules live in app/services/repairs.py."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 
 from app.api import deps
 from app.db.session import db_manager
@@ -20,10 +20,9 @@ async def list_repairs(
     status: str = "",
     q: str = "",
     retailer_id: str = "",
-    skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=500),
+    page: deps.Page = Depends(deps.paging(50, 500)),
 ):
-    return await service.list_repairs(db_manager.db, status=status, q=q, retailer_id=retailer_id, skip=skip, limit=limit)
+    return await service.list_repairs(db_manager.db, status=status, q=q, retailer_id=retailer_id, skip=page.skip, limit=page.limit)
 
 
 @router.get("/{repair_id}")

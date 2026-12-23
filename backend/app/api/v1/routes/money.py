@@ -1,5 +1,5 @@
 """HTTP routes for money. The rules live in app/services/money.py."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 
 from app.api import deps
 from app.db.session import db_manager
@@ -62,10 +62,9 @@ async def list_payments(
     mode: str = "",
     purpose: str = "",
     category: str = "",
-    skip: int = Query(0, ge=0),
-    limit: int = Query(200, ge=1, le=2000),
+    page: deps.Page = Depends(deps.paging(200, 2000)),
 ):
-    return await service.list_payments(db_manager.db, date_from=date_from, date_to=date_to, mode=mode, purpose=purpose, category=category, skip=skip, limit=limit)
+    return await service.list_payments(db_manager.db, date_from=date_from, date_to=date_to, mode=mode, purpose=purpose, category=category, skip=page.skip, limit=page.limit)
 
 
 @router.get("/summary")

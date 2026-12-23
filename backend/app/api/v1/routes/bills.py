@@ -1,5 +1,5 @@
 """HTTP routes for bills. The rules live in app/services/bills.py."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 
 from app.api import deps
 from app.db.session import db_manager
@@ -20,8 +20,8 @@ async def create_sale(body: SaleIn):
 
 @sales_router.get("")
 async def list_sales(retailer_id: str = "", q: str = "", date_from: str = "", date_to: str = "", status: str = "",
-                     skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000)):
-    return await service.list_sales(db_manager.db, retailer_id=retailer_id, q=q, date_from=date_from, date_to=date_to, status=status, skip=skip, limit=limit)
+                     page: deps.Page = Depends(deps.paging(100, 1000))):
+    return await service.list_sales(db_manager.db, retailer_id=retailer_id, q=q, date_from=date_from, date_to=date_to, status=status, skip=page.skip, limit=page.limit)
 
 
 @sales_router.get("/totals")
@@ -46,8 +46,8 @@ async def create_purchase(body: PurchaseIn):
 
 @purchases_router.get("")
 async def list_purchases(supplier_id: str = "", q: str = "", date_from: str = "", date_to: str = "", status: str = "",
-                         skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000)):
-    return await service.list_purchases(db_manager.db, supplier_id=supplier_id, q=q, date_from=date_from, date_to=date_to, status=status, skip=skip, limit=limit)
+                         page: deps.Page = Depends(deps.paging(100, 1000))):
+    return await service.list_purchases(db_manager.db, supplier_id=supplier_id, q=q, date_from=date_from, date_to=date_to, status=status, skip=page.skip, limit=page.limit)
 
 
 @purchases_router.get("/totals")

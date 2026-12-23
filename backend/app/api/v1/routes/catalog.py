@@ -54,10 +54,9 @@ async def list_stock(
     in_stock: bool = False,
     company: str = "",
     price_for_type: str = Query("", alias="price_for"),  # direct or retailer: add each row's price
-    skip: int = Query(0, ge=0),
-    limit: int = Query(500, ge=1, le=2000),
+    page: deps.Page = Depends(deps.paging(500, 2000)),
 ):
-    return await service.list_stock(db_manager.db, q=q, model=model, part_type=part_type, low=low, in_stock=in_stock, company=company, price_for_type=price_for_type, skip=skip, limit=limit)
+    return await service.list_stock(db_manager.db, q=q, model=model, part_type=part_type, low=low, in_stock=in_stock, company=company, price_for_type=price_for_type, skip=page.skip, limit=page.limit)
 
 
 @router.post("/stock")
