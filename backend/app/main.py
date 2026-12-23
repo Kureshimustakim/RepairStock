@@ -44,7 +44,7 @@ def create_application() -> FastAPI:
     # Starlette would reflect any Origin and allow credentialed requests.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[str(origin).strip() for origin in settings.CORS_ORIGINS.split(",")],
+        allow_origins=settings.cors_origins,
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],

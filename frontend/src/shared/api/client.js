@@ -1,33 +1,8 @@
 import axios from 'axios';
 import { getSecureToken, removeToken } from '@/shared/api/session';
+import { API_TIMEOUT_MS, API_URL, BACKEND_URL } from '@/shared/config';
 
-// Backend address. Released builds (website and phone app) use only the
-// address set at build time (REACT_APP_BACKEND_URL): a link like ?api=...
-// must never be able to send the login to another server. Local development
-// may still switch with ?api=... (saved), or use the same host :8000.
-function backendUrl() {
-    if (process.env.NODE_ENV === 'production' && process.env.REACT_APP_BACKEND_URL) {
-        localStorage.removeItem('dynamic_backend_url'); // left by an older build
-        return process.env.REACT_APP_BACKEND_URL;
-    }
-    const params = new URLSearchParams(window.location.search);
-    const fromQuery = params.get('api');
-    if (fromQuery) {
-        localStorage.setItem('dynamic_backend_url', fromQuery);
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return fromQuery;
-    }
-    const saved = localStorage.getItem('dynamic_backend_url');
-    if (saved) return saved;
-    if (process.env.REACT_APP_BACKEND_URL) return process.env.REACT_APP_BACKEND_URL;
-    return `${window.location.protocol}//${window.location.hostname}:8000`;
-}
-
-export const BACKEND_URL = backendUrl();
-export const API = `${BACKEND_URL}/api/v1`;
-
-// The free server sleeps after ~15 minutes; waking can take up to a minute.
-export const axiosInstance = axios.create({ baseURL: API, timeout: 60000 });
+export const axiosInstance = axios.create({ baseURL: API_URL, timeout: API_TIMEOUT_MS });
 
 // While any request runs (after 300 ms): a thin loading line at the top.
 // "Server is waking up" only when the server was most likely asleep: nothing

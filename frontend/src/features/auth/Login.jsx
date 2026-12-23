@@ -10,8 +10,8 @@ import { Input } from '@/shared/ui/input';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { sanitizeInput, setSecureToken } from '@/shared/api/session';
 import { getErrorMessage } from '@/shared/lib/errors';
+import { APP_VERSION } from '@/shared/config';
 
-const VERSION = process.env.REACT_APP_VERSION || 'dev';
 
 /** Green "Server ready", amber "Waking server..." or red with Try again. */
 function useServerStatus() {
@@ -76,7 +76,7 @@ export default function Login({ setUser }) {
 
     const [dot, label] = STATUS[server];
     return (
-        <AuthLayout footer={`RepairStock v${VERSION}`}>
+        <AuthLayout footer={`RepairStock v${APP_VERSION}`}>
             <h2 className="text-2xl font-semibold tracking-tight">Welcome back</h2>
             <p className="text-sm text-muted-foreground mt-1 mb-6">Sign in to your shop</p>
             <form onSubmit={handleLogin} className="space-y-4">

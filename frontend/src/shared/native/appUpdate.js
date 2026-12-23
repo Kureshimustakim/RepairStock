@@ -2,9 +2,9 @@ import { useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { get } from '@/shared/api/client';
+import { APP_VERSION } from '@/shared/config';
 
-/** This app's version, set by the GitHub build ("1.0.<build number>"). */
-export const APP_VERSION = process.env.REACT_APP_VERSION || 'dev';
+// Build number from the version ("1.0.<build number>", set by the GitHub build)
 const BUILD = Number(APP_VERSION.split('.')[2]) || 0;
 const LATER_KEY = 'rs-update-later';
 
