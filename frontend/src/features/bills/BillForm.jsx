@@ -6,10 +6,11 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { AmountInput, ChooseButton, Card, Field, ModeToggle, PageHeader, QtyStepper, SaveBar } from '@/shared/components';
 import { PartPicker, PartyPicker } from '@/shared/components/pickers';
-import { get, post } from '@/shared/api/client';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
-import { useSave } from '@/shared/api/queries';
+import { fetchRetailerPrice, useSaveBill } from '@/features/bills/api';
+import { billBody, billSums, priceMissing } from '@/features/bills/billSums';
+import { fetchParty } from '@/features/parties/api';
 import { confirmBalance } from '@/shared/lib/money';
 
 /**
@@ -31,7 +32,7 @@ export default function BillForm({ kind }) {
 
     useEffect(() => {
         const id = params.get('party');
-        if (id) get(`/${partyType}s/${id}`).then(setParty).catch((e) => toast.error(getErrorMessage(e, 'Could not load the retailer or supplier')));
+        if (id) fetchParty(partyType, id).then(setParty).catch((e) => toast.error(getErrorMessage(e, 'Could not load the retailer or supplier')));
         else setPartyPicker(true);
     }, [params, partyType]);
 
@@ -41,7 +42,7 @@ export default function BillForm({ kind }) {
         const added = await Promise.all(fresh.map(async ({ row, qty }) => {
             let price = '';
             if (isSale) {
-                const p = await get(`/catalog/stock/${row.id}/price`, { customer_type: 'retailer' }).catch(() => ({}));
+                const p = await fetchRetailerPrice(row.id);
                 price = paiseToInput(p.part);
             } else {
                 price = paiseToInput(row.avg_cost);
@@ -51,22 +52,9 @@ export default function BillForm({ kind }) {
         setLines((ls) => [...ls, ...added.filter((a) => !ls.some((l) => l.row.id === a.row.id))]);
     };
     const setLine = (i, k, v) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
-    const total = lines.reduce((sum, l) => sum + (Number(l.qty) || 0) * (toPaise(l.price) || 0), 0);
-    const paidPaise = toPaise(paid);
-    // An empty rate / cost must be typed (0 is allowed if typed), never saved as Rs 0 by accident.
-    const priceMissing = (l) => String(l.price ?? '').trim() === '';
-    const valid = party && lines.length > 0 && lines.every((l) => Number(l.qty) > 0 && !priceMissing(l) && !Number.isNaN(toPaise(l.price)))
-        && !Number.isNaN(paidPaise) && paidPaise <= total
-        && (!isSale || lines.every((l) => Number(l.qty) <= l.row.count));
+    const { total, paidPaise, valid } = billSums({ lines, paid, party, isSale });
 
-    const save = useSave(() => post(isSale ? '/sales' : '/purchases', {
-        [isSale ? 'retailer_id' : 'supplier_id']: party.id,
-        lines: lines.map((l) => ({ stock_id: l.row.id, qty: Number(l.qty), [isSale ? 'rate' : 'cost']: toPaise(l.price) })),
-        paid_now: paidPaise, mode, ...(isSale ? {} : { bill_ref: billRef }),
-    }), {
-        success: (b) => `${isSale ? 'Bill' : 'Purchase'} #${b.bill_no} saved`,
-        onDone: (b) => navigate(`/${isSale ? 'sales' : 'purchases'}/${b.id}?new=1`, { replace: true }),
-    });
+    const save = useSaveBill(kind, (b) => navigate(`/${isSale ? 'sales' : 'purchases'}/${b.id}?new=1`, { replace: true }));
 
     return (
         <div className="max-w-3xl lg:max-w-none">
@@ -117,7 +105,7 @@ export default function BillForm({ kind }) {
                 {paidPaise > total && <p className="text-sm text-red-700 mt-2">Paid now is more than the total.</p>}
             </Card>
             <SaveBar onPage className="lg:static lg:mx-0 lg:p-0 lg:bg-none">
-                <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>
+                <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(billBody({ isSale, party, lines, paidPaise, mode, billRef })); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>
             </SaveBar>
             </div>
             </div>

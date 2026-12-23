@@ -1,9 +1,8 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { Download, LogOut, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
 import { BrandMark } from '@/shared/components';
-import { get } from '@/shared/api/client';
+import { useHomeSummary } from '@/features/home/api';
 import { rupee, rupeeShort } from '@/shared/lib/format';
 import { backupText, useBackup, useBackupStatus } from '@/shared/api/queries';
 import { APP_VERSION } from '@/shared/config';
@@ -26,7 +25,7 @@ const LABEL = { Money: 'Cash and GPay' };
 
 export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathname, shop, onLogout }) {
     const navigate = useNavigate();
-    const { data: home } = useQuery({ queryKey: ['home'], queryFn: () => get('/reports/home'), enabled: open });
+    const { data: home } = useHomeSummary({ enabled: open });
     const { data: backup } = useBackupStatus();
     const makeBackup = useBackup();
     const { latest, checked } = useAppUpdate();

@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Avatar, Loading } from '@/shared/components';
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
-import { get, patch } from '@/shared/api/client';
-import { useSave } from '@/shared/api/queries';
 import { STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import RepairDetail from '@/features/repairs/RepairDetail';
+import { useBoardColumn, useMoveRepair } from '@/features/repairs/api';
 
 const COLUMNS = [
     { status: 'received', title: 'Received', limit: 100 },
@@ -43,10 +41,7 @@ function BoardCard({ r, onOpen }) {
 
 function Column({ col, q, onOpen, onDrop }) {
     const [over, setOver] = useState(false);
-    const { data = [], isLoading } = useQuery({
-        queryKey: ['/repairs', 'board', col.status, q],
-        queryFn: () => get('/repairs', { status: col.status, q, limit: col.limit }),
-    });
+    const { data = [], isLoading } = useBoardColumn({ status: col.status, q, limit: col.limit });
     return (
         <section onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
             onDrop={(e) => { e.preventDefault(); setOver(false); try { onDrop(JSON.parse(e.dataTransfer.getData('text/plain')), col.status); } catch { /* not a card */ } }}
@@ -69,7 +64,7 @@ function Column({ col, q, onOpen, onDrop }) {
 export default function RepairBoard({ q }) {
     const [openId, setOpenId] = useState(null);
     const [deliverId, setDeliverId] = useState(null);
-    const move = useSave(({ id, status }) => patch(`/repairs/${id}`, { status }), { success: 'Status changed' });
+    const move = useMoveRepair();
     const drop = (card, to) => {
         if (card.status === to || !OPEN.includes(card.status)) return;
         if (to === 'delivered') { setDeliverId(card.id); setOpenId(card.id); return; }

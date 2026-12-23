@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { Card, Chip, DateRangeField, Empty, Loading, PageHeader } from '@/shared/components';
-import { get } from '@/shared/api/client';
 import { monthName, rupee, rupeeShort } from '@/shared/lib/format';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
+import { useExpenseReport, useLossReport, useLowStock, useOutstanding, useStockValue } from '@/features/reports/api';
 import { cn } from '@/shared/lib/utils';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 
@@ -19,9 +18,9 @@ function ShareBar({ value, max }) {
 
 /** Computer: the main totals at the top; click one to open its report. */
 function Tiles({ tab, pick }) {
-    const { data: out } = useQuery({ queryKey: ['/reports/outstanding'], queryFn: () => get('/reports/outstanding') });
-    const { data: stock } = useQuery({ queryKey: ['/reports/stock-value'], queryFn: () => get('/reports/stock-value') });
-    const { data: low } = useQuery({ queryKey: ['/reports/low-stock'], queryFn: () => get('/reports/low-stock') });
+    const { data: out } = useOutstanding();
+    const { data: stock } = useStockValue();
+    const { data: low } = useLowStock();
     const tiles = [
         ['outstanding', 'Retailers owe you', out && rupee(out.retailers_total)],
         ['outstanding', 'You owe suppliers', out && rupee(out.suppliers_total)],
@@ -54,7 +53,7 @@ function DateRange({ from, to, setFrom, setTo }) {
 
 function Outstanding() {
     const desktop = useIsDesktop();
-    const { data, isLoading } = useQuery({ queryKey: ['/reports/outstanding'], queryFn: () => get('/reports/outstanding') });
+    const { data, isLoading } = useOutstanding();
     if (isLoading || !data) return <Loading />;
     const list = (rows, path) => rows.length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : rows.map((r) => (
         <Link key={r.id} to={`${path}/${r.id}`} className="block py-2 border-b border-border last:border-0 group">
@@ -71,7 +70,7 @@ function Outstanding() {
 }
 
 function StockValue() {
-    const { data, isLoading } = useQuery({ queryKey: ['/reports/stock-value'], queryFn: () => get('/reports/stock-value') });
+    const { data, isLoading } = useStockValue();
     if (isLoading || !data) return <Loading />;
     return (
         <div className="space-y-3">
@@ -94,7 +93,7 @@ function Loss() {
     const { data: meta } = useMeta();
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
-    const { data, isLoading } = useQuery({ queryKey: ['/reports/loss', from, to], queryFn: () => get('/reports/loss', { date_from: from, date_to: to }) });
+    const { data, isLoading } = useLossReport(from, to);
     if (isLoading || !data) return <Loading />;
     const months = [...new Set(data.rows.map((r) => r.month))];
     return (
@@ -120,7 +119,7 @@ function Expenses() {
     const desktop = useIsDesktop();
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
-    const { data, isLoading } = useQuery({ queryKey: ['/reports/expenses', from, to], queryFn: () => get('/reports/expenses', { date_from: from, date_to: to }) });
+    const { data, isLoading } = useExpenseReport(from, to);
     if (isLoading || !data) return <Loading />;
     const cats = Object.entries(data.categories).sort((a, b) => b[1] - a[1]);
     return (
@@ -151,7 +150,7 @@ function Expenses() {
 }
 
 function LowStock() {
-    const { data = [], isLoading } = useQuery({ queryKey: ['/reports/low-stock'], queryFn: () => get('/reports/low-stock') });
+    const { data = [], isLoading } = useLowStock();
     if (isLoading) return <Loading />;
     return data.length === 0 ? <Empty text="No part is below its limit." /> : (
         <Card>

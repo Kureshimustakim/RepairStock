@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Eye, MessageCircle, Pencil, Plus, Printer, Share2, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -9,10 +8,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/di
 import { AmountInput, Card, Field, Loading, ModeToggle, PageHeader } from '@/shared/components';
 import { PartPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
-import { del, get, patch, post } from '@/shared/api/client';
 import { STATUS_LABEL, STATUS_STYLE, dateTime, paiseToInput, rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
-import { useSave, useShop } from '@/shared/api/queries';
+import { useShop } from '@/shared/api/queries';
+import { fetchParty } from '@/features/parties/api';
+import { fetchRepairPassword, useRepair, useRepairActions } from '@/features/repairs/api';
+import { deliveryCheck } from '@/features/repairs/delivery';
 import { accountMessage, openWhatsApp, readyMessage, tokenMessage } from '@/shared/native/whatsapp';
 import { printPdf, sharePdf } from '@/shared/native/files';
 import { askConfirm } from '@/shared/lib/confirm';
@@ -36,7 +37,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
     const id = idProp || params0.id;
     const [params] = useSearchParams();
     const { data: shop } = useShop();
-    const { data: r, isLoading } = useQuery({ queryKey: ['/repairs', id], queryFn: () => get(`/repairs/${id}`) });
+    const { data: r, isLoading } = useRepair(id);
     const [picker, setPicker] = useState(false);
     const [note, setNote] = useState(null);
     const [estimateText, setEstimateText] = useState(null);
@@ -48,18 +49,10 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
     const [delivered, setDelivered] = useState(null);
     const [zeroAsked, setZeroAsked] = useState(false); // a Rs 0 delivery needs a second tap
 
-    const update = useSave((body) => patch(`/repairs/${id}`, body), { success: 'Saved' });
-    const addPart = useSave((stockId) => post(`/repairs/${id}/parts`, { stock_id: stockId, qty: 1 }), { success: 'Part added from stock' });
-    const removePart = useSave((partId) => del(`/repairs/${id}/parts/${partId}`), { success: 'Part put back in stock' });
-    const deliver = useSave(() => post(`/repairs/${id}/deliver`, {
-        final_amount: toPaise(finalText), paid_now: r.customer_type === 'retailer' ? toPaise(paid) : toPaise(finalText), mode,
-    }), {
-        success: 'Delivered', onDone: (res) => { setDeliverOpen(false); setDelivered(res); },
+    const { update, addPart, removePart, deliver, undoDeliver, returnPhone } = useRepairActions(id, {
+        onDelivered: (res) => { setDeliverOpen(false); setDelivered(res); },
+        onUndone: () => setDelivered(null),
     });
-    const undoDeliver = useSave(() => post(`/repairs/${id}/undo-delivery`), {
-        success: 'Delivery undone. The repair is Ready again.', onDone: () => setDelivered(null),
-    });
-    const returnPhone = useSave(() => post(`/repairs/${id}/return`), { success: 'Returned without repair. Parts went back to stock.' });
 
     useEffect(() => setZeroAsked(false), [finalText, deliverOpen]);
 
@@ -81,14 +74,10 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
         setPaid('');
         setDeliverOpen(true);
     };
-    const finalAmount = toPaise(finalText);
-    const paidAmount = isRetailer ? toPaise(paid) : finalAmount;
-    const deliverError = Number.isNaN(finalAmount) ? 'Enter a valid final amount'
-        : Number.isNaN(paidAmount) ? 'Enter a valid amount'
-            : paidAmount > finalAmount ? 'Paid now is more than the final amount' : '';
+    const { finalAmount, paidAmount, error: deliverError } = deliveryCheck({ finalText, paidText: paid, isRetailer });
     const slipPath = `/documents/repair/${id}/slip`;
     const showPassword = async () => {
-        try { setPassword((await get(`/repairs/${id}/password`)).password || '(empty)'); } catch (e) { toast.error(getErrorMessage(e, 'Could not load the phone password')); }
+        try { setPassword((await fetchRepairPassword(id)) || '(empty)'); } catch (e) { toast.error(getErrorMessage(e, 'Could not load the phone password')); }
     };
     const sendAccount = async () => {
         // Right after delivery the server tells us the balances; later we read
@@ -96,7 +85,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
         let previous = delivered?.balance_before;
         let outstanding = delivered?.balance_after;
         if (outstanding === undefined || outstanding === null) {
-            const party = await get(`/retailers/${r.retailer_id}`);
+            const party = await fetchParty('retailer', r.retailer_id);
             outstanding = party.balance;
             previous = undefined;
         }
@@ -269,7 +258,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                         {deliverError && <p className="text-xs text-red-700">{deliverError}</p>}
                         {zeroAsked && <p className="text-sm text-amber-800 bg-amber-50 rounded-lg p-2">The final amount is ₹0, so nothing is charged for this repair. Tap again if that is right.</p>}
                         <Button loading={deliver.isPending} className="w-full h-10" disabled={deliver.isPending || !!deliverError}
-                            onClick={() => (finalAmount === 0 && !zeroAsked ? setZeroAsked(true) : deliver.mutate())}>
+                            onClick={() => (finalAmount === 0 && !zeroAsked ? setZeroAsked(true) : deliver.mutate({ final_amount: finalAmount, paid_now: paidAmount, mode }))}>
                             {zeroAsked ? 'Yes, deliver for ₹0' : 'Confirm delivery'}
                         </Button>
                     </div>

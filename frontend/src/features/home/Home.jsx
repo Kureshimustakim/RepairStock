@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ChevronRight, Download, IndianRupee, ReceiptIndianRupee, ShoppingCart, Smartphone, Wallet, Wrench } from 'lucide-react';
 import { BrandLine, Card, CountUp, Loading, MenuButton } from '@/shared/components';
 import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
-import { get } from '@/shared/api/client';
+import { useHomeSummary } from '@/features/home/api';
 import { rupee, rupeeShort } from '@/shared/lib/format';
 import { BACKUP_REMIND_DAYS, backupText, useBackup, useBackupStatus, useShop } from '@/shared/api/queries';
 import { balanceClass } from '@/shared/lib/money';
@@ -67,7 +66,7 @@ function QuickActions() {
 export default function Home() {
     const { data: shop } = useShop();
     // One small request for the whole screen.
-    const { data, isLoading } = useQuery({ queryKey: ['home'], queryFn: () => get('/reports/home') });
+    const { data, isLoading } = useHomeSummary();
     const { data: backup } = useBackupStatus();
     const makeBackup = useBackup();
     const desktop = useIsDesktop();

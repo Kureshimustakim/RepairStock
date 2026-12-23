@@ -4,9 +4,9 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { AmountInput, Card, DateField, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
-import { post } from '@/shared/api/client';
 import { rupee, toPaise, todayISO } from '@/shared/lib/format';
-import { useMeta, useSave } from '@/shared/api/queries';
+import { useMeta } from '@/shared/api/queries';
+import { useAddExpense } from '@/features/money/api';
 import { confirmBalance } from '@/shared/lib/money';
 
 export default function AddExpense() {
@@ -17,9 +17,7 @@ export default function AddExpense() {
     const [mode, setMode] = useState('cash');
     const [note, setNote] = useState('');
     const [date, setDate] = useState(todayISO());
-    const save = useSave(() => post('/payments/expense', { category, amount: toPaise(amount), mode, note, date }), {
-        success: 'Expense saved', onDone: () => navigate('/money', { replace: true }),
-    });
+    const save = useAddExpense(() => navigate('/money', { replace: true }));
     const paise = toPaise(amount);
 
     return (
@@ -42,7 +40,7 @@ export default function AddExpense() {
                     </Field>
                     <Field label="Date"><DateField value={date} onChange={setDate} max={todayISO()} title="Expense date" /></Field>
                     <SaveBar>
-                        <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!category || !(paise > 0) || save.isPending} onClick={async () => { if (await confirmBalance(mode, paise)) save.mutate(); }}>
+                        <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!category || !(paise > 0) || save.isPending} onClick={async () => { if (await confirmBalance(mode, paise)) save.mutate({ category, amount: paise, mode, note, date }); }}>
                             Save {paise > 0 ? rupee(paise) : ''}
                         </Button>
                     </SaveBar>

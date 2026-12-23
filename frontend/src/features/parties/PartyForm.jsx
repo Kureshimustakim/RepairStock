@@ -3,10 +3,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/di
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { AmountInput, Field } from '@/shared/components';
-import { post, put } from '@/shared/api/client';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
 import { askConfirm } from '@/shared/lib/confirm';
-import { useSave } from '@/shared/api/queries';
+import { useFixOpening, useSaveParty, useToggleActive } from '@/features/parties/api';
 
 /** Add (with opening balance) or edit a retailer or supplier. */
 export default function PartyForm({ open, onOpenChange, type, party, onSaved }) {
@@ -18,27 +17,21 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved }) 
             setFix(party ? paiseToInput(party.opening_balance || 0) : '');
         }
     }, [open, party]);
-    const path = type === 'retailer' ? '/retailers' : '/suppliers';
-    const save = useSave(() => (party
-        ? put(`${path}/${party.id}`, { name: f.name, mobile: f.mobile, address: f.address })
-        : post(path, { name: f.name, mobile: f.mobile, address: f.address, opening_balance: toPaise(f.opening) })), {
-        success: 'Saved',
-        onDone: (p) => { onOpenChange(false); onSaved?.(p); },
-    });
+    const save = useSaveParty(type, party, (p) => { onOpenChange(false); onSaved?.(p); });
+    // The opening balance is only given when adding; later it is corrected below.
+    const body = () => (party
+        ? { name: f.name, mobile: f.mobile, address: f.address }
+        : { name: f.name, mobile: f.mobile, address: f.address, opening_balance: toPaise(f.opening) });
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
     const fixPaise = toPaise(fix);
-    const fixOpening = useSave(() => put(`${path}/${party.id}/opening`, { opening_balance: fixPaise }), {
-        success: 'Opening balance corrected', onDone: () => onOpenChange(false),
-    });
+    const fixOpening = useFixOpening(type, party, () => onOpenChange(false));
     const inactive = party?.active === false;
-    const setActive = useSave(() => put(`${path}/${party.id}/active`, { active: inactive }), {
-        success: inactive ? 'Active again' : 'Made inactive', onDone: () => onOpenChange(false),
-    });
+    const setActive = useToggleActive(type, party, () => onOpenChange(false));
     const askFix = async () => (await askConfirm({
         title: 'Correct the opening balance?',
         message: `From ${rupee(party.opening_balance || 0)} to ${rupee(fixPaise)}. A correction for the difference is added to the ledger; the old entry stays.`,
         confirmText: 'Correct', danger: false,
-    })) && fixOpening.mutate();
+    })) && fixOpening.mutate(fixPaise);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -53,7 +46,7 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved }) 
                             <AmountInput value={f.opening} onChange={(v) => setF({ ...f, opening: v })} />
                         </Field>
                     )}
-                    <Button loading={save.isPending} className="w-full h-10" disabled={!f.name.trim() || Number.isNaN(toPaise(f.opening)) || save.isPending} onClick={() => save.mutate()}>Save</Button>
+                    <Button loading={save.isPending} className="w-full h-10" disabled={!f.name.trim() || Number.isNaN(toPaise(f.opening)) || save.isPending} onClick={() => save.mutate(body())}>Save</Button>
                     {party && (
                         <div className="border-t border-border pt-4 mt-2 space-y-3">
                             <Field label="Opening balance" hint="Entered wrong? Correct it here. The ledger keeps the old entry and adds a correction.">

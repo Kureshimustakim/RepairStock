@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { Plus, Store, Truck } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Avatar, Chip, Empty, Loading, PageHeader, SearchBox, StickyTop } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
-import { get } from '@/shared/api/client';
 import { rupee } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import PartyForm from '@/features/parties/PartyForm';
+import { partyPath, useParties } from '@/features/parties/api';
 
 /** inSplit: shown beside the ledger on a computer (chosen row lit). */
 export default function Parties({ type, selectedId, inSplit = false }) {
@@ -18,8 +17,8 @@ export default function Parties({ type, selectedId, inSplit = false }) {
     const onlyDue = show === 'due';
     const [adding, setAdding] = useState(false);
     const dq = useDebounced(q);
-    const path = type === 'retailer' ? '/retailers' : '/suppliers';
-    const { data = [], isLoading } = useQuery({ queryKey: [path, dq, show], queryFn: () => get(path, { q: dq, with_balance: onlyDue, inactive: show === 'inactive' }) });
+    const path = partyPath(type);
+    const { data = [], isLoading } = useParties(type, { q: dq, show });
     const total = data.reduce((sum, p) => sum + p.balance, 0);
     const title = type === 'retailer' ? 'Retailers' : 'Suppliers';
 

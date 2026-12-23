@@ -6,8 +6,7 @@ import { Textarea } from '@/shared/ui/textarea';
 import { AmountInput, ChooseButton, Card, Field, PageHeader, SaveBar } from '@/shared/components';
 import { PartyPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
-import { post } from '@/shared/api/client';
-import { useSave } from '@/shared/api/queries';
+import { useCreateRepair } from '@/features/repairs/api';
 import { toPaise } from '@/shared/lib/format';
 
 export default function NewRepair() {
@@ -17,17 +16,15 @@ export default function NewRepair() {
     const [picker, setPicker] = useState(false);
     const [f, setF] = useState({ customer_name: '', customer_phone: '', phone_model: '', problem: '', password: '', estimate: '' });
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-    const save = useSave(() => post('/repairs', { ...f, estimate: toPaise(f.estimate) || 0, customer_type: type, retailer_id: retailer?.id }), {
-        success: (r) => `Token #${r.token} created`,
-        onDone: (r) => navigate(`/repairs/${r.id}?new=1`, { replace: true }),
-    });
+    const save = useCreateRepair((r) => navigate(`/repairs/${r.id}?new=1`, { replace: true }));
+    const body = () => ({ ...f, estimate: toPaise(f.estimate) || 0, customer_type: type, retailer_id: retailer?.id });
     const ready = f.phone_model.trim() && f.problem.trim() && (type === 'retailer' ? retailer : f.customer_name.trim()) && !Number.isNaN(toPaise(f.estimate));
 
     return (
         <div className="max-w-xl lg:max-w-none">
             <PageHeader title="New repair" back />
             <Card className="lg:p-6">
-                <form className="space-y-3 lg:space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) save.mutate(); }}>
+                <form className="space-y-3 lg:space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) save.mutate(body()); }}>
                     {/* Computer: customer on the left, phone on the right */}
                     <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-8">
                     <div className="space-y-3 lg:space-y-4">

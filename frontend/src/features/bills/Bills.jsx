@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { FileText, Plus, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Avatar, Chip, DateRangeField, Empty, Loading, PageHeader, SearchBox, StickyTop, rangeText } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { useSort } from '@/shared/hooks/useSort';
-import { get } from '@/shared/api/client';
+import { useBillList, useBillTotals } from '@/features/bills/api';
 import { rupee, rupeeShort, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 
-const PAGE = 50;
 const STATUS = [['', 'All'], ['active', 'Active'], ['cancelled', 'Cancelled']];
 
 /** Every sale bill and purchase, with search by bill number or name. */
@@ -29,16 +27,12 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
     const isSale = tab === 'sales';
     const path = isSale ? '/sales' : '/purchases';
     const filters = { q: dq, date_from: from, date_to: to, status };
-    const list = useInfiniteQuery({
-        queryKey: [path, 'list', dq, from, to, status],
-        queryFn: ({ pageParam = 0 }) => get(path, { ...filters, skip: pageParam, limit: PAGE }),
-        getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : undefined),
-        initialPageParam: 0,
-    });
+    const kind = isSale ? 'sale' : 'purchase';
+    const list = useBillList(kind, filters);
     const data = list.data?.pages.flat() ?? [];
     const isLoading = list.isLoading;
     // Header count and total of every matching bill, not only the pages loaded
-    const { data: totals } = useQuery({ queryKey: [path, 'totals', dq, from, to, status], queryFn: () => get(`${path}/totals`, filters) });
+    const { data: totals } = useBillTotals(kind, filters);
     const desktop = useIsDesktop();
     const party = (b) => (isSale ? b.retailer_name : b.supplier_name) || '';
     const { rows, th } = useSort(data, {

@@ -6,10 +6,11 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { AmountInput, ChooseButton, Card, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { PartyPicker } from '@/shared/components/pickers';
-import { get, post } from '@/shared/api/client';
 import { rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
-import { useSave, useShop } from '@/shared/api/queries';
+import { useShop } from '@/shared/api/queries';
+import { usePartyPayment } from '@/features/money/api';
+import { fetchParty } from '@/features/parties/api';
 import { accountMessage, openWhatsApp } from '@/shared/native/whatsapp';
 import { confirmBalance } from '@/shared/lib/money';
 
@@ -28,13 +29,11 @@ export default function ReceivePayment({ type }) {
 
     useEffect(() => {
         const id = params.get('party');
-        if (id) get(`${isRetailer ? '/retailers' : '/suppliers'}/${id}`).then(setParty).catch((e) => toast.error(getErrorMessage(e, 'Could not load the retailer or supplier')));
+        if (id) fetchParty(type, id).then(setParty).catch((e) => toast.error(getErrorMessage(e, 'Could not load the retailer or supplier')));
         else setPicker(true);
-    }, [params, isRetailer]);
+    }, [params, type]);
 
-    const save = useSave(() => post(isRetailer ? '/payments/receive' : '/payments/pay-supplier', { party_id: party.id, amount: toPaise(amount), mode, note }), {
-        success: 'Payment saved', onDone: setDone,
-    });
+    const save = usePartyPayment(type, setDone);
     const paise = toPaise(amount);
 
     if (done) {
@@ -75,7 +74,7 @@ export default function ReceivePayment({ type }) {
                     <ModeToggle value={mode} onChange={setMode} />
                     <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} className="h-10" /></Field>
                     <SaveBar>
-                        <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate(); }}>
+                        <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate({ party_id: party.id, amount: paise, mode, note }); }}>
                             Save {paise > 0 ? rupee(paise) : ''}
                         </Button>
                     </SaveBar>

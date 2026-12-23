@@ -1,19 +1,18 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { FileText, IndianRupee, MessageCircle, Pencil, Phone, Plus, Wallet, Wrench, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, Loading, PageHeader } from '@/shared/components';
-import { get, post } from '@/shared/api/client';
 import { LEDGER_KIND, MODE_LABEL, rupee, shortDate } from '@/shared/lib/format';
-import { useSave, useShop } from '@/shared/api/queries';
+import { useShop } from '@/shared/api/queries';
+import { partyPath, usePartyLedger } from '@/features/parties/api';
+import { useCancelPayment } from '@/features/money/api';
 import { accountMessage, openWhatsApp } from '@/shared/native/whatsapp';
 import PartyForm from '@/features/parties/PartyForm';
 import { askConfirm } from '@/shared/lib/confirm';
 import { cn } from '@/shared/lib/utils';
 
 const live = (l) => !l.reversal && !l.reversed;
-const PAGE = 100;
 
 export default function PartyLedger({ type }) {
     const { id } = useParams();
@@ -21,14 +20,9 @@ export default function PartyLedger({ type }) {
     const { data: shop } = useShop();
     const [editing, setEditing] = useState(false);
     const [only, setOnly] = useState(''); // computer: show only bills / repairs / payments
-    const path = type === 'retailer' ? '/retailers' : '/suppliers';
-    const ledger = useInfiniteQuery({
-        queryKey: [path, id, 'ledger'],
-        queryFn: ({ pageParam = 0 }) => get(`${path}/${id}/ledger`, { skip: pageParam, limit: PAGE }),
-        getNextPageParam: (last, all) => (last.lines.length === PAGE ? all.length * PAGE : undefined),
-        initialPageParam: 0,
-    });
-    const cancelPayment = useSave((paymentId) => post(`/payments/${paymentId}/cancel`), { success: 'Payment cancelled' });
+    const path = partyPath(type);
+    const ledger = usePartyLedger(type, id);
+    const cancelPayment = useCancelPayment();
 
     if (ledger.isLoading || !ledger.data) return <Loading />;
     const first = ledger.data.pages[0];

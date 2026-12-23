@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { Columns3, List, Plus, Wrench } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Avatar, Chip, Empty, Loading, PageHeader, SearchBox, StickyTop } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
-import { get } from '@/shared/api/client';
 import { STATUS_LABEL, STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import RepairBoard from '@/features/repairs/RepairBoard';
+import { useRepairList } from '@/features/repairs/api';
 
 const FILTERS = [['open', 'Open'], ['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready'], ['delivered', 'Delivered'], ['returned', 'Returned'], ['', 'All']];
-const PAGE = 30;
 
 /** Computer only: List | Board switch. */
 function ViewSwitch({ board, onView }) {
@@ -32,13 +30,7 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
     const status = params.get('status') ?? 'open';
     const [q, setQ] = useState('');
     const dq = useDebounced(q);
-    const query = useInfiniteQuery({
-        queryKey: ['/repairs', status, dq],
-        queryFn: ({ pageParam = 0 }) => get('/repairs', { status, q: dq, skip: pageParam, limit: PAGE }),
-        getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : undefined),
-        initialPageParam: 0,
-        enabled: !board,
-    });
+    const query = useRepairList({ status, q: dq, enabled: !board });
     const rows = query.data?.pages.flat() || [];
 
     return (

@@ -1,24 +1,18 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Field } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
-import { del, get, post, put } from '@/shared/api/client';
-import { useSave } from '@/shared/api/queries';
+import { useCategories, useCategoryActions } from '@/features/settings/api';
 import { askConfirm } from '@/shared/lib/confirm';
 
 /** Categories: add, rename, delete (only if unused), with Mark / Quality ticks. */
 export function CategoriesSetting() {
-    const { data: cats = [] } = useQuery({ queryKey: ['/catalog/categories'], queryFn: () => get('/catalog/categories') });
+    const { data: cats = [] } = useCategories();
     const [form, setForm] = useState(null); // { key?, label, has_mark, has_quality }
-    const save = useSave(() => (form.key
-        ? put(`/catalog/categories/${form.key}`, { label: form.label, has_mark: form.has_mark, has_quality: form.has_quality })
-        : post('/catalog/categories', { label: form.label, has_mark: form.has_mark, has_quality: form.has_quality })),
-    { success: 'Category saved', onDone: () => setForm(null) });
-    const remove = useSave((key) => del(`/catalog/categories/${key}`), { success: 'Category deleted' });
+    const { save, remove } = useCategoryActions({ onSaved: () => setForm(null) });
     const tick = (field, label, locked) => (
         <label className={cn('flex items-center gap-2 text-sm', locked && 'opacity-60')}>
             <Checkbox checked={!!form[field]} disabled={locked} onCheckedChange={(v) => setForm({ ...form, [field]: !!v })} /> {label}
@@ -51,7 +45,7 @@ export function CategoriesSetting() {
                     {form.in_use && <p className="text-xs text-muted-foreground">Mark / Quality can't change while stock or prices use this category.</p>}
                     <div className="grid grid-cols-2 gap-2">
                         <Button variant="outline" onClick={() => setForm(null)}>Cancel</Button>
-                        <Button loading={save.isPending} disabled={!form.label?.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button>
+                        <Button loading={save.isPending} disabled={!form.label?.trim() || save.isPending} onClick={() => save.mutate({ key: form.key, label: form.label, has_mark: form.has_mark, has_quality: form.has_quality })}>Save</Button>
                     </div>
                 </div>
             ) : (

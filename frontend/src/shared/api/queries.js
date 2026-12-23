@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { get, isAlreadySaved, newSaveScope, post, withSaveScope } from '@/shared/api/client';
 import { getErrorMessage } from '@/shared/lib/errors';
@@ -68,4 +68,19 @@ export function useBackup() {
         }
         qc.invalidateQueries({ queryKey: ['/data/backup-status'] });
     };
+}
+
+/**
+ * A list read page by page ("Load more"): the usual infinite query, with
+ * the skip/limit paging filled in. linesOf picks the rows out of one page
+ * (for answers that carry more than a plain list).
+ */
+export function usePagedList({ queryKey, path, params = {}, pageSize, linesOf = (page) => page, enabled = true }) {
+    return useInfiniteQuery({
+        queryKey,
+        queryFn: ({ pageParam = 0 }) => get(path, { ...params, skip: pageParam, limit: pageSize }),
+        getNextPageParam: (last, all) => (linesOf(last).length === pageSize ? all.length * pageSize : undefined),
+        initialPageParam: 0,
+        enabled,
+    });
 }

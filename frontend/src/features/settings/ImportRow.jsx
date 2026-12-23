@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Download, Upload } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { axiosInstance } from '@/shared/api/client';
+import { importFile } from '@/features/settings/api';
 import { downloadCsv } from '@/shared/native/files';
 import { getErrorMessage } from '@/shared/lib/errors';
 
@@ -17,9 +17,7 @@ export function ImportRow({ kind, label }) {
         setBusy(true);
         setErrors([]);
         try {
-            const form = new FormData();
-            form.append('file', file);
-            const res = (await axiosInstance.post(`/data/import/${kind}`, form)).data;
+            const res = await importFile(kind, file);
             if (res.errors.length) {
                 setErrors(res.errors);
                 toast.error('Nothing was saved. Please fix the rows below.');

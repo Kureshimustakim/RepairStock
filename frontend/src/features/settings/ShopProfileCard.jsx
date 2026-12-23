@@ -4,8 +4,8 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Field } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
-import { put } from '@/shared/api/client';
-import { useSave, useShop } from '@/shared/api/queries';
+import { useShop } from '@/shared/api/queries';
+import { useSaveShopProfile } from '@/features/settings/api';
 
 /** Shrink the logo to 256px so it fits in the database and on the slip. */
 export function resizeImage(file) {
@@ -50,10 +50,11 @@ export function ShopProfileCard() {
     const [open, setOpen] = useState(false);
     const [f, setF] = useState(null); // the edit form; null = read-only
     const logoInput = useRef(null);
-    const save = useSave(() => put('/shop/profile', {
+    const save = useSaveShopProfile(() => setF(null));
+    const body = () => ({
         shop_name: f.shop_name, owner_name: f.owner_name, phone: f.phone, email: f.email, address: f.address,
         upi_id: f.upi_id, receipt_footer: f.receipt_footer, logo: f.logo,
-    }), { success: 'Shop profile saved', onDone: () => setF(null) });
+    });
     if (!shop) return null;
 
     const missing = [!shop.phone && 'mobile number', !shop.upi_id && 'UPI ID'].filter(Boolean);
@@ -114,7 +115,7 @@ export function ShopProfileCard() {
                     ))}
                     <div className="grid grid-cols-2 gap-2 pt-1">
                         <Button variant="outline" onClick={() => setF(null)}>Cancel</Button>
-                        <Button loading={save.isPending} disabled={!f.shop_name?.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button>
+                        <Button loading={save.isPending} disabled={!f.shop_name?.trim() || save.isPending} onClick={() => save.mutate(body())}>Save</Button>
                     </div>
                 </div>
             )}

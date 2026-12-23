@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowLeftRight, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -10,9 +9,8 @@ import { useSort } from '@/shared/hooks/useSort';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
 import { balanceClass, confirmBalance } from '@/shared/lib/money';
-import { get, post } from '@/shared/api/client';
 import { MODE_LABEL, monthStartISO, rupee, shortDate, toPaise, todayISO } from '@/shared/lib/format';
-import { useSave } from '@/shared/api/queries';
+import { useCancelPayment, useMoneySummary, useOwnerMoney, usePayments, useTransfer } from '@/features/money/api';
 import { askConfirm } from '@/shared/lib/confirm';
 
 const PURPOSE = {
@@ -25,12 +23,10 @@ const PURPOSE = {
 function OwnerMoneyDialog({ open, onOpenChange }) {
     const [f, setF] = useState({ direction: 'in', mode: 'cash', amount: '', note: '' });
     const amount = toPaise(f.amount);
-    const save = useSave(() => post('/payments/owner', { ...f, amount }), {
-        success: 'Saved', onDone: () => { onOpenChange(false); setF({ direction: 'in', mode: 'cash', amount: '', note: '' }); },
-    });
+    const save = useOwnerMoney(() => { onOpenChange(false); setF({ direction: 'in', mode: 'cash', amount: '', note: '' }); });
     const submit = async () => {
         if (f.direction === 'out' && !(await confirmBalance(f.mode, amount))) return;
-        save.mutate();
+        save.mutate({ ...f, amount });
     };
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -58,12 +54,10 @@ function OwnerMoneyDialog({ open, onOpenChange }) {
 function TransferDialog({ open, onOpenChange }) {
     const [f, setF] = useState({ from_mode: 'cash', amount: '', note: '' });
     const amount = toPaise(f.amount);
-    const save = useSave(() => post('/payments/transfer', { ...f, amount }), {
-        success: 'Transfer saved', onDone: () => { onOpenChange(false); setF({ from_mode: 'cash', amount: '', note: '' }); },
-    });
+    const save = useTransfer(() => { onOpenChange(false); setF({ from_mode: 'cash', amount: '', note: '' }); });
     const submit = async () => {
         if (!(await confirmBalance(f.from_mode, amount))) return;
-        save.mutate();
+        save.mutate({ ...f, amount });
     };
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -89,7 +83,6 @@ function TransferDialog({ open, onOpenChange }) {
 // "Where the money went" bar: fixed colour order (checked for colour blindness); the rest is grey
 const OUT_COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'];
 
-const PAGE = 100;
 
 /** Computer: money in hand and one bar showing where the money went in these
  * dates (added up on the server, so every entry counts, not just those loaded). */
@@ -140,15 +133,10 @@ export default function Money() {
     const [from, setFrom] = useState(monthStartISO());
     const [to, setTo] = useState(todayISO());
     const [mode, setMode] = useState('');
-    const { data: summary, isLoading } = useQuery({ queryKey: ['/payments/summary', from, to], queryFn: () => get('/payments/summary', { date_from: from, date_to: to }) });
-    const list = useInfiniteQuery({
-        queryKey: ['/payments', from, to, mode],
-        queryFn: ({ pageParam = 0 }) => get('/payments', { date_from: from, date_to: to, mode, skip: pageParam, limit: PAGE }),
-        getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : undefined),
-        initialPageParam: 0,
-    });
+    const { data: summary, isLoading } = useMoneySummary({ from, to });
+    const list = usePayments({ from, to, mode });
     const payments = list.data?.pages.flat() ?? [];
-    const cancel = useSave((id) => post(`/payments/${id}/cancel`), { success: 'Cancelled with a reversing entry' });
+    const cancel = useCancelPayment('Cancelled with a reversing entry');
     const [ownerOpen, setOwnerOpen] = useState(false);
     const [transferOpen, setTransferOpen] = useState(false);
     const desktop = useIsDesktop();

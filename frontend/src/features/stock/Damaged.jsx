@@ -1,19 +1,16 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/shared/ui/button';
 import { Card, Chip, Empty, Loading } from '@/shared/components';
-import { get, post } from '@/shared/api/client';
 import { rupee, shortDate } from '@/shared/lib/format';
-import { useSave } from '@/shared/api/queries';
+import { useDamaged, useDamagedActions } from '@/features/stock/api';
 import { askConfirm } from '@/shared/lib/confirm';
 
 const STATE = { loss: 'Loss', waiting: 'Waiting for replacement', replaced: 'Replaced' };
 
 export default function Damaged() {
     const [state, setState] = useState('waiting');
-    const { data = [], isLoading } = useQuery({ queryKey: ['/damaged', state], queryFn: () => get('/damaged', { state }) });
-    const replaced = useSave((id) => post(`/damaged/${id}/replaced`), { success: 'Back in stock' });
-    const loss = useSave((id) => post(`/damaged/${id}/loss`), { success: 'Marked as loss' });
+    const { data = [], isLoading } = useDamaged(state);
+    const { replaced, loss } = useDamagedActions();
 
     return (
         <div className="space-y-3">

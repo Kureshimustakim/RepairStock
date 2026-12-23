@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { ArrowUpDown, Bell, ChevronRight, History, PackageX, PencilLine, Tag } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -7,9 +6,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/di
 import { AmountInput, ChooseButton, Chip, Field, QtyStepper } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { CompanyModelFields, PartyPicker, PriceFields, emptyPrice, priceBody, priceFromEntry, priceInvalid } from '@/shared/components/pickers';
-import { get, post, put } from '@/shared/api/client';
 import { dateTime, rupee, toPaise } from '@/shared/lib/format';
-import { partTypeLabel, useMeta, useSave } from '@/shared/api/queries';
+import { partTypeLabel, useMeta } from '@/shared/api/queries';
+import { useStockPart, useStockPartActions } from '@/features/stock/api';
 
 const REASON = {
     opening: 'Opening stock', import: 'CSV import', purchase: 'Purchase', sale: 'Sold', repair: 'Used in repair',
@@ -37,28 +36,26 @@ export default function StockItem({ row, onClose }) {
         if (row) { setView('history'); setLow(String(row.low_limit || '0')); setAdj({ sign: 1, qty: '1', note: '' }); setDmg({ qty: '1', reason: '', state: 'loss' }); setSupplier(null); setPrice(null);
             setName({ company: row.company || '', model: row.model_name || '', mark: row.mark || '', quality: row.quality || '' }); }
     }, [row]);
-    const { data: current } = useQuery({ queryKey: ['/catalog/stock', 'one', row?.id], queryFn: () => get(`/catalog/stock/${row.id}`), enabled: !!row });
-    const { data: history = [] } = useQuery({ queryKey: ['/catalog/stock', row?.id, 'history'], queryFn: () => get(`/catalog/stock/${row.id}/history`), enabled: !!row });
+    const part = useStockPart(row?.id);
+    const current = part.current.data;
+    const history = part.history.data || [];
+    const { data: priceEntry, isLoading: priceLoading } = part.priceEntry;
     const r = current || row;
-    const { data: priceEntry, isLoading: priceLoading } = useQuery({
-        queryKey: ['/catalog/prices', 'stock', row?.id], queryFn: () => get(`/catalog/stock/${row.id}/price-entry`), enabled: !!row,
+    const { savePrice, saveName, saveLow, adjust, damage } = useStockPartActions(row?.id, {
+        onPriceSaved: () => setPrice(null),
+        onSaved: () => setView('history'),
+        onAdjusted: () => { setAdj({ sign: 1, qty: '1', note: '', cost: '' }); setView('history'); },
     });
-    const savePrice = useSave(() => put('/catalog/prices', {
-        company: r.company, model_name: r.model_name, part_type: r.part_type, quality: r.quality, ...priceBody(price),
-    }), { success: 'Price saved', onDone: () => setPrice(null) });
     const priceName = [r?.company, r?.model_name, partTypeLabel(meta, r?.part_type), r?.quality].filter(Boolean).join(' ');
 
     const spec = meta?.part_types?.find((p) => p.key === r?.part_type) || {};
-    const saveName = useSave(() => put(`/catalog/stock/${row.id}/details`, {
-        company: name.company, model_name: name.model, mark: spec.has_mark ? name.mark : '', quality: spec.has_quality ? name.quality : '',
-    }), { success: 'Part name saved', onDone: () => setView('history') });
-    const saveLow = useSave(() => put(`/catalog/stock/${row.id}`, { low_limit: Number(low || 0) }), { success: 'Low-stock limit saved', onDone: () => setView('history') });
-    const adjust = useSave(() => post(`/catalog/stock/${row.id}/adjust`, { qty: adj.sign * Number(adj.qty), note: adj.note, unit_cost: adj.sign === 1 ? toPaise(adj.cost || '') || 0 : 0 }), {
-        success: 'Count corrected', onDone: () => { setAdj({ sign: 1, qty: '1', note: '', cost: '' }); setView('history'); },
-    });
-    const damage = useSave(() => post('/damaged', { stock_id: row.id, qty: Number(dmg.qty), reason: dmg.reason, state: dmg.state, supplier_id: supplier?.id }), {
-        success: 'Damaged part recorded', onDone: () => setView('history'),
-    });
+    // What each save sends, built from the boxes on screen.
+    const bodies = {
+        price: () => ({ company: r.company, model_name: r.model_name, part_type: r.part_type, quality: r.quality, ...priceBody(price) }),
+        name: () => ({ company: name.company, model_name: name.model, mark: spec.has_mark ? name.mark : '', quality: spec.has_quality ? name.quality : '' }),
+        adjust: () => ({ qty: adj.sign * Number(adj.qty), note: adj.note, unit_cost: adj.sign === 1 ? toPaise(adj.cost || '') || 0 : 0 }),
+        damage: () => ({ qty: Number(dmg.qty), reason: dmg.reason, state: dmg.state, supplier_id: supplier?.id }),
+    };
 
     return (
         <Dialog open={!!row} onOpenChange={(v) => !v && onClose()}>
@@ -113,7 +110,7 @@ export default function StockItem({ row, onClose }) {
                                 <QtyStepper value={low} onChange={setLow} onBelowMin={() => setLow('0')} />
                             </div>
                             <p className="text-xs text-muted-foreground">Shows in Low stock when the count is at or below this. 0 = no warning.</p>
-                            <Button loading={saveLow.isPending} className="w-full" onClick={() => saveLow.mutate()} disabled={saveLow.isPending || String(r.low_limit || 0) === String(Number(low || 0))}>Save limit</Button>
+                            <Button loading={saveLow.isPending} className="w-full" onClick={() => saveLow.mutate(Number(low || 0))} disabled={saveLow.isPending || String(r.low_limit || 0) === String(Number(low || 0))}>Save limit</Button>
                         </div>
                     )}
                     {view === 'price' && (
@@ -124,7 +121,7 @@ export default function StockItem({ row, onClose }) {
                                     <PriceFields value={price} onChange={setPrice} />
                                     <div className="grid grid-cols-2 gap-2">
                                         <Button variant="outline" onClick={() => setPrice(null)}>Cancel</Button>
-                                        <Button loading={savePrice.isPending} disabled={priceInvalid(price) || savePrice.isPending} onClick={() => savePrice.mutate()}>Save price</Button>
+                                        <Button loading={savePrice.isPending} disabled={priceInvalid(price) || savePrice.isPending} onClick={() => savePrice.mutate(bodies.price())}>Save price</Button>
                                     </div>
                                 </>
                             ) : priceLoading ? <p className="text-sm text-muted-foreground">Loading...</p> : priceEntry ? (
@@ -164,7 +161,7 @@ export default function StockItem({ row, onClose }) {
                                 </Field>
                             )}
                             <p className="text-xs text-muted-foreground">Category stays {partTypeLabel(meta, r.part_type)}. Old bills and repairs keep the old name. The count, cost and history stay with this part.</p>
-                            <Button loading={saveName.isPending} className="w-full" disabled={!name.company.trim() || !name.model.trim()} onClick={() => saveName.mutate()}>Save name</Button>
+                            <Button loading={saveName.isPending} className="w-full" disabled={!name.company.trim() || !name.model.trim()} onClick={() => saveName.mutate(bodies.name())}>Save name</Button>
                         </div>
                     )}
                     {view === 'adjust' && (
@@ -185,7 +182,7 @@ export default function StockItem({ row, onClose }) {
                             <Input value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} placeholder="Reason (e.g. counted the shelf)" className="h-10" />
                             <p className="text-xs text-muted-foreground">Stock becomes {r.count + adj.sign * (Number(adj.qty) || 0)}. Purchases and sales change stock by themselves.</p>
                             <Button loading={adjust.isPending} className="w-full"
-                                disabled={!(Number(adj.qty) > 0) || (adj.sign === -1 && Number(adj.qty) > r.count) || adjust.isPending} onClick={() => adjust.mutate()}>Save correction</Button>
+                                disabled={!(Number(adj.qty) > 0) || (adj.sign === -1 && Number(adj.qty) > r.count) || adjust.isPending} onClick={() => adjust.mutate(bodies.adjust())}>Save correction</Button>
                         </div>
                     )}
                     {view === 'damaged' && (
@@ -205,7 +202,7 @@ export default function StockItem({ row, onClose }) {
                                 </Field>
                             )}
                             <p className="text-xs text-muted-foreground">The pieces leave stock now{dmg.state === 'waiting' ? ' and come back when the replacement is received.' : ' and count as a loss.'}</p>
-                            <Button loading={damage.isPending} className="w-full" disabled={!(Number(dmg.qty) > 0) || Number(dmg.qty) > r.count || (dmg.state === 'waiting' && !supplier) || damage.isPending} onClick={() => damage.mutate()}>Save damaged</Button>
+                            <Button loading={damage.isPending} className="w-full" disabled={!(Number(dmg.qty) > 0) || Number(dmg.qty) > r.count || (dmg.state === 'waiting' && !supplier) || damage.isPending} onClick={() => damage.mutate(bodies.damage())}>Save damaged</Button>
                         </div>
                     )}
                     {view === 'history' && (

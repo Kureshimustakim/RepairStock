@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -8,9 +7,9 @@ import { AmountInput, Chip, Empty, Field, Loading, PageHeader, SearchBox, Select
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { useSort } from '@/shared/hooks/useSort';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
-import { del, get, put } from '@/shared/api/client';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
-import { partTypeLabel, useMeta, useSave } from '@/shared/api/queries';
+import { partTypeLabel, useMeta } from '@/shared/api/queries';
+import { usePriceActions, usePrices } from '@/features/stock/api';
 import { CompanyModelFields } from '@/shared/components/pickers';
 import { askConfirm } from '@/shared/lib/confirm';
 
@@ -24,13 +23,13 @@ export default function Prices() {
     const [partType, setPartType] = useState('');
     const [form, setForm] = useState(null);
     const dq = useDebounced(q);
-    const { data = [], isLoading } = useQuery({ queryKey: ['/catalog/prices', dq, partType], queryFn: () => get('/catalog/prices', { q: dq, part_type: partType }) });
+    const { data = [], isLoading } = usePrices({ q: dq, partType });
     const spec = meta?.part_types?.find((p) => p.key === form?.part_type) || {};
-    const save = useSave(() => put('/catalog/prices', {
+    const { save, remove } = usePriceActions({ onDone: () => setForm(null) });
+    const priceBody = () => ({
         company: form.company, model_name: form.model_name, part_type: form.part_type, quality: form.quality,
         retailer: { part: toPaise(form.rp), fitting: toPaise(form.rf) }, direct: { part: toPaise(form.dp), fitting: toPaise(form.df) },
-    }), { success: 'Price saved', onDone: () => setForm(null) });
-    const remove = useSave((id) => del(`/catalog/prices/${id}`), { success: 'Price removed', onDone: () => setForm(null) });
+    });
     const edit = (p) => setForm({
         id: p.id, company: p.company || '', model_name: p.model_name, part_type: p.part_type, quality: p.quality,
         rp: paiseToInput(p.retailer.part), rf: paiseToInput(p.retailer.fitting), dp: paiseToInput(p.direct.part), df: paiseToInput(p.direct.fitting),
@@ -125,7 +124,7 @@ export default function Prices() {
                             <div className="grid grid-cols-2 gap-2"><Field label="Part price"><AmountInput value={form.dp} onChange={set('dp')} /></Field><Field label="Fitting"><AmountInput value={form.df} onChange={set('df')} /></Field></div>
                             <div className="flex gap-2 pt-1">
                                 {form.id && <Button variant="outline" size="icon" className="h-10 w-10" aria-label="Delete" onClick={async () => (await askConfirm({ title: 'Remove this price?', confirmText: 'Remove' })) && remove.mutate(form.id)}><Trash2 className="w-4 h-4" /></Button>}
-                                <Button loading={save.isPending} className="flex-1 h-10" disabled={!form.company.trim() || !form.model_name.trim() || bad || save.isPending} onClick={() => save.mutate()}>Save price</Button>
+                                <Button loading={save.isPending} className="flex-1 h-10" disabled={!form.company.trim() || !form.model_name.trim() || bad || save.isPending} onClick={() => save.mutate(priceBody())}>Save price</Button>
                             </div>
                         </div>
                     </DialogContent>

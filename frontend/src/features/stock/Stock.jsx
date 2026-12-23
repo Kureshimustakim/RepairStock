@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Boxes, Download, LayoutList, Plus, SlidersHorizontal, Table2, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
@@ -9,7 +8,7 @@ import { useDebounced } from '@/shared/hooks/useDebounced';
 import { NewPartForm } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
 import { isDesktopNow } from '@/shared/hooks/useMedia';
-import { get } from '@/shared/api/client';
+import { useStockList } from '@/features/stock/api';
 import { rupee, rupeeShort, todayISO } from '@/shared/lib/format';
 import { saveCsvText } from '@/shared/native/files';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
@@ -43,11 +42,7 @@ export default function Stock() {
     const [adding, setAdding] = useState(false);
     const [filterOpen, setFilterOpen] = useState(false);
     const dq = useDebounced(q);
-    const { data = [], isLoading } = useQuery({
-        queryKey: ['/catalog/stock', dq, partType, company, low],
-        queryFn: () => get('/catalog/stock', { q: dq, part_type: partType, company, low, limit: 2000 }),
-        enabled: tab === 'stock',
-    });
+    const { data = [], isLoading } = useStockList({ q: dq, partType, company, low, enabled: tab === 'stock' });
 
     const setView = (v) => { localStorage.setItem(VIEW_KEY, v); setViewState(v); };
     const order = useMemo(() => Object.fromEntries((meta?.part_types || []).map((p, i) => [p.key, i])), [meta]);

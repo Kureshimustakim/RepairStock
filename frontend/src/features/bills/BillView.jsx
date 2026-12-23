@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { MessageCircle, Printer, Share2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, Loading, PageHeader } from '@/shared/components';
-import { get, post } from '@/shared/api/client';
 import { MODE_LABEL, dateTime, rupee } from '@/shared/lib/format';
-import { useSave, useShop } from '@/shared/api/queries';
+import { useShop } from '@/shared/api/queries';
+import { useBill, useCancelBill } from '@/features/bills/api';
+import { useParty } from '@/features/parties/api';
 import { accountMessage, openWhatsApp } from '@/shared/native/whatsapp';
 import { printPdf, sharePdf } from '@/shared/native/files';
 import { askConfirm } from '@/shared/lib/confirm';
@@ -15,11 +15,10 @@ export default function BillView({ kind }) {
     const navigate = useNavigate();
     const { data: shop } = useShop();
     const isSale = kind === 'sale';
-    const path = isSale ? '/sales' : '/purchases';
-    const { data: bill, isLoading } = useQuery({ queryKey: [path, id], queryFn: () => get(`${path}/${id}`) });
+    const { data: bill, isLoading } = useBill(kind, id);
     const partyId = bill && (isSale ? bill.retailer_id : bill.supplier_id);
-    const { data: party } = useQuery({ queryKey: [isSale ? '/retailers' : '/suppliers', partyId], queryFn: () => get(`${isSale ? '/retailers' : '/suppliers'}/${partyId}`), enabled: !!partyId });
-    const cancel = useSave(() => post(`${path}/${id}/cancel`), { success: 'Cancelled. Stock, ledger and money were reversed.' });
+    const { data: party } = useParty(isSale ? 'retailer' : 'supplier', partyId);
+    const cancel = useCancelBill(kind, id);
 
     if (isLoading || !bill) return <Loading />;
     const cancelled = bill.status === 'cancelled';

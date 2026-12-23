@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import AuthLayout from '@/features/auth/AuthLayout';
-import { axiosInstance, wakeServer } from '@/shared/api/client';
+import { wakeServer } from '@/shared/api/client';
+import { login } from '@/features/auth/api';
 import { lastUsername, saveUsername } from '@/shared/lib/brand';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -49,16 +50,10 @@ export default function Login({ setUser }) {
         setLoading(true);
         setError('');
         try {
-            const params = new URLSearchParams();
-            params.append('username', sanitizeInput(username));
-            params.append('password', password);
-            params.append('remember_me', rememberMe);
-            const res = await axiosInstance.post('/auth/login', params, {
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            });
+            const res = await login({ username: sanitizeInput(username), password, rememberMe });
             saveUsername(sanitizeInput(username));
-            setSecureToken(res.data.access_token, rememberMe);
-            setUser(res.data.user);
+            setSecureToken(res.access_token, rememberMe);
+            setUser(res.user);
         } catch (err) {
             const status = err.response?.status;
             let message;
