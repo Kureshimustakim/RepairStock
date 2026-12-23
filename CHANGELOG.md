@@ -4,6 +4,9 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Smoother app: pop-ups, menu, pages and buttons move with one soft motion; no background blur on the phone (less stutter).
+- Dialogs: bigger round close button, swipe a sheet down to close it on the phone; Choose retailer / part have + New beside the search.
+- Search bars: clear (x) button, Search key on the phone keyboard; same rounded look for inputs, Filter and Dates; Bills filters on one row.
 - Computer: neater layout. Soft gradient top bar lined up with the page, same edges on every page, more on Home without scrolling, Repairs filters on one line, Stock search and buttons on one row, tidier Money page, wider bill and repair forms.
 - Update button downloads the new version inside the app (with %), then Android's Install screen opens.
 - Saved files (samples, backups, PDFs) show a 'Download complete' notification in the phone's bar; tap it to open the file.
