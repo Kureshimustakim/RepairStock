@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
-import { AmountInput, Card, Field, PageHeader, SaveBar } from '@/shared/components';
+import { AmountInput, ChooseButton, Card, Field, PageHeader, SaveBar } from '@/shared/components';
 import { PartyPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
 import { post } from '@/shared/api/client';
@@ -42,9 +42,7 @@ export default function NewRepair() {
                     </div>
                     {type === 'retailer' && (
                         <Field label="Retailer">
-                            <button type="button" onClick={() => setPicker(true)} className="w-full h-10 px-3 text-left rounded-xl border border-input bg-white">
-                                {retailer ? retailer.name : <span className="text-muted-foreground">Choose retailer</span>}
-                            </button>
+                            <ChooseButton value={retailer?.name} placeholder="Choose retailer" onClick={() => setPicker(true)} />
                         </Field>
                     )}
                     <div className="grid sm:grid-cols-2 gap-4">

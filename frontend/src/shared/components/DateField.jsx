@@ -15,7 +15,7 @@ const SHORT = MONTHS.map((m) => m.slice(0, 3));
 const WEEK = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 /** "08 Dec 2026", or "08 Dec" when it is this year. */
-export function niceDate(s) {
+function niceDate(s) {
     if (!s) return '';
     const [y, m, d] = parts(s);
     return `${pad(d)} ${SHORT[m]}${y === new Date().getFullYear() ? '' : ` ${y}`}`;

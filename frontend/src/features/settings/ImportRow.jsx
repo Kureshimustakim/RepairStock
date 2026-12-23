@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Download, Upload } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { axiosInstance } from '@/shared/api/client';
-import { downloadCsv } from '@/shared/lib/files';
+import { downloadCsv } from '@/shared/native/files';
 import { getErrorMessage } from '@/shared/lib/errors';
 
 export function ImportRow({ kind, label }) {

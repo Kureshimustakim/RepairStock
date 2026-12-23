@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, Card, Field, ModeToggle, PageHeader, QtyStepper, SaveBar } from '@/shared/components';
+import { AmountInput, ChooseButton, Card, Field, ModeToggle, PageHeader, QtyStepper, SaveBar } from '@/shared/components';
 import { PartPicker, PartyPicker } from '@/shared/components/pickers';
 import { get, post } from '@/shared/api/client';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
@@ -74,9 +74,7 @@ export default function BillForm({ kind }) {
             <div className="space-y-4">
             <Card>
                 <Field label={isSale ? 'Retailer' : 'Supplier'}>
-                    <button type="button" onClick={() => setPartyPicker(true)} className="w-full h-10 px-3 text-left rounded-xl border border-input bg-white flex justify-between items-center">
-                        {party ? <><span className="font-medium">{party.name}</span><span className="text-sm text-muted-foreground">Balance {rupee(party.balance)}</span></> : <span className="text-muted-foreground">Choose</span>}
-                    </button>
+                    <ChooseButton value={party?.name} hint={party && `Balance ${rupee(party.balance)}`} onClick={() => setPartyPicker(true)} />
                 </Field>
                 {!isSale && <Field label="Supplier bill no. (optional)" className="mt-3"><Input value={billRef} onChange={(e) => setBillRef(e.target.value)} className="h-10" /></Field>}
             </Card>

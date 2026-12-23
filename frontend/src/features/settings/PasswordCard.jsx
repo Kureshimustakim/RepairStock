@@ -4,7 +4,7 @@ import { Input } from '@/shared/ui/input';
 import { Field } from '@/shared/components';
 import { post } from '@/shared/api/client';
 import { useSave } from '@/shared/api/queries';
-import { replaceToken } from '@/shared/lib/security';
+import { replaceToken } from '@/shared/api/session';
 
 export function PasswordCard() {
     const [f, setF] = useState({ current_password: '', new_password: '' });

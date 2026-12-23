@@ -4,7 +4,7 @@ import { ArrowUpDown, Bell, ChevronRight, History, PackageX, PencilLine, Tag } f
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Chip, Field, QtyStepper } from '@/shared/components';
+import { AmountInput, ChooseButton, Chip, Field, QtyStepper } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { CompanyModelFields, PartyPicker, PriceFields, emptyPrice, priceBody, priceFromEntry, priceInvalid } from '@/shared/components/pickers';
 import { get, post, put } from '@/shared/api/client';
@@ -201,9 +201,7 @@ export default function StockItem({ row, onClose }) {
                             <Input value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} placeholder="Reason (e.g. broke while fitting)" className="h-10" />
                             {dmg.state === 'waiting' && (
                                 <Field label="Supplier who will replace it">
-                                    <button type="button" onClick={() => setPicker(true)} className="w-full h-10 px-3 text-left rounded-xl border border-input bg-white">
-                                        {supplier ? supplier.name : <span className="text-muted-foreground">Choose supplier</span>}
-                                    </button>
+                                    <ChooseButton value={supplier?.name} placeholder="Choose supplier" onClick={() => setPicker(true)} />
                                 </Field>
                             )}
                             <p className="text-xs text-muted-foreground">The pieces leave stock now{dmg.state === 'waiting' ? ' and come back when the replacement is received.' : ' and count as a loss.'}</p>

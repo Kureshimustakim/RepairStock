@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/utils';
 
 /** options: [[value, label], ...]. Opens a sheet with big rows and a tick;
  * long lists (more than 8) get a search box. */
-export function ChoiceSheet({ open, onOpenChange, title, options, value, onPick }) {
+function ChoiceSheet({ open, onOpenChange, title, options, value, onPick }) {
     const [q, setQ] = useState('');
     const list = q ? options.filter(([, label]) => String(label).toLowerCase().includes(q.toLowerCase())) : options;
     return (

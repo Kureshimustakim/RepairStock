@@ -7,7 +7,7 @@ import { Card, Loading, PageHeader } from '@/shared/components';
 import { get, post } from '@/shared/api/client';
 import { LEDGER_KIND, MODE_LABEL, rupee, shortDate } from '@/shared/lib/format';
 import { useSave, useShop } from '@/shared/api/queries';
-import { accountMessage, openWhatsApp } from '@/shared/lib/whatsapp';
+import { accountMessage, openWhatsApp } from '@/shared/native/whatsapp';
 import PartyForm from '@/features/parties/PartyForm';
 import { askConfirm } from '@/shared/lib/confirm';
 import { cn } from '@/shared/lib/utils';

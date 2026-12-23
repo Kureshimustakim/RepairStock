@@ -1,5 +1,5 @@
 import { Download, X } from 'lucide-react';
-import { downloadUpdate, installDownloaded, openUpdateLink, useAppUpdate, useUpdateProgress } from '@/shared/lib/appUpdate';
+import { downloadUpdate, installDownloaded, openUpdateLink, useAppUpdate, useUpdateProgress } from '@/shared/native/appUpdate';
 
 const TEXT = {
     downloading: 'Downloading…',

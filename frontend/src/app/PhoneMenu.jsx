@@ -6,7 +6,7 @@ import { BrandMark } from '@/shared/components';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort } from '@/shared/lib/format';
 import { backupText, useBackup, useBackupStatus } from '@/shared/api/queries';
-import { APP_VERSION, downloadUpdate, installDownloaded, useAppUpdate, useUpdateProgress } from '@/shared/lib/appUpdate';
+import { APP_VERSION, downloadUpdate, installDownloaded, useAppUpdate, useUpdateProgress } from '@/shared/native/appUpdate';
 import { askConfirm } from '@/shared/lib/confirm';
 import { cn } from '@/shared/lib/utils';
 

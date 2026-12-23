@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/shared/lib/utils';
-import { getWhatsAppPref, setWhatsAppPref } from '@/shared/lib/whatsapp';
+import { getWhatsAppPref, setWhatsAppPref } from '@/shared/native/whatsapp';
 
 export function WhatsAppSetting() {
     const [pref, setPref] = useState(getWhatsAppPref());

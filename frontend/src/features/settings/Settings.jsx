@@ -3,7 +3,7 @@ import { Download, KeyRound, LogOut, MessageCircle, Tags, Upload, Wallet } from 
 import { Button } from '@/shared/ui/button';
 import { PageHeader } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
-import { useIsDesktop } from '@/shared/lib/useMedia';
+import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { backupText, useBackup, useBackupStatus } from '@/shared/api/queries';
 import { CategoriesSetting } from '@/features/settings/CategoriesSetting';
 import { ImportRow } from '@/features/settings/ImportRow';

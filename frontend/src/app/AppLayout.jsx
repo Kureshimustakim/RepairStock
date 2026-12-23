@@ -12,7 +12,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { useShop } from '@/shared/api/queries';
 import { saveBrand } from '@/shared/lib/brand';
-import { MenuContext } from '@/shared/lib/menu';
+import { MenuContext } from '@/shared/hooks/useOpenMenu';
 import { UpdateBanner } from '@/shared/components';
 import BottomBar from './BottomBar';
 import PhoneMenu from './PhoneMenu';

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { get, isAlreadySaved, newSaveScope, post, withSaveScope } from '@/shared/api/client';
 import { getErrorMessage } from '@/shared/lib/errors';
-import { downloadZip } from '@/shared/lib/files';
+import { downloadZip } from '@/shared/native/files';
 import { todayISO } from '@/shared/lib/format';
 
 export const useMeta = () => useQuery({ queryKey: ['meta'], queryFn: () => get('/catalog/meta'), staleTime: 5 * 60_000 });

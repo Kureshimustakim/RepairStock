@@ -3,10 +3,8 @@ import ReactDOM from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@/index.css";
 import App from "@/app/App";
-import { initTheme } from "@/shared/lib/theme";
-import { setupKeyboard } from "@/shared/lib/keyboard";
+import { setupKeyboard } from "@/shared/native/keyboard";
 
-initTheme();
 setupKeyboard();
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
@@ -21,4 +19,4 @@ root.render(
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations().then((list) => list.forEach((r) => r.unregister())).catch(() => {});
 }
-// The Android back button is handled in shared/lib/backNav.js.
+// The Android back button is handled in shared/native/backNav.js.

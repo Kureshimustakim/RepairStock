@@ -6,7 +6,7 @@ import { get } from '@/shared/api/client';
 import { monthName, rupee, rupeeShort } from '@/shared/lib/format';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
 import { cn } from '@/shared/lib/utils';
-import { useIsDesktop } from '@/shared/lib/useMedia';
+import { useIsDesktop } from '@/shared/hooks/useMedia';
 
 /** Thin bar showing a share of the biggest value (one colour; the amount is written beside it). */
 function ShareBar({ value, max }) {

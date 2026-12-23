@@ -3,7 +3,7 @@
  * phone each shows the list or the item, as before. */
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { useIsDesktop } from '@/shared/lib/useMedia';
+import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { SplitView } from '@/shared/components';
 import Repairs from '@/features/repairs/Repairs';
 import RepairDetail from '@/features/repairs/RepairDetail';

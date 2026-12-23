@@ -22,9 +22,9 @@ import WhatsAppChooser from '@/shared/components/WhatsAppChooser';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import WakingBanner from '@/shared/components/WakingBanner';
 import TopLoader from '@/shared/components/TopLoader';
-import { useAndroidBack } from '@/shared/lib/backNav';
+import { useAndroidBack } from '@/shared/native/backNav';
 import { axiosInstance, wakeServer } from '@/shared/api/client';
-import { checkSessionTimeout, getSecureToken, removeToken } from '@/shared/lib/security';
+import { checkSessionTimeout, getSecureToken, removeToken } from '@/shared/api/session';
 
 const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },

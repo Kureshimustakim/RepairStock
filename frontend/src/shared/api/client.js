@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getSecureToken, removeToken } from '@/shared/lib/security';
+import { getSecureToken, removeToken } from '@/shared/api/session';
 
 // Backend address. Released builds (website and phone app) use only the
 // address set at build time (REACT_APP_BACKEND_URL): a link like ?api=...

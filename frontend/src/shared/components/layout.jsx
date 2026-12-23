@@ -1,8 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Inbox, Menu } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import { goBack } from '@/shared/lib/backNav';
-import { useOpenMenu } from '@/shared/lib/menu';
+import { goBack } from '@/shared/native/backNav';
+import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
 
 /** The one header of a screen: back arrow (detail screens) or the page menu
  * button (phone, main screens), title, subtitle and actions on the right. */

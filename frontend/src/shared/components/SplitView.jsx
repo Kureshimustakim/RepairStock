@@ -1,5 +1,5 @@
 import { MousePointerClick } from 'lucide-react';
-import { useIsDesktop } from '@/shared/lib/useMedia';
+import { useIsDesktop } from '@/shared/hooks/useMedia';
 
 /** Computer: the list on the left (its own scroll) and the chosen item on the
  * right, so the owner never leaves the list. Phone: the item when one is

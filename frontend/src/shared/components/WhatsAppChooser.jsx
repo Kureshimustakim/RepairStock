@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Checkbox } from '@/shared/ui/checkbox';
-import { registerWhatsAppChooser } from '@/shared/lib/whatsapp';
+import { registerWhatsAppChooser } from '@/shared/native/whatsapp';
 
 /** Asks "Send using WhatsApp or WhatsApp Business?" with "Remember on this device". */
 export default function WhatsAppChooser() {

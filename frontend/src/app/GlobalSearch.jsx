@@ -5,7 +5,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, Search, Store, Truck, Wrench, X } from 'lucide-react';
-import { useDebounced } from '@/shared/components';
+import { useDebounced } from '@/shared/hooks/useDebounced';
 import { get } from '@/shared/api/client';
 import { STATUS_LABEL, rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';

@@ -12,8 +12,8 @@ import { cn } from '@/shared/lib/utils';
 import { del, get, patch, post } from '@/shared/api/client';
 import { STATUS_LABEL, STATUS_STYLE, dateTime, paiseToInput, rupee, toPaise } from '@/shared/lib/format';
 import { useSave, useShop } from '@/shared/api/queries';
-import { accountMessage, openWhatsApp, readyMessage, tokenMessage } from '@/shared/lib/whatsapp';
-import { printPdf, sharePdf } from '@/shared/lib/files';
+import { accountMessage, openWhatsApp, readyMessage, tokenMessage } from '@/shared/native/whatsapp';
+import { printPdf, sharePdf } from '@/shared/native/files';
 import { askConfirm } from '@/shared/lib/confirm';
 import RepairProgress from '@/features/repairs/RepairProgress';
 

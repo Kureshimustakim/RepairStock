@@ -1,10 +1,10 @@
 import { Capacitor } from '@capacitor/core';
 import { toast } from 'sonner';
 import { axiosInstance } from '@/shared/api/client';
-import { shareBinaryFile } from '@/shared/lib/shareFile';
-import { openFile, saveToDownloads } from '@/shared/lib/saveFile';
+import { shareBinaryFile } from '@/shared/native/shareFile';
+import { openFile, saveToDownloads } from '@/shared/native/saveFile';
 import { getErrorMessage } from '@/shared/lib/errors';
-import { sendFileOnWhatsApp } from '@/shared/lib/whatsapp';
+import { sendFileOnWhatsApp } from '@/shared/native/whatsapp';
 
 async function fetchBinary(path) {
     const res = await axiosInstance.get(path, { responseType: 'arraybuffer' });

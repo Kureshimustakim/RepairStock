@@ -3,12 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, Card, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
+import { AmountInput, ChooseButton, Card, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { PartyPicker } from '@/shared/components/pickers';
 import { get, post } from '@/shared/api/client';
 import { rupee, toPaise } from '@/shared/lib/format';
 import { useSave, useShop } from '@/shared/api/queries';
-import { accountMessage, openWhatsApp } from '@/shared/lib/whatsapp';
+import { accountMessage, openWhatsApp } from '@/shared/native/whatsapp';
 import { confirmBalance } from '@/shared/lib/money';
 
 /** Retailer pays any amount (part or full), or the owner pays a supplier. */
@@ -62,9 +62,7 @@ export default function ReceivePayment({ type }) {
             <Card>
                 <div className="space-y-3 lg:space-y-4">
                     <Field label={isRetailer ? 'Retailer' : 'Supplier'}>
-                        <button type="button" onClick={() => setPicker(true)} className="w-full h-10 px-3 text-left rounded-xl border border-input bg-white flex justify-between items-center">
-                            {party ? <><span className="font-medium">{party.name}</span><span className="text-sm text-muted-foreground">Balance {rupee(party.balance)}</span></> : <span className="text-muted-foreground">Choose</span>}
-                        </button>
+                        <ChooseButton value={party?.name} hint={party && `Balance ${rupee(party.balance)}`} onClick={() => setPicker(true)} />
                     </Field>
                     <Field label="Amount">
                         <AmountInput value={amount} onChange={setAmount} autoFocus />

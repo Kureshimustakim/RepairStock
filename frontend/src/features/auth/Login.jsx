@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Checkbox } from '@/shared/ui/checkbox';
-import { sanitizeInput, setSecureToken } from '@/shared/lib/security';
+import { sanitizeInput, setSecureToken } from '@/shared/api/session';
 import { getErrorMessage } from '@/shared/lib/errors';
 
 const VERSION = process.env.REACT_APP_VERSION || 'dev';

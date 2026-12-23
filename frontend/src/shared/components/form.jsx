@@ -50,6 +50,18 @@ export function AmountInput({ value, onChange, placeholder = '0', ...props }) {
     );
 }
 
+/** A field-like button that opens a picker: shows the chosen name (and a
+ * hint such as the balance on the right) or the placeholder. */
+export function ChooseButton({ value, hint, placeholder = 'Choose', onClick }) {
+    return (
+        <button type="button" onClick={onClick}
+            className="w-full h-10 px-3 text-left rounded-xl border border-input bg-white flex justify-between items-center gap-2 hover:border-primary/50 transition-colors">
+            {value ? <span className="font-medium truncate">{value}</span> : <span className="text-muted-foreground">{placeholder}</span>}
+            {value && hint && <span className="text-sm text-muted-foreground flex-shrink-0">{hint}</span>}
+        </button>
+    );
+}
+
 /** Pill search field: × clears it (Esc too), the phone keyboard shows a Search key that closes it. */
 export function SearchBox({ value, onChange, placeholder = 'Search', autoFocus }) {
     const ref = useRef(null);

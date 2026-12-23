@@ -6,8 +6,8 @@ import { Card, Loading, PageHeader } from '@/shared/components';
 import { get, post } from '@/shared/api/client';
 import { MODE_LABEL, dateTime, rupee } from '@/shared/lib/format';
 import { useSave, useShop } from '@/shared/api/queries';
-import { accountMessage, openWhatsApp } from '@/shared/lib/whatsapp';
-import { printPdf, sharePdf } from '@/shared/lib/files';
+import { accountMessage, openWhatsApp } from '@/shared/native/whatsapp';
+import { printPdf, sharePdf } from '@/shared/native/files';
 import { askConfirm } from '@/shared/lib/confirm';
 
 export default function BillView({ kind }) {

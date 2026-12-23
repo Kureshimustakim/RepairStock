@@ -2,12 +2,12 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ChevronRight, Download, IndianRupee, ReceiptIndianRupee, ShoppingCart, Smartphone, Wallet, Wrench } from 'lucide-react';
 import { BrandLine, Card, CountUp, Loading, MenuButton } from '@/shared/components';
-import { useOpenMenu } from '@/shared/lib/menu';
+import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
 import { get } from '@/shared/api/client';
 import { rupee, rupeeShort } from '@/shared/lib/format';
 import { BACKUP_REMIND_DAYS, backupText, useBackup, useBackupStatus, useShop } from '@/shared/api/queries';
 import { balanceClass } from '@/shared/lib/money';
-import { useIsDesktop } from '@/shared/lib/useMedia';
+import { useIsDesktop } from '@/shared/hooks/useMedia';
 import DesktopHome from '@/features/home/DesktopHome';
 
 // The four things done most often, one tap from Home.
