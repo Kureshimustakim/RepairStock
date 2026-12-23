@@ -242,3 +242,11 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phone Home: RepairStock name and mark at the top; the menu stays as it was (owner's choice)
 - [x] Computer layout tidy-up (owner kept the black-and-white look): soft gradient top bar lined up with the page; same left and right edges on every page; shorter Home top box and equal-height cards; Repairs filters on one line; full-height details box; Stock toolbar on one row, Mark / Quality hidden when unused; Money title, Cancel column, By day spacing; sale, purchase and repair forms full width
 - [x] Dialogs, search and motion (2026-12-23): big round close button, swipe down to close on the phone, title on the left, + New beside the search in pickers, clear (x) and Search key in search bars, one rounded style for inputs and filter buttons, Bills chips on one row, no blur on the phone, one soft ease-out for pop-ups, pages and buttons
+
+## Code refactor (2026-12-23; the app looks and works the same)
+- [x] Phase 1 clean-up: shared/ split into lib, native, hooks, api/session; unused code removed; one ChooseButton
+- [x] Phase 2 settings: backend env read once in core/config.py (pydantic settings, start-up checks); frontend build settings only in shared/config.js; .env.example files complete
+- [x] Phase 3 errors: polite logged 500 on the server; ErrorBoundary per page and for the app; one toast for a failed load; no-internet message
+- [x] Phase 4 API: PDFs built in services/documents.py; deps.paging for every list route
+- [x] Phase 5 frontend: features/<area>/api.js holds every server call; sums in billSums.js / delivery.js; usePagedList for Load more lists; React Query stays the only store
+- [x] Phase 6 docs: architecture.md updated, new conventions.md

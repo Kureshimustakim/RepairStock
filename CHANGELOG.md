@@ -4,6 +4,8 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Behind the scenes: code tidied into a clean structure (each area has its own data file, settings in one place, shared paging). The app looks and works the same.
+- If a screen hits a bug it shows 'Something went wrong on this screen' with Reload / Home instead of a blank page; no internet gets its own message; server errors answer politely.
 - Smoother app: pop-ups, menu, pages and buttons move with one soft motion; no background blur on the phone (less stutter).
 - Dialogs: bigger round close button, swipe a sheet down to close it on the phone; Choose retailer / part have + New beside the search.
 - Search bars: clear (x) button, Search key on the phone keyboard; same rounded look for inputs, Filter and Dates; Bills filters on one row.
