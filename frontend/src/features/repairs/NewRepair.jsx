@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
@@ -11,10 +11,12 @@ import { toPaise } from '@/shared/lib/format';
 
 export default function NewRepair() {
     const navigate = useNavigate();
-    const [type, setType] = useState('direct');
-    const [retailer, setRetailer] = useState(null);
+    // Opened from a retailer's page: that retailer is already chosen.
+    const fromRetailer = useLocation().state?.retailer;
+    const [type, setType] = useState(fromRetailer ? 'retailer' : 'direct');
+    const [retailer, setRetailer] = useState(fromRetailer || null);
     const [picker, setPicker] = useState(false);
-    const [f, setF] = useState({ customer_name: '', customer_phone: '', phone_model: '', problem: '', password: '', estimate: '' });
+    const [f, setF] = useState({ customer_name: '', customer_phone: fromRetailer?.mobile || '', phone_model: '', problem: '', password: '', estimate: '' });
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
     const save = useCreateRepair((r) => navigate(`/repairs/${r.id}?new=1`, { replace: true }));
     const body = () => ({ ...f, estimate: toPaise(f.estimate) || 0, customer_type: type, retailer_id: retailer?.id });

@@ -248,8 +248,15 @@ Out"** (danger); plain numbers stay neutral. Colour is never the only signal.
 - **Money:** the two balances (Cash, GPay) first as key number cards; the four actions
   below in one row of secondary buttons (Receive included); By day becomes a list on
   the phone.
-- **Ledgers:** big "Owes you ₹X" with a grey Receive button; rows with words instead
-  of +/-; payment rows open a small detail with Cancel inside.
+- **Retailer / supplier page (Samsung Health style):** header with Call and Edit icons; one
+  white card with "Owes you" / "You owe" in red (advance in green, zero grey), Added this
+  month and Paid this month (shown only once every line of this month is loaded), and
+  grey pill actions (retailer: Receive, Send on WhatsApp, New sale, New repair with the
+  retailer already chosen; supplier: Pay, New purchase). Then an Account card: lines
+  under Today / Yesterday / date headings, a soft colour circle per kind (bill purple,
+  repair orange, payment green, other grey), "Balance ₹X" under each, Added / Paid words
+  with the amount, Cancel under live payments. The list of retailers / suppliers is one
+  white card with a › per row; the open row on a computer is grey.
 - **Forms:** labels above, 40px fields, the reason when Save is grey.
 - **Reports:** tabs only switch reports; "Ledgers" and "Cash and GPay" become links
   in their own row.
