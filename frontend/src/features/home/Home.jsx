@@ -203,7 +203,9 @@ export default function Home() {
                     <h1 className="text-2xl font-bold tracking-[-0.01em] leading-tight truncate">{shop?.shop_name || 'Your shop'}</h1>
                     <p className="text-[13px] text-ink-2">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
                 </div>
-                <Logo src={shop?.logo} name={shop?.shop_name} size="w-9 h-9 text-[13px]" />
+                <Link to="/settings" aria-label="Shop details" className="pressable rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Logo src={shop?.logo} name={shop?.shop_name} size="w-9 h-9 text-[13px]" />
+                </Link>
                 {openMenu && (
                     <button aria-label="Menu" onClick={openMenu} className="pressable w-9 h-9 -mr-1.5 flex items-center justify-center rounded-full hover:bg-white/60">
                         <MoreVertical size={20} aria-hidden="true" />
