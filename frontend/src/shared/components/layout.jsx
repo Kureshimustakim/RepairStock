@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CloudOff, Inbox, Menu, RotateCw } from 'lucide-react';
+import { ArrowLeft, CloudOff, Inbox, MoreVertical, RotateCw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { goBack } from '@/shared/native/backNav';
 import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
@@ -61,7 +61,7 @@ export function MenuButton({ onClick }) {
     return (
         <button aria-label="Menu" onClick={onClick}
             className="lg:hidden pressable w-9 h-9 -mr-1.5 flex items-center justify-center rounded-full text-ink-2 hover:bg-muted">
-            <Menu size={21} />
+            <MoreVertical size={20} aria-hidden="true" />
         </button>
     );
 }

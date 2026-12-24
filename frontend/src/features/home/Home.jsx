@@ -200,7 +200,7 @@ export default function Home() {
         <div className="space-y-2.5">
             <header className="flex items-center gap-2 min-h-12 pl-1">
                 <div className="flex-1 min-w-0">
-                    <h1 className="text-2xl font-bold tracking-[-0.01em] leading-tight truncate">{shop?.shop_name || 'Your shop'}</h1>
+                    <h1 className="text-2xl font-bold tracking-[-0.01em] leading-tight truncate">RepairStock</h1>
                     <p className="text-[13px] text-ink-2">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
                 </div>
                 <Link to="/shop" aria-label="Shop details" className="pressable rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

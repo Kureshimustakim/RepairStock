@@ -131,6 +131,10 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes rs-menu {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes rs-pop {
   from { opacity: 0; transform: translateY(10px) scale(0.96); }
   to { opacity: 1; transform: none; }
@@ -170,6 +174,8 @@ tr.item-in { animation-name: rs-fade-in; }
 
 .fade-in { animation: rs-fade-in 220ms var(--ease-out-soft) both; }
 .pop-in { animation: rs-pop 220ms var(--ease-out-soft) both; }
+/* Phone ⋮ menu: grows out of the top-right corner, where its button is */
+.menu-pop { transform-origin: top right; animation: rs-menu 200ms var(--ease-out-soft) both; }
 
 /* Tap feedback: a small press-in */
 /* Pressing in is quick, letting go is softer, so fast taps never jump */
@@ -218,7 +224,7 @@ tr.item-in { animation-name: rs-fade-in; }
 /* The phone's "reduce motion" setting: nothing slides, rises, zooms or
    loops; things still fade in briefly so a change is never a hard jump. */
 @media (prefers-reduced-motion: reduce) {
-  .page-enter, .item-in, .pop-in, .fade-in, .bar-fill, .ring-fill {
+  .page-enter, .item-in, .pop-in, .menu-pop, .fade-in, .bar-fill, .ring-fill {
     animation-name: rs-fade-in !important;
     animation-duration: 150ms !important;
     animation-delay: 0ms !important;

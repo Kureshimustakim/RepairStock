@@ -85,7 +85,7 @@ export default function AppLayout({ children, onLogout }) {
             </div>
 
             {/* Page menu (phone) */}
-            <PhoneMenu open={menuOpen} onOpenChange={setMenuOpen} pages={NAV} isActive={isActive} pathname={location.pathname} shop={shop} onLogout={onLogout} />
+            <PhoneMenu open={menuOpen} onOpenChange={setMenuOpen} pages={NAV} isActive={isActive} pathname={location.pathname} onLogout={onLogout} />
 
             {/* Bottom bar with the + button (phone) */}
             {!isForm && (

@@ -6,7 +6,7 @@ export default function ShopDetails() {
     return (
         <div className="max-w-3xl space-y-4">
             <PageHeader title="Shop details" back />
-            <ShopProfileCard />
+            <ShopProfileCard startOpen />
         </div>
     );
 }

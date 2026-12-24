@@ -45,9 +45,9 @@ export function Logo({ src, name, size = 'w-16 h-16 text-xl' }) {
 }
 
 /** Shop profile like a phone's account card: tap to see details, pen to edit. */
-export function ShopProfileCard() {
+export function ShopProfileCard({ startOpen = false }) {
     const { data: shop } = useShop();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(startOpen);
     const [f, setF] = useState(null); // the edit form; null = read-only
     const logoInput = useRef(null);
     const save = useSaveShopProfile(() => setF(null));
