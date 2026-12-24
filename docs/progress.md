@@ -265,4 +265,4 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phase 3 Quick add page behind the + (Owner money, Cash ↔ GPay, Add part open their dialogs) and Edit home (drag or arrow keys to reorder, switches to hide, saved on the phone only)
 - [x] Phase 4 Stock: Stock value card, quick chips (All / category / Low), white list with Out / N left and ›; part sheet grey tiles
 - [x] Phase 5 Retailers / suppliers: page with Owes you (red), Added / Paid this month, grey actions (New repair starts with the retailer chosen), Account lines under day headings with colour circles; list rows with ›
-- [ ] Phase 6 Money, Repairs, Bills, Reports, Settings
+- [x] Phase 6 Money, Repairs, Bills, Reports, Settings: Money actions in one white tile with colour circles; Repairs white list with status-tinted phone icons and pill status buttons; Bills rows with ›; Reports grey selected tile; Settings soft colour per item, no shadows

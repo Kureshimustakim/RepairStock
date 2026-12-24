@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Columns3, List, Plus, Wrench } from 'lucide-react';
+import { Columns3, List, Plus, Smartphone, Wrench } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Chip, Empty, Loading, LoadError, PageHeader, SearchBox, StickyTop } from '@/shared/components';
+import { Chip, Empty, Loading, LoadError, PageHeader, SearchBox, StickyTop } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { STATUS_LABEL, STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -65,15 +65,16 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
             {query.isError && !rows.length ? <LoadError onRetry={() => query.refetch()} /> : query.isLoading ? <Loading /> : rows.length === 0 ? <Empty icon={Wrench} text={q ? 'No repair matches your search.' : 'No repairs here.'}>
                     {!q && <Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New repair</Button>}
                 </Empty> : (
-                // Phone: one white card with thin lines between rows. Computer: separate cards.
-                <div className={cn('max-lg:bg-card max-lg:border max-lg:border-border max-lg:rounded-2xl max-lg:divide-y max-lg:divide-border max-lg:overflow-hidden lg:grid lg:gap-2', !inSplit && 'lg:grid-cols-2')}>
+                // Phone: one white round card of rows. Computer: separate white cards.
+                <div className={cn('max-lg:bg-card max-lg:rounded-3xl max-lg:p-1.5 lg:grid lg:gap-2', !inSplit && 'lg:grid-cols-2')}>
                     {rows.map((r) => (
                         // Keep the filter in the address so the list stays the same beside the details
                         <button key={r.id} onClick={() => navigate(`/repairs/${r.id}${params.toString() ? `?${params}` : ''}`, { replace: inSplit && !!selectedId })}
                             aria-current={r.id === selectedId ? 'true' : undefined}
-                            className={cn('item-in pressable w-full text-left flex items-center gap-3 px-3.5 py-2.5 lg:lift lg:border lg:rounded-2xl lg:p-4 lg:items-start',
-                                r.id === selectedId ? 'bg-primary-soft lg:border-primary/40' : 'active:bg-muted lg:bg-card lg:border-border lg:hover:border-primary/40')}>
-                            <Avatar name={r.retailer_name || r.customer_name || r.phone_model} />
+                            className={cn('item-in pressable w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-[20px] lg:lift lg:rounded-3xl lg:p-4 lg:items-start',
+                                r.id === selectedId ? 'bg-[#E6E7EB] lg:bg-[#DCDDE2]' : 'active:bg-muted lg:bg-card lg:hover:bg-muted')}>
+                            {/* The phone, in its status colour (blue received, amber in repair, green ready) */}
+                            <span className={cn('w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0', STATUS_STYLE[r.status])}><Smartphone size={18} aria-hidden="true" /></span>
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-2">
                                     <p className="text-sm truncate"><span className="font-semibold">#{r.token}</span> <span className="font-medium">{r.phone_model}</span></p>

@@ -245,9 +245,19 @@ Out"** (danger); plain numbers stay neutral. Colour is never the only signal.
   time), then one white list: "Company Model", under it "Category · Mark · Quality · ₹value",
   on the right Out (red) / "N left" (amber) / the count, and a ›. Filter keeps company and
   sort. Computer keeps the table (Low / Out badges). Part sheet numbers are grey tiles.
-- **Money:** the two balances (Cash, GPay) first as key number cards; the four actions
-  below in one row of secondary buttons (Receive included); By day becomes a list on
-  the phone.
+- **Money:** the two balances (Cash, GPay) first as key number cards; on the phone the four
+  actions sit in one white tile with soft colour circles (supplier purple, expense green,
+  owner orange, transfer blue); on a computer they stay a row of grey pills. By day
+  becomes a list on the phone.
+- **Repairs (Samsung Health style):** the phone list is one white card; each row has a phone
+  icon in a circle tinted with its status colour, and the open row is grey. On the repair
+  page the status buttons are pills: grey when not chosen, status colour when chosen. The
+  new token card is soft blue. Board cards are rounded with no blue hover border.
+- **Bills:** the phone list is one white card with the amount and a › per row; the meta
+  line is cut to one line.
+- **Settings:** each item has its own soft colour circle (WhatsApp green, categories purple,
+  import blue, opening orange, backup teal, password amber); no shadows or borders; the open
+  item on a computer is grey.
 - **Retailer / supplier page (Samsung Health style):** header with Call and Edit icons; one
   white card with "Owes you" / "You owe" in red (advance in green, zero grey), Added this
   month and Paid this month (shown only once every line of this month is loaded), and

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FileText, Plus, X } from 'lucide-react';
+import { ChevronRight, FileText, Plus, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Avatar, Badge, Chip, DateRangeField, Empty, Loading, PageHeader, SearchBox, StickyTop, rangeText } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
@@ -106,14 +106,14 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                     </table>
                 </div>
             ) : (
-                <div className="bg-card border border-border rounded-2xl divide-y divide-border overflow-hidden">
+                <div className="bg-card rounded-3xl p-1.5">
                     {data.map((b) => {
                         const cancelled = b.status === 'cancelled';
                         const due = b.total - (b.paid_now || 0);
                         return (
                             <button key={b.id} onClick={() => navigate(`${path}/${b.id}`, { replace: inSplit && !!selectedId })} aria-current={b.id === selectedId ? 'true' : undefined}
-                                className={cn('item-in w-full flex items-center justify-between gap-3 px-3.5 py-2.5 lg:px-4 lg:py-3 text-left transition-colors',
-                                    b.id === selectedId ? 'bg-primary-soft' : 'hover:bg-muted/60 active:bg-muted')}>
+                                className={cn('item-in w-full flex items-center justify-between gap-3 px-3 py-2.5 lg:py-3 text-left rounded-[20px] transition-colors',
+                                    b.id === selectedId ? 'bg-[#E6E7EB]' : 'hover:bg-muted/60 active:bg-muted')}>
                                 <span className="flex items-center gap-3 min-w-0">
                                 <Avatar name={isSale ? b.retailer_name : b.supplier_name} />
                                 <span className="min-w-0">
@@ -121,13 +121,16 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                                         #{b.bill_no} · {isSale ? b.retailer_name : b.supplier_name}
                                         {cancelled && <Badge className="ml-2 align-middle">Cancelled</Badge>}
                                     </span>
-                                    <span className="block text-xs text-muted-foreground">
+                                    <span className="block text-xs text-muted-foreground truncate">
                                         {shortDate(b.date)}{b.bill_ref ? ` · Supplier bill ${b.bill_ref}` : ''}
                                         {!cancelled && due > 0 ? ` · ${rupee(due)} on account` : ''}
                                     </span>
                                 </span>
                                 </span>
-                                <span className={cn('font-semibold tabular-nums', cancelled && 'line-through text-muted-foreground')}>{rupee(b.total)}</span>
+                                <span className="flex items-center gap-2 flex-shrink-0">
+                                    <span className={cn('font-semibold tabular-nums', cancelled && 'line-through text-muted-foreground')}>{rupee(b.total)}</span>
+                                    <ChevronRight size={16} className="text-placeholder" aria-hidden="true" />
+                                </span>
                             </button>
                         );
                     })}

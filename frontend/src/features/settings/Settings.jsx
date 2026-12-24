@@ -19,19 +19,19 @@ export default function Settings({ onLogout }) {
     const desktop = useIsDesktop();
     const [pick, setPick] = useState('whatsapp');
     const sections = [
-        { key: 'whatsapp', icon: MessageCircle, title: 'WhatsApp', subtitle: 'Normal WhatsApp or WhatsApp Business', body: <WhatsAppSetting /> },
-        { key: 'categories', icon: Tags, title: 'Categories', subtitle: 'Display, Battery, Middle...', body: <CategoriesSetting /> },
+        { key: 'whatsapp', icon: MessageCircle, tone: 'bg-[#DFF3D7] text-[#2F7D1E]', title: 'WhatsApp', subtitle: 'Normal WhatsApp or WhatsApp Business', body: <WhatsAppSetting /> },
+        { key: 'categories', icon: Tags, tone: 'bg-[#EDE5FD] text-[#6A45C9]', title: 'Categories', subtitle: 'Display, Battery, Middle...', body: <CategoriesSetting /> },
         {
-            key: 'import', icon: Upload, title: 'Import from CSV', subtitle: 'Retailers, suppliers and stock', body: <>
+            key: 'import', icon: Upload, tone: 'bg-[#DFE8FC] text-[#2F57C2]', title: 'Import from CSV', subtitle: 'Retailers, suppliers and stock', body: <>
                 <p className="text-xs text-muted-foreground mb-1">Download the sample, fill it in Excel or Google Sheets, save as CSV and import. Every row is checked first; if any row is wrong, nothing is saved.</p>
                 <ImportRow kind="retailers" label="Retailers" />
                 <ImportRow kind="suppliers" label="Suppliers" />
                 <ImportRow kind="stock" label="Stock" />
             </>,
         },
-        { key: 'opening', icon: Wallet, title: 'Opening setup', subtitle: 'Cash and GPay in hand when you started', body: <OpeningCard /> },
+        { key: 'opening', icon: Wallet, tone: 'bg-[#FDE7DC] text-[#B3471C]', title: 'Opening setup', subtitle: 'Cash and GPay in hand when you started', body: <OpeningCard /> },
         {
-            key: 'backup', icon: Download, title: 'Export my data (backup)', subtitle: backupText(backup) || 'All records as CSV files and a full backup', body: <>
+            key: 'backup', icon: Download, tone: 'bg-[#D3EFF6] text-[#0E7C93]', title: 'Export my data (backup)', subtitle: backupText(backup) || 'All records as CSV files and a full backup', body: <>
                 <p className="text-xs text-muted-foreground mb-3">
                     One zip file: ledgers, stock, expenses, the Cash and GPay flow and more as CSV files (open in Excel), plus a full
                     backup to restore everything if the data is ever lost. Keep it safe, e.g. in Google Drive or WhatsApp it to yourself.
@@ -40,7 +40,7 @@ export default function Settings({ onLogout }) {
                 <Button className="w-full lg:w-auto lg:px-8" variant="outline" onClick={makeBackup}><Download className="w-4 h-4 mr-1" /> Export my data</Button>
             </>,
         },
-        { key: 'password', icon: KeyRound, title: 'Change password', body: <PasswordCard /> },
+        { key: 'password', icon: KeyRound, tone: 'bg-[#FBE9D2] text-[#B45309]', title: 'Change password', body: <PasswordCard /> },
     ];
 
     if (desktop) {
@@ -52,11 +52,11 @@ export default function Settings({ onLogout }) {
                 <div className="grid grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-6 items-start">
                     <div className="space-y-4 sticky top-0">
                         <ShopProfileCard />
-                        <nav aria-label="Settings" className="rounded-3xl bg-card border border-border shadow-sm p-1.5">
-                            {sections.map(({ key, icon: Icon, title, subtitle }) => (
+                        <nav aria-label="Settings" className="rounded-3xl bg-card p-1.5">
+                            {sections.map(({ key, icon: Icon, tone, title, subtitle }) => (
                                 <button key={key} onClick={() => setPick(key)} aria-current={pick === key ? 'true' : undefined}
-                                    className={cn('w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors', pick === key ? 'bg-secondary' : 'hover:bg-muted/50')}>
-                                    <span className={cn('w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0', pick === key ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary')}><Icon size={18} /></span>
+                                    className={cn('w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors', pick === key ? 'bg-[#E6E7EB]' : 'hover:bg-muted/50')}>
+                                    <span className={cn('w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0', tone)}><Icon size={18} aria-hidden="true" /></span>
                                     <span className="min-w-0">
                                         <span className="block font-medium text-sm">{title}</span>
                                         {subtitle && <span className="block text-xs text-muted-foreground truncate">{subtitle}</span>}
@@ -69,9 +69,9 @@ export default function Settings({ onLogout }) {
                             </button>
                         </nav>
                     </div>
-                    <section key={current.key} className="fade-in rounded-3xl bg-card border border-border shadow-sm p-6">
+                    <section key={current.key} className="fade-in rounded-3xl bg-card p-6">
                         <div className="flex items-center gap-3 mb-5">
-                            <span className="w-11 h-11 rounded-2xl bg-secondary text-primary flex items-center justify-center"><current.icon size={20} /></span>
+                            <span className={cn('w-11 h-11 rounded-full flex items-center justify-center', current.tone)}><current.icon size={20} aria-hidden="true" /></span>
                             <div>
                                 <h2 className="text-lg font-semibold">{current.title}</h2>
                                 {current.subtitle && <p className="text-sm text-muted-foreground">{current.subtitle}</p>}
@@ -88,9 +88,9 @@ export default function Settings({ onLogout }) {
         <div className="max-w-3xl space-y-4">
             <PageHeader title="Settings" />
             <ShopProfileCard />
-            <div className="rounded-3xl bg-card border border-border shadow-sm overflow-hidden">
-                {sections.map(({ key, icon, title, subtitle, body }) => (
-                    <Section key={key} icon={icon} title={title} subtitle={subtitle}>{body}</Section>
+            <div className="rounded-3xl bg-card overflow-hidden">
+                {sections.map(({ key, icon, tone, title, subtitle, body }) => (
+                    <Section key={key} icon={icon} tone={tone} title={title} subtitle={subtitle}>{body}</Section>
                 ))}
                 <button type="button" onClick={onLogout} className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/50 text-destructive">
                     <span className="w-9 h-9 rounded-full bg-destructive-soft flex items-center justify-center flex-shrink-0"><LogOut size={18} /></span>

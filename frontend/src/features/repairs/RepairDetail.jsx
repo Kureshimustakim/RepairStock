@@ -104,7 +104,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
             <RepairProgress status={r.status} />
 
             {params.get('new') && open && (
-                <Card className="border-primary/40 bg-primary/5">
+                <Card className="bg-primary-soft">
                     <p className="font-medium mb-3">Token #{r.token} is ready. Send it to the customer:</p>
                     <div className="grid gap-2 sm:grid-cols-3">
                         <Button onClick={() => openWhatsApp(r.customer_phone, tokenMessage(r, shop))} disabled={!r.customer_phone}>
@@ -152,7 +152,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                     <div className="grid grid-cols-3 gap-2">
                         {['received', 'in_repair', 'ready'].map((s) => (
                             <button key={s} onClick={() => update.mutate({ status: s })} disabled={update.isPending}
-                                className={cn('h-9 rounded-lg border text-[13px] font-medium', r.status === s ? STATUS_STYLE[s] + ' border-transparent' : 'border-border hover:bg-muted')}>
+                                className={cn('h-9 rounded-full border text-[13px] font-medium', r.status === s ? STATUS_STYLE[s] + ' border-transparent' : 'border-transparent bg-muted hover:bg-[#E6E7EB]')}>
                                 {STATUS_LABEL[s]}
                             </button>
                         ))}

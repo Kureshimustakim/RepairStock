@@ -25,7 +25,7 @@ function TwoWay({ label, options, value, onChange }) {
         <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
             {options.map(([key, text]) => (
                 <button key={key} type="button" role="radio" aria-checked={value === key} onClick={() => onChange(key)}
-                    className={cn('h-10 rounded-xl border text-sm font-medium transition-colors',
+                    className={cn('h-10 rounded-full border text-sm font-medium transition-colors',
                         value === key ? 'bg-secondary text-foreground border-transparent' : 'bg-card border-input hover:bg-muted')}>{text}</button>
             ))}
         </div>
@@ -161,8 +161,8 @@ function Figure({ value, tone, strong }) {
 }
 
 const ACTIONS = [
-    ['supplier', 'Pay supplier', Truck], ['expense', 'Expense', ReceiptIndianRupee],
-    ['owner', 'Owner money', Wallet], ['transfer', 'Transfer', ArrowLeftRight],
+    ['supplier', 'Pay supplier', Truck, 'bg-[#EDE5FD] text-[#6A45C9]'], ['expense', 'Expense', ReceiptIndianRupee, 'bg-[#DFF3D7] text-[#2F7D1E]'],
+    ['owner', 'Owner money', Wallet, 'bg-[#FDE7DC] text-[#B3471C]'], ['transfer', 'Transfer', ArrowLeftRight, 'bg-[#DFE8FC] text-[#2F57C2]'],
 ];
 
 export default function Money() {
@@ -201,12 +201,13 @@ export default function Money() {
     return (
         <div className="space-y-3 lg:space-y-4">
             <PageHeader title="Money" subtitle="Cash and GPay" />
-            <div className="grid grid-cols-4 gap-2">
-                {ACTIONS.map(([key, label, Icon]) => (
+            {/* Phone: one white tile with soft colour circles (as on Home). Computer: a row of grey pills. */}
+            <div className="grid grid-cols-4 bg-card rounded-3xl px-1.5 py-3 lg:bg-transparent lg:p-0 lg:gap-2">
+                {ACTIONS.map(([key, label, Icon, tone]) => (
                     <button key={key} type="button" onClick={runAction[key]}
-                        className="pressable flex flex-col lg:flex-row items-center justify-center gap-1.5 lg:gap-2 rounded-2xl lg:rounded-xl bg-card border border-border pt-3 pb-2.5 lg:py-0 lg:h-10 hover:border-primary/40 lg:hover:bg-muted">
-                        <span className="w-10 h-10 lg:w-auto lg:h-auto rounded-full bg-primary-soft lg:bg-transparent text-primary lg:text-ink-2 flex items-center justify-center">
-                            <Icon size={19} className="lg:w-4 lg:h-4" aria-hidden="true" />
+                        className="pressable flex flex-col lg:flex-row items-center justify-center gap-1.5 lg:gap-2 rounded-2xl py-1 lg:rounded-full lg:bg-card lg:h-10 lg:hover:bg-muted">
+                        <span className={cn('w-11 h-11 lg:w-auto lg:h-auto rounded-full lg:bg-transparent lg:text-ink-2 flex items-center justify-center', tone)}>
+                            <Icon size={20} className="lg:w-4 lg:h-4" aria-hidden="true" />
                         </span>
                         <span className="text-xs lg:text-sm font-medium text-center leading-tight">{label}</span>
                     </button>

@@ -67,7 +67,7 @@ export function ShopProfileCard() {
     const startEdit = (e) => { e.stopPropagation(); setOpen(true); setF({ ...shop }); };
 
     return (
-        <div className="rounded-3xl bg-card border border-border shadow-sm overflow-hidden">
+        <div className="rounded-3xl bg-card overflow-hidden">
             <button type="button" onClick={() => { if (!f) setOpen(!open); }} className="w-full flex items-center justify-between gap-4 p-4 lg:p-5 text-left">
                 <div className="min-w-0">
                     <p className="text-lg lg:text-xl font-semibold truncate">{shop.shop_name || 'Your shop'}</p>

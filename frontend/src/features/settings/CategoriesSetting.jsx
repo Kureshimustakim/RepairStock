@@ -37,7 +37,7 @@ export function CategoriesSetting() {
                 </div>
             ))}
             {form ? (
-                <div className="rounded-xl border border-border p-3 space-y-3">
+                <div className="rounded-2xl bg-muted p-3 space-y-3">
                     <Field label={form.key ? 'Rename category' : 'New category'}>
                         <Input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Speaker" autoFocus />
                     </Field>

@@ -34,8 +34,8 @@ function Tiles({ tab, pick }) {
         <div className="grid grid-cols-4 gap-3">
             {tiles.map(([key, label, value], i) => (
                 <button key={label} onClick={() => pick(key)} aria-pressed={i === litIndex}
-                    className={cn('pressable text-left rounded-2xl p-4 border transition-colors', i === litIndex ? 'bg-primary-soft border-primary/40' : 'bg-card border-border hover:bg-muted/60')}>
-                    <span className={cn('block text-[13px] font-medium', i === litIndex ? 'text-primary' : 'text-ink-2')}>{label}</span>
+                    className={cn('pressable text-left rounded-3xl p-4 transition-colors', i === litIndex ? 'bg-[#DCDDE2]' : 'bg-card hover:bg-muted')}>
+                    <span className={cn('block text-[13px] font-medium', i === litIndex ? 'text-foreground' : 'text-ink-2')}>{label}</span>
                     <span className="block text-[22px] leading-7 font-semibold tabular-nums mt-1">{value ?? '…'}</span>
                 </button>
             ))}
