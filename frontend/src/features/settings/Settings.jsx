@@ -10,7 +10,6 @@ import { ImportRow } from '@/features/settings/ImportRow';
 import { OpeningCard } from '@/features/settings/OpeningCard';
 import { PasswordCard } from '@/features/settings/PasswordCard';
 import { Section } from '@/features/settings/Section';
-import { ShopProfileCard } from '@/features/settings/ShopProfileCard';
 import { WhatsAppSetting } from '@/features/settings/WhatsAppSetting';
 
 export default function Settings({ onLogout }) {
@@ -44,14 +43,13 @@ export default function Settings({ onLogout }) {
     ];
 
     if (desktop) {
-        // Computer: shop card and the section menu on the left, the chosen section on the right
+        // Computer: the section menu on the left, the chosen section on the right
         const current = sections.find((x) => x.key === pick) || sections[0];
         return (
             <div className="space-y-4">
                 <PageHeader title="Settings" />
                 <div className="grid grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-6 items-start">
                     <div className="space-y-4 sticky top-0">
-                        <ShopProfileCard />
                         <nav aria-label="Settings" className="rounded-3xl bg-card p-1.5">
                             {sections.map(({ key, icon: Icon, tone, title, subtitle }) => (
                                 <button key={key} onClick={() => setPick(key)} aria-current={pick === key ? 'true' : undefined}
@@ -87,7 +85,6 @@ export default function Settings({ onLogout }) {
     return (
         <div className="max-w-3xl space-y-4">
             <PageHeader title="Settings" />
-            <ShopProfileCard />
             <div className="rounded-3xl bg-card overflow-hidden">
                 {sections.map(({ key, icon, tone, title, subtitle, body }) => (
                     <Section key={key} icon={icon} tone={tone} title={title} subtitle={subtitle}>{body}</Section>

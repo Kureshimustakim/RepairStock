@@ -3,7 +3,7 @@
  * Keyboard: / search, N new, Esc back to the list, ? help. */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Keyboard, LogOut, Plus, Settings } from 'lucide-react';
+import { ChevronDown, Keyboard, LogOut, Plus, Settings, Store } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
@@ -152,6 +152,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                                 <p className="font-semibold text-sm truncate">{shop?.shop_name || 'RepairStock'}</p>
                                 <p className="text-xs text-muted-foreground truncate">{shop?.owner_name || 'Owner'}</p>
                             </div>
+                            <Link to="/shop" replace className="flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium hover:bg-muted"><Store size={16} /> Shop details</Link>
                             <Link to="/settings" replace className="flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium hover:bg-muted"><Settings size={16} /> Settings</Link>
                             <button onClick={() => { shopMenu.setOpen(false); setHelp(true); }} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium hover:bg-muted text-left">
                                 <Keyboard size={16} /> Keyboard shortcuts <kbd className="ml-auto font-sans text-[11px] font-medium border border-border rounded-md px-1.5 bg-muted">?</kbd>
