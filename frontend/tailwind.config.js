@@ -99,8 +99,8 @@ module.exports = {
 				md: '8px',
 				lg: '10px',
 				xl: '12px',
-				'2xl': '22px',
-				'3xl': '28px',
+				'2xl': '16px',
+				'3xl': '20px',
 			},
 
 			// Transitions

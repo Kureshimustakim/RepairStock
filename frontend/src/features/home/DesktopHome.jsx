@@ -105,7 +105,7 @@ function WeekStrip({ week, todayISO }) {
                 return (
                     <div key={d.date} title={`${rupee(d.money_in)} in · ${d.received} received · ${d.delivered} delivered`}
                         className={cn('item-in rounded-2xl py-2.5 px-3 flex flex-col items-center gap-1 transition-colors border',
-                            on ? 'hero-gradient border-transparent text-white' : 'bg-card border-border', future && 'opacity-50')}>
+                            on ? 'bg-foreground border-foreground text-white' : 'bg-card border-border', future && 'opacity-50')}>
                         <span className={cn('text-xs font-medium', on ? 'text-white/70' : 'text-muted-foreground')}>{day.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
                         <Ring value={d.money_in} max={max} on={on}>{day.getDate()}</Ring>
                         {/* Seven small cells: the short ₹ form is allowed here, the exact amount is in the tooltip. */}
@@ -128,7 +128,7 @@ export default function DesktopHome({ data, shop, remindBackup, backupLabel, onB
                 <div role="status" className="pop-in flex items-center gap-3 rounded-2xl border border-warning/25 bg-warning-soft p-3 pl-5">
                     <Download className="w-5 h-5 text-warning flex-shrink-0" aria-hidden="true" />
                     <p className="flex-1 text-sm text-warning"><b>{backupLabel}</b> Save a copy of your data so nothing is lost.</p>
-                    <button onClick={onBackup} className="pressable h-9 px-4 rounded-full bg-card text-foreground text-sm font-semibold hover:bg-muted">Back up</button>
+                    <button onClick={onBackup} className="pressable h-9 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">Back up</button>
                 </div>
             )}
             <Hero data={data} shop={shop} />
@@ -160,7 +160,7 @@ export default function DesktopHome({ data, shop, remindBackup, backupLabel, onB
                                     <span className="truncate text-ink-2 group-hover:text-foreground">{r.name}</span>
                                     <span className="font-medium tabular-nums">{rupee(r.balance)}</span>
                                 </span>
-                                <Bar value={r.balance} total={data.to_collect.retailers[0]?.balance} className="bg-primary" />
+                                <Bar value={r.balance} total={data.to_collect.retailers[0]?.balance} className="bg-foreground" />
                             </Link>
                         ))}
                         {retailers === 0 && <p className="text-sm text-muted-foreground">Nothing to collect.</p>}

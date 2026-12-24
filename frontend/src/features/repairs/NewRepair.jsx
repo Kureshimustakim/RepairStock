@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
@@ -11,12 +11,10 @@ import { toPaise } from '@/shared/lib/format';
 
 export default function NewRepair() {
     const navigate = useNavigate();
-    // Opened from a retailer's page: that retailer is already chosen.
-    const fromRetailer = useLocation().state?.retailer;
-    const [type, setType] = useState(fromRetailer ? 'retailer' : 'direct');
-    const [retailer, setRetailer] = useState(fromRetailer || null);
+    const [type, setType] = useState('direct');
+    const [retailer, setRetailer] = useState(null);
     const [picker, setPicker] = useState(false);
-    const [f, setF] = useState({ customer_name: '', customer_phone: fromRetailer?.mobile || '', phone_model: '', problem: '', password: '', estimate: '' });
+    const [f, setF] = useState({ customer_name: '', customer_phone: '', phone_model: '', problem: '', password: '', estimate: '' });
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
     const save = useCreateRepair((r) => navigate(`/repairs/${r.id}?new=1`, { replace: true }));
     const body = () => ({ ...f, estimate: toPaise(f.estimate) || 0, customer_type: type, retailer_id: retailer?.id });
@@ -39,7 +37,7 @@ export default function NewRepair() {
                     <div className="grid grid-cols-2 gap-2">
                         {[['direct', 'Direct customer'], ['retailer', 'Retailer']].map(([key, label]) => (
                             <button key={key} type="button" onClick={() => setType(key)}
-                                className={cn('h-10 rounded-xl border text-sm font-medium transition-colors', type === key ? 'bg-secondary text-foreground border-transparent' : 'bg-card border-input hover:bg-muted')}>
+                                className={cn('h-10 rounded-xl border text-sm font-medium transition-colors', type === key ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-input hover:bg-muted')}>
                                 {label}
                             </button>
                         ))}

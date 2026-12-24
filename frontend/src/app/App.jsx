@@ -7,8 +7,6 @@ import { Loader2 } from 'lucide-react';
 import Login from '@/features/auth/Login';
 import AppLayout from '@/app/AppLayout';
 import Home from '@/features/home/Home';
-import EditHome from '@/features/home/EditHome';
-import QuickAdd from '@/app/QuickAdd';
 import NewRepair from '@/features/repairs/NewRepair';
 import { BillsPage, PartiesPage, RepairsPage } from '@/app/SplitPages';
 import ReceivePayment from '@/features/money/ReceivePayment';
@@ -20,7 +18,6 @@ import Stock from '@/features/stock/Stock';
 import Prices from '@/features/stock/Prices';
 import Reports from '@/features/reports/Reports';
 import Settings from '@/features/settings/Settings';
-import ShopDetails from '@/features/settings/ShopDetails';
 import { Toaster } from '@/shared/ui/sonner';
 import WhatsAppChooser from '@/shared/components/WhatsAppChooser';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
@@ -117,8 +114,6 @@ export default function App() {
                         <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login setUser={setUser} />} />
 
                         <Route path="/" element={page(<Home />)} />
-                        <Route path="/home/edit" element={page(<EditHome />)} />
-                        <Route path="/quick-add" element={page(<QuickAdd />)} />
                         {/* List + details side by side on a computer (app/SplitPages.jsx) */}
                         <Route path="/repairs/new" element={page(<NewRepair />)} />
                         <Route path="/repairs/:id?" element={page(<RepairsPage />)} />
@@ -137,7 +132,6 @@ export default function App() {
                         <Route path="/prices" element={page(<Prices />)} />
                         <Route path="/reports" element={page(<Reports />)} />
                         <Route path="/settings" element={page(<Settings onLogout={logout} />)} />
-                        <Route path="/shop" element={page(<ShopDetails />)} />
                         <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
                     </Routes>
                 </BrowserRouter>

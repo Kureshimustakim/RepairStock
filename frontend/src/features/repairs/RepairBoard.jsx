@@ -19,7 +19,7 @@ function BoardCard({ r, onOpen }) {
     return (
         <button draggable={open} onClick={() => onOpen(r.id)}
             onDragStart={(e) => { e.dataTransfer.setData('text/plain', JSON.stringify({ id: r.id, status: r.status })); e.dataTransfer.effectAllowed = 'move'; }}
-            className={cn('item-in w-full text-left bg-card border border-border rounded-2xl p-3 hover:shadow-sm transition-shadow',
+            className={cn('item-in w-full text-left bg-card border border-border rounded-xl p-3 hover:border-primary/40 hover:shadow-sm transition-shadow',
                 open && 'cursor-grab active:cursor-grabbing')}>
             <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-sm">#{r.token}</span>

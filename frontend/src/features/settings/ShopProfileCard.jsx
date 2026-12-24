@@ -45,9 +45,9 @@ export function Logo({ src, name, size = 'w-16 h-16 text-xl' }) {
 }
 
 /** Shop profile like a phone's account card: tap to see details, pen to edit. */
-export function ShopProfileCard({ startOpen = false }) {
+export function ShopProfileCard() {
     const { data: shop } = useShop();
-    const [open, setOpen] = useState(startOpen);
+    const [open, setOpen] = useState(false);
     const [f, setF] = useState(null); // the edit form; null = read-only
     const logoInput = useRef(null);
     const save = useSaveShopProfile(() => setF(null));
@@ -67,7 +67,7 @@ export function ShopProfileCard({ startOpen = false }) {
     const startEdit = (e) => { e.stopPropagation(); setOpen(true); setF({ ...shop }); };
 
     return (
-        <div className="rounded-3xl bg-card overflow-hidden">
+        <div className="rounded-3xl bg-card border border-border shadow-sm overflow-hidden">
             <button type="button" onClick={() => { if (!f) setOpen(!open); }} className="w-full flex items-center justify-between gap-4 p-4 lg:p-5 text-left">
                 <div className="min-w-0">
                     <p className="text-lg lg:text-xl font-semibold truncate">{shop.shop_name || 'Your shop'}</p>

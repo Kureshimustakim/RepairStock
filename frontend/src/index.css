@@ -4,33 +4,33 @@
 
 @layer base {
   :root {
-    /* Samsung Health style (see DESIGN.md): light grey page, white borderless
-       cards, soft grey pill buttons, soft blue accent for selection, links and
-       focus. Green / red / amber only mean money and stock states. */
-    --background: 240 9% 95%;          /* #F2F2F5 page */
-    --foreground: 225 15% 8%;          /* #111317 text */
+    /* "Counter Ink" (see DESIGN.md): warm paper page, white surfaces, ink
+       text, one accent (black) for "tap here". Green / red / amber only
+       mean money and stock states. */
+    --background: 45 14% 95%;          /* #F5F4F1 page */
+    --foreground: 223 14% 10%;         /* #16181D ink */
 
     --card: 0 0% 100%;
-    --card-foreground: 225 15% 8%;
+    --card-foreground: 223 14% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 225 15% 8%;
+    --popover-foreground: 223 14% 10%;
 
-    --primary: 223 74% 57%;            /* #4271E3 soft blue: selected, links, focus, switches */
+    --primary: 0 0% 7%;                /* #111111 black: main button, selected, links, focus */
     --primary-foreground: 0 0% 100%;
-    --primary-soft: 222 82% 95%;       /* #E8EFFD light blue: selected row, active chip */
+    --primary-soft: 45 10% 90%;        /* #E8E7E3 grey: selected row, active chip, Received */
 
-    --brand-dark: 225 15% 8%;
+    --brand-dark: 223 14% 10%;         /* login header */
 
-    --secondary: 228 8% 91%;           /* #E6E7EB grey pill: buttons, tiles, hover */
-    --secondary-foreground: 225 15% 8%;
+    --secondary: 48 13% 92%;           /* #EFEEEA sunken: tiles, hover, table head */
+    --secondary-foreground: 223 14% 10%;
 
-    --muted: 230 10% 93%;              /* #EDEEF1 sunken: table head, disabled */
-    --muted-foreground: 220 5% 44%;    /* #6A6E75 small labels, dates */
-    --ink-2: 222 6% 30%;               /* #484C53 secondary text, form labels */
+    --muted: 48 13% 92%;
+    --muted-foreground: 219 6% 44%;    /* #686D76 ink-3: small labels, dates */
+    --ink-2: 219 9% 31%;               /* #474C55 secondary text, form labels */
 
-    --accent: 230 10% 93%;
-    --accent-foreground: 225 15% 8%;
+    --accent: 48 13% 92%;
+    --accent-foreground: 223 14% 10%;
 
     --placeholder: 220 6% 58%;         /* #8E929A placeholders only */
 
@@ -42,9 +42,9 @@
     --destructive-foreground: 0 0% 100%;
     --destructive-soft: 6 83% 95%;
 
-    --border: 230 9% 90%;              /* #E3E4E8 dividers */
-    --input: 228 7% 80%;               /* #C9CBD1 field borders */
-    --ring: 223 74% 57%;
+    --border: 43 12% 88%;              /* #E4E2DD */
+    --input: 42 9% 79%;                /* #CFCCC5 control borders */
+    --ring: 0 0% 7%;
 
     --radius: 1rem;
   }
@@ -90,36 +90,23 @@
   }
 }
 
-/* Cards: white, round corners, no line around them (Samsung Health style).
-   Shadows are only for things that float: menus, dialogs, toasts, the bar. */
+/* Cards: flat white surface with a hairline border (shadows are only for
+   things that float: menus, dialogs, toasts, the bottom bar) */
 .bg-card {
   background-color: #ffffff;
   border-color: hsl(var(--border));
   color: hsl(var(--foreground));
 }
-/* A white card or chip on the grey page needs no line around it */
-.bg-card.border-border { border-color: transparent; }
 
 /* Dialog shadow */
 .shadow-premium-xl {
   box-shadow: 0 20px 60px rgba(22, 24, 29, 0.22);
 }
 
-/* The one solid colour card: "To collect" on Home, and the login header */
+/* The one dark surface: the "To collect" card and the login header */
 .hero-gradient {
-  background: linear-gradient(150deg, #3A64D4 0%, #4271E3 60%, #4A78E6 100%);
+  background: linear-gradient(150deg, #101216 0%, #1D2026 60%, #33373F 100%);
 }
-
-/* Phone Home only: soft pastel sky behind the tiles (like Samsung Health).
-   It sits on the app frame, so it stays still while the page scrolls. */
-.home-sky {
-  background: linear-gradient(180deg, #FCF1C2 0%, #EFF5D6 26%, #DDF2EC 58%, #D5EBF9 100%);
-}
-@media (min-width: 1024px) {
-  .home-sky { background: hsl(var(--background)); }
-}
-/* White tile that lets a little of the sky through. */
-.home-tile { background: rgba(255, 255, 255, 0.78); }
 
 /* ---------- Light animations (150-250 ms) ---------- */
 
@@ -130,10 +117,6 @@
 @keyframes rs-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-@keyframes rs-menu {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: none; }
 }
 @keyframes rs-pop {
   from { opacity: 0; transform: translateY(10px) scale(0.96); }
@@ -174,8 +157,6 @@ tr.item-in { animation-name: rs-fade-in; }
 
 .fade-in { animation: rs-fade-in 220ms var(--ease-out-soft) both; }
 .pop-in { animation: rs-pop 220ms var(--ease-out-soft) both; }
-/* Phone ⋮ menu: grows out of the top-right corner, where its button is */
-.menu-pop { transform-origin: top right; animation: rs-menu 200ms var(--ease-out-soft) both; }
 
 /* Tap feedback: a small press-in */
 /* Pressing in is quick, letting go is softer, so fast taps never jump */
@@ -208,23 +189,23 @@ tr.item-in { animation-name: rs-fade-in; }
 /* The bottom bar is hidden while typing */
 .kb-open .kb-hide { display: none; }
 
-/* Phone floating bar (app/BottomBar.jsx): frosted white with a soft shadow */
-.dock-glass {
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 8px 24px rgba(17, 19, 23, 0.12), 0 1px 2px rgba(17, 19, 23, 0.06);
+/* Phone bottom bar (app/BottomBar.jsx) */
+.dock-gradient {
+  background: linear-gradient(135deg, #0B0B0B 0%, #1C1C1C 60%, #2E2E2E 100%);
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
-/* The grey pill behind the open tab glides to the new tab */
+/* The white pill behind the open tab glides to the new tab */
 .dock-pill { transition: transform 300ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 200ms ease; }
-
-/* Home tiles: bars grow from the left and rings fade in, once, when Home opens. */
-@keyframes rs-grow { from { transform: scaleX(0); } }
-.bar-fill { transform-origin: left; animation: rs-grow 600ms var(--ease-out-soft) 120ms both; }
-.ring-fill { animation: rs-fade-in 500ms var(--ease-out-soft) 120ms both; }
+@keyframes dock-fan {
+  from { opacity: 0; transform: translateY(14px) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+.dock-fan { animation: dock-fan 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 
 /* The phone's "reduce motion" setting: nothing slides, rises, zooms or
    loops; things still fade in briefly so a change is never a hard jump. */
 @media (prefers-reduced-motion: reduce) {
-  .page-enter, .item-in, .pop-in, .menu-pop, .fade-in, .bar-fill, .ring-fill {
+  .page-enter, .item-in, .pop-in, .dock-fan, .fade-in {
     animation-name: rs-fade-in !important;
     animation-duration: 150ms !important;
     animation-delay: 0ms !important;

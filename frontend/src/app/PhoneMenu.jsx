@@ -1,5 +1,7 @@
-import { NavLink } from 'react-router-dom';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { Download, LogOut, X } from 'lucide-react';
+import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
+import { BrandMark } from '@/shared/components';
 import { useHomeSummary } from '@/features/home/api';
 import { rupee } from '@/shared/lib/format';
 import { backupText, useBackup, useBackupStatus } from '@/shared/api/queries';
@@ -9,24 +11,20 @@ import { askConfirm } from '@/shared/lib/confirm';
 import { cn } from '@/shared/lib/utils';
 
 /**
- * Phone page menu (⋮): a floating white card at the top right (Samsung Health style).
- * The pages in three groups with a live number beside each (from the same small
- * Home request), then Settings, Back up, Logout (asks first) and the app version / update.
+ * Phone page menu (☰): the shop at the top, the pages in three groups with a
+ * live number beside each (from the same small Home request), then Settings,
+ * backup, Logout (asks first) and the app version / update.
  * `pages` is the app's page list (name, href, Icon); Home is in the bottom bar.
- * Tap outside, Android back or Esc closes it.
  */
 const GROUPS = [
-    ['Repairs', 'Bills', 'Stock', 'Prices'],
-    ['Retailers', 'Suppliers'],
-    ['Money', 'Reports'],
+    ['Work', ['Repairs', 'Bills', 'Stock', 'Prices']],
+    ['People', ['Retailers', 'Suppliers']],
+    ['Money', ['Money', 'Reports']],
 ];
 const LABEL = { Money: 'Cash and GPay' };
 
-function Divider() {
-    return <div aria-hidden="true" className="mx-5 my-1.5 border-t border-dotted border-[#D4D5DA]" />;
-}
-
-export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathname, onLogout }) {
+export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathname, shop, onLogout }) {
+    const navigate = useNavigate();
     const { data: home } = useHomeSummary({ enabled: open });
     const { data: backup } = useBackupStatus();
     const makeBackup = useBackup();
@@ -48,67 +46,79 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
         }
     };
 
-    const rowClass = 'pressable w-full flex items-center gap-3 min-h-11 px-5 text-left text-[15px] focus:outline-none focus-visible:bg-muted';
-    const row = ({ name, href }) => {
+    const row = ({ name, href, Icon }) => {
         const on = isActive(pathname, href);
         const h = hint(name);
         return (
             <NavLink key={href} to={href} replace end={href === '/'}
-                className={cn(rowClass, 'text-foreground', on ? 'font-semibold bg-[#E6E7EB]' : 'hover:bg-muted active:bg-muted')}>
+                className={cn('pressable flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium',
+                    on ? 'bg-primary-soft text-primary' : 'text-foreground hover:bg-muted')}>
+                <Icon size={18} strokeWidth={1.9} className={on ? 'text-white/85' : 'text-muted-foreground'} />
                 <span className="flex-1 truncate">{LABEL[name] || name}</span>
-                {h && <span className={cn('text-xs tabular-nums', h[1] || 'text-muted-foreground')}>{h[0]}</span>}
+                {h && <span className={cn('text-xs tabular-nums', on ? 'text-white/80' : h[1] || 'text-muted-foreground')}>{h[0]}</span>}
             </NavLink>
         );
     };
 
     const logout = async () => {
-        onOpenChange(false);
         if (await askConfirm({ title: 'Log out?', message: 'You will need your username and password to log in again.', confirmText: 'Log out' })) onLogout();
     };
     // The version line's update link: Update / Downloading % / Install / Try again
     const updateAction = () => {
         const step = progress.build === latest.build ? progress.step : 'idle';
-        const link = 'font-semibold text-primary';
+        const link = 'font-semibold text-foreground underline underline-offset-2';
         if (step === 'downloading') return <span className="tabular-nums text-foreground">Downloading {progress.percent}%</span>;
         if (step === 'install' || step === 'allow') return <button type="button" onClick={installDownloaded} className={link}>Install {latest.version}</button>;
         return <button type="button" onClick={() => downloadUpdate(latest)} className={link}>{step === 'error' ? 'Try again' : `Update to ${latest.version}`}</button>;
     };
     const settings = page('Settings');
-    const backupLate = backup && (backup.days === null || backup.days === undefined || backup.days >= 7);
+    const neverBacked = backup && (backup.days === null || backup.days === undefined);
 
     return (
-        <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-            <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/10 fade-in" />
-                <DialogPrimitive.Content aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); e.currentTarget.focus(); }}
-                    className="menu-pop fixed z-50 right-3 top-[calc(0.75rem+env(safe-area-inset-top))] w-[264px] max-w-[calc(100vw-1.5rem)]
-                        max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto
-                        rounded-[28px] bg-card shadow-premium-xl py-2.5 focus:outline-none">
-                    <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
-                    <nav aria-label="Pages">
-                        {GROUPS.map((names, i) => (
-                            <div key={names[0]}>
-                                {i > 0 && <Divider />}
-                                {names.map((n) => page(n)).filter(Boolean).map(row)}
-                            </div>
-                        ))}
-                    </nav>
-                    <Divider />
-                    {settings && row(settings)}
-                    <button type="button" onClick={makeBackup} className={cn(rowClass, 'hover:bg-muted active:bg-muted')}>
-                        <span className="flex-1 min-w-0 leading-tight">Back up
-                            <span className={cn('block text-xs', backupLate ? 'text-warning' : 'text-muted-foreground')}>{backupText(backup)}</span>
+        <Sheet open={open} onOpenChange={onOpenChange}>
+            <SheetContent side="right" aria-describedby={undefined}
+                className="w-[300px] max-w-[85vw] p-0 bg-card flex flex-col gap-0 [&>button.absolute]:hidden">
+                {/* The shop: tap to open its profile in Settings */}
+                <div className="flex items-center gap-2.5 pl-4 pr-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-3.5 border-b border-border">
+                    <button type="button" onClick={() => navigate('/settings', { replace: true })} className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                        <BrandMark className="w-[38px] h-[38px]" />
+                        <span className="min-w-0">
+                            <SheetTitle className="text-[15px] font-semibold truncate leading-tight">{shop?.shop_name || 'RepairStock'}</SheetTitle>
+                            <span className="block text-xs text-muted-foreground truncate">
+                                {[shop?.owner_name, shop?.phone].filter(Boolean).join(' · ') || 'Shop profile'}
+                            </span>
                         </span>
                     </button>
-                    <button type="button" onClick={logout} className={cn(rowClass, 'text-destructive hover:bg-destructive-soft active:bg-destructive-soft')}>
-                        Logout
+                    <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="p-1.5 text-muted-foreground"><X size={18} /></button>
+                </div>
+
+                <nav aria-label="Pages" className="flex-1 overflow-y-auto px-2.5 py-1.5">
+                    {GROUPS.map(([group, names]) => (
+                        <div key={group}>
+                            <p className="text-[13px] font-medium text-ink-2 px-2 pt-3 pb-1">{group}</p>
+                            {names.map((n) => page(n)).filter(Boolean).map(row)}
+                        </div>
+                    ))}
+                </nav>
+
+                <div className="border-t border-border px-2.5 pt-2 pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
+                    {settings && row(settings)}
+                    <div className="flex items-center gap-3 min-h-12 pl-3 pr-2">
+                        <Download size={18} strokeWidth={1.9} className="text-muted-foreground" aria-hidden="true" />
+                        <span className="flex-1 min-w-0 text-sm font-medium leading-tight">Backup
+                            <span className={cn('block text-xs font-normal', neverBacked || backup?.days >= 7 ? 'text-warning' : 'text-muted-foreground')}>{backupText(backup)}</span>
+                        </span>
+                        <button type="button" onClick={makeBackup} className="pressable h-9 px-3.5 rounded-xl bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90">Back up</button>
+                    </div>
+                    <button type="button" onClick={logout} className="pressable w-full flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium text-destructive hover:bg-destructive-soft">
+                        <LogOut size={18} strokeWidth={1.9} /> Logout
                     </button>
-                    <div className="flex items-center justify-between gap-2 px-5 pt-2 pb-1 text-[11.5px] text-muted-foreground">
+                    <div className="flex items-center justify-between px-3 pt-1.5 text-[11.5px] text-muted-foreground">
                         <span>RepairStock {APP_VERSION === 'dev' ? '' : APP_VERSION}</span>
                         {latest ? updateAction() : checked ? <span className="text-success">Up to date</span> : null}
                     </div>
-                </DialogPrimitive.Content>
-            </DialogPrimitive.Portal>
-        </DialogPrimitive.Root>
+                </div>
+            </SheetContent>
+        </Sheet>
     );
 }
