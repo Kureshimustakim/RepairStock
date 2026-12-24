@@ -266,3 +266,4 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phase 4 Stock: Stock value card, quick chips (All / category / Low), white list with Out / N left and ›; part sheet grey tiles
 - [x] Phase 5 Retailers / suppliers: page with Owes you (red), Added / Paid this month, grey actions (New repair starts with the retailer chosen), Account lines under day headings with colour circles; list rows with ›
 - [x] Phase 6 Money, Repairs, Bills, Reports, Settings: Money actions in one white tile with colour circles; Repairs white list with status-tinted phone icons and pill status buttons; Bills rows with ›; Reports grey selected tile; Settings soft colour per item, no shadows
+- [x] Follow-up: shop details on their own page (Home shop circle, computer shop menu), Home title RepairStock, floating ⋮ menu card, ⋮ on every page

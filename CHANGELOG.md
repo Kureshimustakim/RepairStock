@@ -11,6 +11,8 @@ Actions run number), shown at the bottom of the login page.
 - Stock (phone): a Stock value card, one-tap chips (All / each category / Low), and a white list showing Out or "N left" with a › on each row.
 - Retailer / supplier page: Owes you in red with Added and Paid this month, grey action buttons (New repair starts with the retailer already chosen), and account lines under Today / Yesterday / date headings with colour circles.
 - Money, Repairs, Bills, Reports and Settings in the same style: Money actions in one white card with colour circles, repairs list with status-coloured phone icons and round status buttons, bills rows with ›, and a soft colour for each Settings item.
+- Home top says RepairStock; tap the shop circle beside it to see the shop details on their own page (no longer in Settings; on a computer, Shop details is in the shop menu).
+- The ⋮ menu is now a small floating card at the top right instead of a side panel, with the same pages, live numbers, Settings, Back up and Logout.
 - Phone sizes back to compact (36px buttons, 40px boxes, 14px text): the bigger 44px controls made the app look zoomed in.
 - New look ("Counter Ink"): ink colours, flat cards, clear focus outline. Home keeps its order; the bottom bar is unchanged.
 - Amounts are exact everywhere, with paise (₹1,250.50), also in WhatsApp messages. Ledgers say Added / Paid and Balance instead of + / - and Bal.
