@@ -258,3 +258,11 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phase 5 final check: clean build, phone and computer screenshots on a local test database
 - [x] Follow-up (2026-12-24): phone sizes back to compact (buttons 36px, fields 40px, 14px text, chips 32px); the 44px controls looked zoomed in to the owner
 - [x] Follow-up (2026-12-24): accent back to black #111111 (client did not like cobalt); light grey highlights; Money and computer Home charts in black and grey
+
+## Samsung Health style (2026-12-24; UI only, logic unchanged; mockup approved first)
+- [x] Phase 1 base: light grey page, borderless round cards (22 / 28px), grey pill buttons (Save too), grey selected chips and segments, soft blue accent #4271E3, frosted white floating bar with a grey pill on the open tab, white round +
+- [x] Phase 2 Home: pastel sky behind phone Home, blue To collect card with Receive / All retailers, coloured quick actions, 2-column tiles (Low stock, Phones rings, Cash, GPay); computer Home blue highlights
+- [x] Phase 3 Quick add page behind the + (Owner money, Cash ↔ GPay, Add part open their dialogs) and Edit home (drag or arrow keys to reorder, switches to hide, saved on the phone only)
+- [ ] Phase 4 Stock: Stock value card, grey chips, white list with ›
+- [ ] Phase 5 Retailers: retailer page with Owes you, Added / Paid this month, grey buttons, account list
+- [ ] Phase 6 Money, Repairs, Bills, Reports, Settings

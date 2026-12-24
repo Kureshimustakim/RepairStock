@@ -4,7 +4,10 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
-- Main colour back to black (the client did not like cobalt blue): black buttons and selection, light grey highlights, black and grey chart shades.
+- New look like Samsung Health: light grey page, round white cards without borders, soft grey round buttons, soft blue for links and the To collect card, a floating white bottom bar.
+- Phone Home: pastel background, blue To collect card with Receive and All retailers buttons, coloured quick actions, side-by-side tiles for Low stock, Phones (rings), Cash and GPay.
+- The + button opens a Quick add page with every action in groups, including Owner money, Cash ↔ GPay and Add part.
+- Edit home: drag the Home cards into any order and turn off the ones you do not need (saved on this phone).
 - Phone sizes back to compact (36px buttons, 40px boxes, 14px text): the bigger 44px controls made the app look zoomed in.
 - New look ("Counter Ink"): ink colours, flat cards, clear focus outline. Home keeps its order; the bottom bar is unchanged.
 - Amounts are exact everywhere, with paise (₹1,250.50), also in WhatsApp messages. Ledgers say Added / Paid and Balance instead of + / - and Bal.
