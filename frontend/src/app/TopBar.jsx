@@ -39,7 +39,7 @@ function initialsOf(name) {
 }
 
 const pill = (on) => cn('pressable flex items-center gap-1 h-9 px-3.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors',
-    on ? 'bg-foreground text-white shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-secondary');
+    on ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary');
 
 export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLogout }) {
     const navigate = useNavigate();
@@ -122,7 +122,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
 
                 <div ref={newMenu.box} className="relative">
                     <button onClick={() => newMenu.setOpen((v) => !v)} aria-expanded={newMenu.open} title="New (N)"
-                        className="pressable flex items-center gap-1.5 h-10 pl-3 pr-3.5 rounded-full bg-foreground text-white text-sm font-medium shadow-sm hover:bg-foreground/90">
+                        className="pressable flex items-center gap-1.5 h-10 pl-3 pr-3.5 rounded-full bg-secondary text-foreground text-sm font-semibold hover:bg-[#DCDDE2]">
                         <Plus size={18} strokeWidth={2.5} /> New
                     </button>
                     {newMenu.open && (

@@ -124,7 +124,7 @@ export default function Home() {
                 <div role="status" className="fade-in flex items-center gap-2.5 rounded-2xl border border-warning/25 bg-warning-soft pl-3.5 pr-1.5 py-1.5">
                     <Download className="w-4 h-4 text-warning flex-shrink-0" aria-hidden="true" />
                     <p className="flex-1 min-w-0 text-sm font-medium text-warning truncate">{backupText(backup)}</p>
-                    <button onClick={makeBackup} className="pressable h-9 px-3.5 rounded-xl bg-primary text-primary-foreground text-[13px] font-medium flex-shrink-0">Back up</button>
+                    <button onClick={makeBackup} className="pressable h-9 px-3.5 rounded-full bg-card text-foreground text-[13px] font-semibold flex-shrink-0 hover:bg-muted">Back up</button>
                 </div>
             )}
             {failed ? <LoadError onRetry={refetch} /> : isLoading || !data ? <Loading /> : (

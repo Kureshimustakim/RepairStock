@@ -25,7 +25,7 @@ export function ModeToggle({ value, onChange }) {
                     onClick={() => onChange(key)}
                     className={cn(
                         'h-10 rounded-xl border text-sm font-medium transition-colors',
-                        value === key ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-input text-foreground hover:bg-muted',
+                        value === key ? 'bg-secondary text-foreground border-transparent' : 'bg-card border-input text-foreground hover:bg-muted',
                     )}
                 >
                     {label}
@@ -96,7 +96,7 @@ export function Chip({ active, onClick, children }) {
             aria-pressed={!!active}
             className={cn(
                 'px-3.5 h-8 rounded-full text-[13px] font-medium border whitespace-nowrap transition-colors',
-                active ? 'bg-primary-soft text-primary border-primary/40' : 'bg-card text-ink-2 border-border hover:bg-muted hover:text-foreground',
+                active ? 'bg-secondary text-foreground border-transparent' : 'bg-card text-ink-2 border-border hover:bg-muted hover:text-foreground',
             )}
         >
             {children}

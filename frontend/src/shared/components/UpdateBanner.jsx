@@ -15,9 +15,9 @@ export function UpdateBanner() {
     const progress = useUpdateProgress();
     if (!update) return null;
     const step = progress.build === update.build ? progress.step : 'idle';
-    const btn = 'pressable h-8 px-4 rounded-full bg-white text-[#111111] text-xs font-semibold';
+    const btn = 'pressable h-8 px-4 rounded-full bg-white text-[#1E3F99] text-xs font-semibold';
     return (
-        <div role="status" className="fade-in mb-3 rounded-2xl dock-gradient text-white p-3 flex items-start gap-3 lg:hidden">
+        <div role="status" className="fade-in mb-3 rounded-2xl hero-gradient text-white p-3 flex items-start gap-3 lg:hidden">
             <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0"><Download size={18} /></span>
             <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold">New version {update.version} is ready</p>

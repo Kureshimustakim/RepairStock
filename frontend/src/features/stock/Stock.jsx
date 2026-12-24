@@ -97,12 +97,12 @@ export default function Stock() {
         sortValue !== 'category:asc' && { key: 'sort', label: `Sort: ${sortLabel}`, clear: () => setSort({ by: 'category', desc: false }) },
     ].filter(Boolean);
     const clearAll = () => { setParams({}); setPartType(''); setCompany(''); setSort({ by: 'category', desc: false }); };
-    const iconBtn = (active) => cn('pressable w-9 h-9 flex items-center justify-center', active ? 'bg-primary-soft text-primary' : 'text-ink-2 hover:bg-muted');
+    const iconBtn = (active) => cn('pressable w-9 h-9 flex items-center justify-center', active ? 'bg-secondary text-foreground' : 'text-ink-2 hover:bg-muted');
 
     const filterButton = (
         <button onClick={() => setFilterOpen(true)} aria-label={activeFilters.length ? `Filter, ${activeFilters.length} on` : 'Filter'}
             className={cn('pressable h-10 px-4 rounded-full border flex items-center gap-1.5 text-sm font-medium flex-shrink-0',
-                activeFilters.length ? 'border-primary/40 bg-primary-soft text-primary' : 'border-border bg-card hover:bg-muted')}>
+                activeFilters.length ? 'border-transparent bg-secondary text-foreground' : 'border-border bg-card hover:bg-muted')}>
             <SlidersHorizontal size={17} aria-hidden="true" /> Filter
             {activeFilters.length > 0 && (
                 <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center tabular-nums">{activeFilters.length}</span>
@@ -155,7 +155,7 @@ export default function Stock() {
                             <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                                 {activeFilters.map((f) => (
                                     <button key={f.key} onClick={f.clear} aria-label={`Remove ${f.label}`}
-                                        className="pressable flex items-center gap-1 pl-3 pr-2 h-8 rounded-full bg-primary-soft text-primary text-[13px] font-medium whitespace-nowrap hover:bg-primary/15">
+                                        className="pressable flex items-center gap-1 pl-3 pr-2 h-8 rounded-full bg-secondary text-foreground text-[13px] font-medium whitespace-nowrap hover:bg-[#DCDDE2]">
                                         {f.label} <X size={14} aria-hidden="true" />
                                     </button>
                                 ))}

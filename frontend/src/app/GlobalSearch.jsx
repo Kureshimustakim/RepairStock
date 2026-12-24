@@ -70,7 +70,7 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
         <div ref={box} className="relative">
             <button onClick={() => setOpen((v) => !v)} aria-label="Search everything" title="Search (/)" aria-expanded={open}
                 className={cn('pressable h-10 flex items-center gap-2 pl-3 pr-2 rounded-full text-sm font-medium shadow-sm transition-colors',
-                    open ? 'bg-foreground text-white' : 'bg-card text-muted-foreground hover:text-foreground')}>
+                    open ? 'bg-secondary text-foreground' : 'bg-card text-muted-foreground hover:text-foreground')}>
                 <Search size={17} /> <span className="hidden xl:inline">Search</span>
                 <kbd className={cn('font-sans text-[11px] font-medium rounded-md px-1.5 py-0.5 border', open ? 'border-white/30' : 'border-border bg-muted')}>/</kbd>
             </button>

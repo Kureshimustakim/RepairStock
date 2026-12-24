@@ -98,7 +98,7 @@ export default function StockItem({ row, onClose }) {
                         {ACTIONS.map(([k, label, Icon]) => (
                             <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
                                 className={cn('pressable flex flex-col items-center justify-center gap-1 h-14 rounded-xl border text-xs font-medium',
-                                    view === k ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-border text-foreground hover:bg-muted')}>
+                                    view === k ? 'bg-secondary text-foreground border-transparent' : 'bg-card border-border text-foreground hover:bg-muted')}>
                                 <Icon size={18} strokeWidth={1.9} aria-hidden="true" />{label}
                             </button>
                         ))}

@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component {
                     <p className="text-sm text-muted-foreground mt-1">Your saved data is safe. Reload the app, or go back to Home.</p>
                     <div className="flex gap-2 justify-center mt-5">
                         <button type="button" onClick={() => window.location.reload()}
-                            className="pressable h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-medium flex items-center gap-1.5 hover:bg-primary/90"><RotateCw size={15} /> Reload</button>
+                            className="pressable h-10 px-4 rounded-full bg-secondary text-foreground text-sm font-semibold flex items-center gap-1.5 hover:bg-[#DCDDE2]"><RotateCw size={15} /> Reload</button>
                         <button type="button" onClick={() => { window.location.href = '/'; }}
                             className="pressable h-10 px-4 rounded-full border border-border bg-card text-sm font-medium flex items-center gap-1.5"><Home size={15} /> Home</button>
                     </div>

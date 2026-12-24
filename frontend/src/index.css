@@ -4,33 +4,33 @@
 
 @layer base {
   :root {
-    /* "Counter Ink" (see DESIGN.md): warm paper page, white surfaces, ink
-       text, one accent (black) for "tap here". Green / red / amber only
-       mean money and stock states. */
-    --background: 45 14% 95%;          /* #F5F4F1 page */
-    --foreground: 223 14% 10%;         /* #16181D ink */
+    /* Samsung Health style (see DESIGN.md): light grey page, white borderless
+       cards, soft grey pill buttons, soft blue accent for selection, links and
+       focus. Green / red / amber only mean money and stock states. */
+    --background: 240 9% 95%;          /* #F2F2F5 page */
+    --foreground: 225 15% 8%;          /* #111317 text */
 
     --card: 0 0% 100%;
-    --card-foreground: 223 14% 10%;
+    --card-foreground: 225 15% 8%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 223 14% 10%;
+    --popover-foreground: 225 15% 8%;
 
-    --primary: 0 0% 7%;                /* #111111 black: main button, selected, links, focus */
+    --primary: 223 74% 57%;            /* #4271E3 soft blue: selected, links, focus, switches */
     --primary-foreground: 0 0% 100%;
-    --primary-soft: 45 10% 90%;        /* #E8E7E3 grey: selected row, active chip, Received */
+    --primary-soft: 222 82% 95%;       /* #E8EFFD light blue: selected row, active chip */
 
-    --brand-dark: 223 14% 10%;         /* login header */
+    --brand-dark: 225 15% 8%;
 
-    --secondary: 48 13% 92%;           /* #EFEEEA sunken: tiles, hover, table head */
-    --secondary-foreground: 223 14% 10%;
+    --secondary: 228 8% 91%;           /* #E6E7EB grey pill: buttons, tiles, hover */
+    --secondary-foreground: 225 15% 8%;
 
-    --muted: 48 13% 92%;
-    --muted-foreground: 219 6% 44%;    /* #686D76 ink-3: small labels, dates */
-    --ink-2: 219 9% 31%;               /* #474C55 secondary text, form labels */
+    --muted: 230 10% 93%;              /* #EDEEF1 sunken: table head, disabled */
+    --muted-foreground: 220 5% 44%;    /* #6A6E75 small labels, dates */
+    --ink-2: 222 6% 30%;               /* #484C53 secondary text, form labels */
 
-    --accent: 48 13% 92%;
-    --accent-foreground: 223 14% 10%;
+    --accent: 230 10% 93%;
+    --accent-foreground: 225 15% 8%;
 
     --placeholder: 220 6% 58%;         /* #8E929A placeholders only */
 
@@ -42,9 +42,9 @@
     --destructive-foreground: 0 0% 100%;
     --destructive-soft: 6 83% 95%;
 
-    --border: 43 12% 88%;              /* #E4E2DD */
-    --input: 42 9% 79%;                /* #CFCCC5 control borders */
-    --ring: 0 0% 7%;
+    --border: 230 9% 90%;              /* #E3E4E8 dividers */
+    --input: 228 7% 80%;               /* #C9CBD1 field borders */
+    --ring: 223 74% 57%;
 
     --radius: 1rem;
   }
@@ -90,22 +90,24 @@
   }
 }
 
-/* Cards: flat white surface with a hairline border (shadows are only for
-   things that float: menus, dialogs, toasts, the bottom bar) */
+/* Cards: white, round corners, no line around them (Samsung Health style).
+   Shadows are only for things that float: menus, dialogs, toasts, the bar. */
 .bg-card {
   background-color: #ffffff;
   border-color: hsl(var(--border));
   color: hsl(var(--foreground));
 }
+/* A white card or chip on the grey page needs no line around it */
+.bg-card.border-border { border-color: transparent; }
 
 /* Dialog shadow */
 .shadow-premium-xl {
   box-shadow: 0 20px 60px rgba(22, 24, 29, 0.22);
 }
 
-/* The one dark surface: the "To collect" card and the login header */
+/* The one solid colour card: "To collect" on Home, and the login header */
 .hero-gradient {
-  background: linear-gradient(150deg, #101216 0%, #1D2026 60%, #33373F 100%);
+  background: linear-gradient(150deg, #3A64D4 0%, #4271E3 60%, #4A78E6 100%);
 }
 
 /* ---------- Light animations (150-250 ms) ---------- */
@@ -189,12 +191,12 @@ tr.item-in { animation-name: rs-fade-in; }
 /* The bottom bar is hidden while typing */
 .kb-open .kb-hide { display: none; }
 
-/* Phone bottom bar (app/BottomBar.jsx) */
-.dock-gradient {
-  background: linear-gradient(135deg, #0B0B0B 0%, #1C1C1C 60%, #2E2E2E 100%);
-  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+/* Phone floating bar (app/BottomBar.jsx): frosted white with a soft shadow */
+.dock-glass {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 24px rgba(17, 19, 23, 0.12), 0 1px 2px rgba(17, 19, 23, 0.06);
 }
-/* The white pill behind the open tab glides to the new tab */
+/* The grey pill behind the open tab glides to the new tab */
 .dock-pill { transition: transform 300ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 200ms ease; }
 @keyframes dock-fan {
   from { opacity: 0; transform: translateY(14px) scale(0.85); }

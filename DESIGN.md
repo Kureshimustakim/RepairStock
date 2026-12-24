@@ -1,8 +1,11 @@
-# RepairStock design system: "Counter Ink"
+# RepairStock design system: "Counter Ink", Samsung Health style
 
-Status: **approved 2026-12-24** (accent changed from cobalt to black on 2026-12-24 because the client did not like cobalt; paise as ₹1,250.50; ledger words
-instead of +/-; P1 and P2 fixes together). Applied to the whole app on 2026-12-24
-(Phases 3–5). UI only: no change to calculations, saving, APIs or data.
+Status: **approved 2026-12-24**. First applied as "Counter Ink" (Phases 3–5). The client
+did not like cobalt, so the accent went to black. Then the client asked for a look like
+Samsung Health: a light grey page, white borderless round cards, soft grey pill buttons,
+a soft blue accent and a frosted white floating bar. A mockup was approved, and it is being
+applied area by area (phase 1 = base, done 2026-12-24). Paise show as ₹1,250.50, and
+ledgers use words instead of +/-. UI only: no change to calculations, saving, APIs or data.
 
 ## 1. Who it is for, and where
 
@@ -14,22 +17,21 @@ instead of +/-; P1 and P2 fixes together). Applied to the whole app on 2026-12-2
 
 ## 2. Direction
 
-A calm counter ledger. Warm paper-white page, white working surfaces, near-black ink
-for text and numbers, and **one accent, black**, for "you can act here": the main
-button, the selected tab, links and focus. Every other colour has a meaning: green =
-money in / paid / ready, red = money out / due / problem, amber = waiting / low.
+Like Samsung Health: a light grey page with white round cards that have no border.
+Buttons are soft grey pills with dark text, including Save. The selected state is a grey fill.
+**Soft blue** (#4271E3) is used for links, focus, the "To collect" card and small
+icon circles. Every other colour has a meaning: green = money in / paid / ready, red =
+money out / due / problem, amber = waiting / low.
 
-Why black: the client did not like cobalt and preferred the earlier monochrome look.
-Black stays readable in bright light and never looks like a money status (green / red / amber).
-
-What stays: the current layout and navigation, Inter, the black "To collect" card as
-the one dark surface, and the **phone bottom bar exactly as it is** (owner's decision).
+What stays: the current layout and navigation, Inter, compact sizes, the compact top
+bar, and the 4-tab phone bottom bar with the + button. The bar is now a frosted white
+pill that floats above the page, with a grey pill behind the selected tab.
 
 Principles:
 
 1. **Numbers first.** Each screen has one big number at the top, written out exactly
-   (₹22,380, not ₹22.4K). Labels are small and grey; values are large and black.
-2. **One accent, meaning colours only.** Black means "tap here". Green, red and amber
+   (₹22,380, not ₹22.4K). Labels are small and grey; values are large and dark.
+2. **One accent, meaning colours only.** Blue marks links and the To collect card. Green, red and amber
    only mean money and stock states. Zero is never red.
 3. **Same shapes everywhere.** One radius set, one button set, the same on phone and
    computer.
@@ -41,21 +43,22 @@ Principles:
 ## 3. Colour
 
 Values for `frontend/src/index.css` (HSL tokens, names kept so existing classes still
-work). Contrast is measured against white (#FFFFFF) and the page colour (#F5F4F1).
+work). Contrast is measured against white (#FFFFFF) and the page colour (#F2F2F5).
 
 | Token | Hex | Use | Contrast |
 |---|---|---|---|
-| `--background` (page) | #F5F4F1 | page behind cards | |
+| `--background` (page) | #F2F2F5 | light grey page behind cards | |
 | `--card` (surface) | #FFFFFF | cards, sheets, inputs | |
-| `--muted` (sunken) | #EFEEEA | tiles inside cards, table header, totals row | |
-| `--border` | #E4E2DD | card and row lines | |
-| `--input` | #CFCCC5 | input and control borders | 1.6:1 (lines, not text) |
-| `--foreground` (ink) | #16181D | text, key numbers, dark card | 17:1 |
-| ink-2 (new) | #474C55 | secondary text, form labels | 8.6:1 |
-| `--muted-foreground` (ink-3) | #686D76 | small labels, dates, meta | 5.0:1 white · 4.6:1 page |
+| `--secondary` (grey pill) | #E6E7EB | every button, selected tab / chip / segment | |
+| `--muted` (sunken) | #EBECEF | tiles inside cards, table header, totals row | |
+| `--border` | #E3E4E8 | row lines inside cards (cards themselves have no border) | |
+| `--input` | #C9CBD1 | input and outline borders | 1.6:1 (lines, not text) |
+| `--foreground` (ink) | #111317 | text, key numbers, button text | 18:1 |
+| ink-2 | #484C54 | secondary text, form labels, unselected tabs | 8.6:1 |
+| `--muted-foreground` (ink-3) | #6B6F77 | small labels, dates, meta | 5.0:1 white · 4.5:1 page |
 | `--placeholder` | #8E929A | placeholders only (never as a label) | 3.2:1 |
-| `--primary` (black) | #111111 | main button, selected tab, links, focus ring | 18:1 |
-| grey-soft (`--primary-soft`) | #E8E7E3 | selected row, active chip, received badge | |
+| `--primary` (soft blue) | #4271E3 | links, focus ring, To collect card, progress | 4.6:1 |
+| blue-soft (`--primary-soft`) | #E8EFFD | icon circles, selected list row, received badge | |
 | success | #15803D | money in, paid, ready | 5.0:1 |
 | success-soft | #E8F5EC | paid / ready badge background | |
 | `--destructive` (danger) | #B42318 | money out, due, out of stock, returned, errors | 6.6:1 |
@@ -67,7 +70,8 @@ Rules:
 - Hard-coded colours (`#257de0`, `#f47230`, `#00b894`, `text-[#111111]`,
   `bg-amber-50` and similar) become these tokens. `STATUS_STYLE` and the computer Home
   bars use the same status colours.
-- The dark "To collect" card and the phone bottom bar keep the ink gradient.
+- The "To collect" card, the login header and the update banner use the blue
+  `.hero-gradient`. The phone bottom bar and + button use `.dock-glass` (frosted white).
 - No dark mode for now (not needed in the shop; tokens make it possible later).
 
 ## 4. Type
@@ -98,29 +102,31 @@ Rules:
 - Spacing steps (4px base): **4, 8, 12, 16, 20, 24, 32, 48**.
 - Page side padding: 16 phone / 32 computer. Gap between cards: 12 phone / 20 computer.
   Card padding: 16 phone / 20 computer.
-- Radius: **controls 12px** (buttons, inputs, choose fields, segmented controls),
-  **cards 16px**, **sheets and dialogs 20px**, **chips, badges, count bubbles: full
-  pill**. The same on both sizes (the global `.rounded-2xl` override and the
-  button "pill on computer" switch go away).
-- Depth: cards are flat (white + 1px border, at most a 1px shadow). Real shadows only for
-  things that float: menus, dialogs, toasts, the bottom bar.
+- Radius: **buttons, chips, badges, count bubbles: full pill**; **inputs and
+  segmented choices 12px**; **cards 22px** (`rounded-2xl`); **sheets, dialogs and
+  big cards 28px** (`rounded-3xl`). The same on both sizes.
+- Depth: cards are flat white with **no border** (`bg-card border-border` turns the border
+  transparent), so they stand out from the grey page by colour alone. Real shadows are only for
+  things that float: menus, dialogs, toasts, the bottom bar and + button.
 
 ## 6. Components
 
 ### Buttons
 | Kind | Look | Use |
 |---|---|---|
-| Primary | black fill, white text | one per screen or dialog: Save, Deliver, Receive |
-| Secondary | white, 1px `--input` border, ink text | other actions |
-| Quiet | no border, ink-2 text, sunken on hover | toolbars, "Show all" |
-| Danger | red fill (confirm dialogs only); red text on white elsewhere | cancel entry, delete |
+| Default | grey pill (#E6E7EB), dark semibold text | every action, including Save, Deliver, Receive |
+| Outline | white, 1px border, ink text | rare second choice on a grey area |
+| Quiet | no fill, ink-2 text, grey on hover | toolbars, "Show all" |
+| Danger | soft red pill, red text | cancel entry, delete |
+| On a coloured banner | white pill, dark text | Back up, Update |
 
-- Height: **44 phone / 40 computer**; small **36** (inside cards only). Icon buttons
-  are 44×44 on the phone.
-- Pressed: scale 0.97. Disabled: sunken fill + ink-3 text, and the form says **why**
+- Height: **36** (h-9); Save buttons 40–44; small 32. Icon buttons 36×36.
+- Selected (tabs, chips, segmented choices, view toggles): grey fill + dark text, no
+  blue outline.
+- Pressed: scale 0.97. Disabled: lighter grey + placeholder text, and the form says **why**
   under the Save button ("Choose a retailer", "Add at least one part").
 - Loading: spinner + "Saving…" (as today).
-- Focus (every control, including chips, toggles and list rows): 2px black ring with
+- Focus (every control, including chips, toggles and list rows): 2px blue ring with
   2px offset.
 
 ### Cards
@@ -128,7 +134,7 @@ Rules:
   context line (caption) → optional link at the bottom right ("See all ›").
 - **List card:** title row (heading + one quiet action), then rows divided by 1px
   lines, with no inner boxes.
-- At most one dark card per screen (To collect on Home).
+- At most one solid colour card per screen (blue To collect on Home).
 
 ### Lists (phone rows)
 - Row at least 56px: title (body, 600) and meta line (caption, ink-3) on the left; value
@@ -148,7 +154,7 @@ Rules:
 - Label always above the field (label, ink-2), the same on phone and computer. No
   placeholder-only fields.
 - Inputs: 40px on phone and computer, 14px text, 12px radius, `--input` border;
-  focus = black border + ring.
+  focus = blue border + soft blue ring.
 - Money fields: ₹ inside on the left; numeric keyboard (as today).
 - Hint under the field (caption, ink-3). Error under the field (caption, danger, with
   ⚠ icon), replacing the hint.
@@ -161,7 +167,7 @@ Pill, 24px tall, label size 600, soft background + strong text.
 
 | Badge | Colours |
 |---|---|
-| Received | grey-soft / black |
+| Received | blue-soft / blue |
 | In repair | warning-soft / warning |
 | Ready | success-soft / success |
 | Delivered | sunken / ink-2 |
@@ -226,7 +232,7 @@ Out"** (danger); plain numbers stay neutral. Colour is never the only signal.
 - **Money:** the two balances (Cash, GPay) first as key number cards; the four actions
   below in one row of secondary buttons (Receive included); By day becomes a list on
   the phone.
-- **Ledgers:** big "Owes you ₹X" with a black Receive button; rows with words instead
+- **Ledgers:** big "Owes you ₹X" with a grey Receive button; rows with words instead
   of +/-; payment rows open a small detail with Cancel inside.
 - **Forms:** labels above, 40px fields, the reason when Save is grey.
 - **Reports:** tabs only switch reports; "Ledgers" and "Cash and GPay" become links

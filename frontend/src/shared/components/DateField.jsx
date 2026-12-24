@@ -136,7 +136,7 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
             {icon ? (
                 <button type="button" onClick={openSheet} aria-label={text ? `${title}: ${text}` : title} title={title}
                     className={cn('pressable h-10 w-10 flex-shrink-0 rounded-full border flex items-center justify-center',
-                        text ? 'bg-primary-soft border-primary/40 text-primary' : 'bg-card border-border text-ink-2 hover:bg-muted', className)}>
+                        text ? 'bg-secondary border-transparent text-foreground' : 'bg-card border-border text-ink-2 hover:bg-muted', className)}>
                     <CalendarDays size={19} aria-hidden="true" />
                 </button>
             ) : (

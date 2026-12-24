@@ -108,7 +108,7 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
                         <span className="flex-1 min-w-0 text-sm font-medium leading-tight">Backup
                             <span className={cn('block text-xs font-normal', neverBacked || backup?.days >= 7 ? 'text-warning' : 'text-muted-foreground')}>{backupText(backup)}</span>
                         </span>
-                        <button type="button" onClick={makeBackup} className="pressable h-9 px-3.5 rounded-xl bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90">Back up</button>
+                        <button type="button" onClick={makeBackup} className="pressable h-9 px-3.5 rounded-full bg-card text-foreground text-[13px] font-semibold hover:bg-muted">Back up</button>
                     </div>
                     <button type="button" onClick={logout} className="pressable w-full flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium text-destructive hover:bg-destructive-soft">
                         <LogOut size={18} strokeWidth={1.9} /> Logout

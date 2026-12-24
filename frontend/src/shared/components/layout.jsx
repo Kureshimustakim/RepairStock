@@ -68,7 +68,7 @@ export function MenuButton({ onClick }) {
 
 export function Card({ title, action, children, className }) {
     return (
-        <section className={cn('item-in bg-card border border-border rounded-2xl p-4 lg:p-5', className)}>
+        <section className={cn('item-in bg-card rounded-2xl p-4 lg:p-5', className)}>
             {(title || action) && (
                 <div className="flex items-center justify-between gap-3 mb-3">
                     {title && <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>}

@@ -6,21 +6,22 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/shared/lib/utils"
 
 const buttonVariants = cva(
-  // DESIGN.md: one shape on phone and computer (12px corners), compact 36px
-  // tall (40px for Save buttons); one black main button per screen.
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-[transform,background-color,border-color,color,opacity] duration-200 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] active:duration-75 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground disabled:border-transparent [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  // DESIGN.md (Samsung Health style): soft grey pills everywhere, even Save;
+  // compact 36px tall (40px for Save buttons). A turned-off button is paler
+  // grey with light text, so it still looks different from one you can tap.
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-[transform,background-color,border-color,color,opacity] duration-200 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] active:duration-75 disabled:pointer-events-none disabled:bg-muted disabled:text-placeholder disabled:border-transparent [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        // While saving it keeps its colour (softened) instead of going grey
+        // While saving it keeps its look (softened) instead of going pale
         default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 aria-busy:bg-primary aria-busy:text-primary-foreground aria-busy:opacity-80",
+          "bg-secondary text-foreground hover:bg-[#DCDDE2] aria-busy:bg-secondary aria-busy:text-foreground aria-busy:opacity-80",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "bg-destructive-soft text-destructive hover:bg-destructive/15",
         outline:
-          "border border-input bg-card text-foreground hover:bg-muted",
+          "border border-border bg-card text-foreground hover:bg-muted",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "bg-muted text-foreground hover:bg-secondary",
         ghost: "hover:bg-muted text-ink-2 hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },

@@ -57,7 +57,7 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
                         {FILTERS.map(([key, label]) => (
                             <button key={key} type="button" onClick={() => setParams({ status: key })} aria-pressed={status === key}
                                 className={cn('flex-1 h-7 px-1 rounded-full text-[11.5px] font-medium whitespace-nowrap transition-colors',
-                                    status === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}>{label}</button>
+                                    status === key ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground')}>{label}</button>
                         ))}
                     </div>
                 )}
