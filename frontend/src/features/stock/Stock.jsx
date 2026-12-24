@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Boxes, Download, LayoutList, Plus, SlidersHorizontal, Table2, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
@@ -45,7 +45,8 @@ export default function Stock() {
     const [company, setCompany] = useState('');
     const [sort, setSort] = useState({ by: 'category', desc: false });
     const [selected, setSelected] = useState(null);
-    const [adding, setAdding] = useState(false);
+    const location = useLocation();
+    const [adding, setAdding] = useState(location.state?.open === 'part'); // Quick add > Add part
     const [filterOpen, setFilterOpen] = useState(false);
     const dq = useDebounced(q);
     const { data = [], isLoading, isError, refetch } = useStockList({ q: dq, partType, company, low, enabled: tab === 'stock' });

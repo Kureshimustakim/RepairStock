@@ -18,7 +18,7 @@ import BottomBar from './BottomBar';
 import PhoneMenu from './PhoneMenu';
 import { DesktopTopBar } from './TopBar';
 
-// The + button order (client's order). Change the order here only.
+// The computer "+ New" menu (client's order). The phone + opens the Quick add page (app/QuickAdd.jsx).
 export const QUICK_ACTIONS = [
     { name: 'New sale', href: '/sales/new', Icon: ShoppingCart },
     { name: 'New repair', href: '/repairs/new', Icon: Wrench },
@@ -57,7 +57,6 @@ export default function AppLayout({ children, onLogout }) {
     const location = useLocation();
     const navigate = useNavigate();
     const { data: shop } = useShop();
-    const [fabOpen, setFabOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
 
     const isForm = FORM_PAGES.includes(location.pathname);
@@ -66,7 +65,7 @@ export default function AppLayout({ children, onLogout }) {
     // (filters, search, refresh) show at once instead of sliding in.
     const [settled, setSettled] = useState(false);
     useEffect(() => {
-        setFabOpen(false); setMenuOpen(false); setSettled(false);
+        setMenuOpen(false); setSettled(false);
         const t = setTimeout(() => setSettled(true), 700);
         return () => clearTimeout(t);
     }, [location.pathname]);
@@ -88,10 +87,9 @@ export default function AppLayout({ children, onLogout }) {
             {/* Page menu (phone) */}
             <PhoneMenu open={menuOpen} onOpenChange={setMenuOpen} pages={NAV} isActive={isActive} pathname={location.pathname} shop={shop} onLogout={onLogout} />
 
-            {/* Bottom bar + quick actions (phone) */}
+            {/* Bottom bar with the + button (phone) */}
             {!isForm && (
-                <BottomBar tabs={DOCK} activeHref={DOCK.find((t) => isActive(location.pathname, t.href))?.href}
-                    quickActions={QUICK_ACTIONS} open={fabOpen} setOpen={setFabOpen} onPick={navigate} />
+                <BottomBar tabs={DOCK} activeHref={DOCK.find((t) => isActive(location.pathname, t.href))?.href} />
             )}
         </div>
         </MenuContext.Provider>

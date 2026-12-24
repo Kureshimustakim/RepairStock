@@ -230,6 +230,15 @@ Out"** (danger); plain numbers stay neutral. Colour is never the only signal.
   behind Home is a pastel sky (`.home-sky`) on the phone only; tiles are `.home-tile`.
   (No extra row of numbers at the top: client requirement.)
   Computer Home keeps its layout; the selected day and To collect bars are blue.
+- **Edit home (phone, `/home/edit`):** the owner drags the ≡ handle (or uses the arrow keys) to reorder
+  the six Home cards and turns cards off with switches. Saved at once on this phone
+  only (`localStorage` key `rs-home-cards`); Reset brings back the first order. On Home a small
+  tile with no partner (next to a wide card, or last) takes the full row, so there are no gaps.
+- **Quick add (phone, `/quick-add`):** the + button opens this page instead of a pop-up
+  list. It has three groups (Phones and sales, Money, Stock) in white cards with grey icon circles.
+  While it is open the + turns into × and goes back. Owner money, Cash ↔ GPay and Add part
+  open their existing dialogs on Money / Stock (passed in navigation state).
+  The computer "+ New" menu is unchanged.
 - **Stock:** rows read "Company Model · Category"; count bubble with Low / Out words;
   same filter dialog in sentence case.
 - **Money:** the two balances (Cash, GPay) first as key number cards; the four actions

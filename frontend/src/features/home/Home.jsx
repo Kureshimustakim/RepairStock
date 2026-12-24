@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ChevronRight, Download, IndianRupee, MoreVertical, ReceiptIndianRupee, ShoppingCart, Wrench } from 'lucide-react';
 import { CountUp, Loading, LoadError } from '@/shared/components';
@@ -9,6 +10,7 @@ import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
 import { Logo } from '@/features/settings/ShopProfileCard';
 import DesktopHome from '@/features/home/DesktopHome';
+import { readHomeLayout } from '@/features/home/homeLayout';
 
 // The four things done most often, one tap from Home. Each has its own soft colour.
 const QUICK = [
@@ -27,6 +29,7 @@ const PHONE_STATES = [
 ];
 
 const tile = 'item-in home-tile rounded-3xl';
+const WIDE = ['collect', 'quick']; // cards that always take the full row
 
 /** The one colour card: money to collect from retailers, exact. */
 function CollectCard({ data, rows }) {
@@ -71,9 +74,9 @@ function TileTitle({ children }) {
 }
 
 /** Low stock: how many parts to buy, and the first three. */
-function LowStockTile({ low }) {
+function LowStockTile({ low, className }) {
     return (
-        <Link to={low.count ? '/stock?low=1' : '/stock'} className={cn(tile, 'pressable p-4 min-h-[196px] flex flex-col')}>
+        <Link to={low.count ? '/stock?low=1' : '/stock'} className={cn(tile, 'pressable p-4 min-h-[196px] flex flex-col', className)}>
             <TileTitle>Low stock</TileTitle>
             {low.count === 0 ? (
                 <>
@@ -121,9 +124,9 @@ function PhoneRings({ repairs }) {
     );
 }
 
-function PhonesTile({ repairs }) {
+function PhonesTile({ repairs, className }) {
     return (
-        <div className={cn(tile, 'p-4 min-h-[196px] flex flex-col')}>
+        <div className={cn(tile, 'p-4 min-h-[196px] flex flex-col', className)}>
             <Link to="/repairs" className="-m-1 p-1 rounded-xl hover:bg-white/60"><TileTitle>Phones</TileTitle></Link>
             <div className="mt-2 flex items-center gap-2.5">
                 <PhoneRings repairs={repairs} />
@@ -141,9 +144,9 @@ function PhonesTile({ repairs }) {
 }
 
 /** Cash or GPay balance, exact, with a bar for its share of the money in hand. */
-function MoneyTile({ label, note, value, share, colour }) {
+function MoneyTile({ label, note, value, share, colour, className }) {
     return (
-        <Link to="/money" className={cn(tile, 'pressable p-4 min-h-[142px] flex flex-col')}>
+        <Link to="/money" className={cn(tile, 'pressable p-4 min-h-[142px] flex flex-col', className)}>
             <TileTitle>{label}</TileTitle>
             <span className={cn('mt-2 text-[24px] leading-8 font-bold tabular-nums truncate', value < 0 && 'text-destructive', value === 0 && 'text-muted-foreground')}>
                 <CountUp value={value} format={rupee} step={100} />
@@ -166,6 +169,7 @@ export default function Home() {
     const makeBackup = useBackup();
     const desktop = useIsDesktop();
     const openMenu = useOpenMenu();
+    const [layout] = useState(readHomeLayout); // read once when Home opens
     const remindBackup = backup?.has_data && (backup.days === null || backup.days >= BACKUP_REMIND_DAYS);
     const failed = isError && !data;
 
@@ -180,6 +184,17 @@ export default function Home() {
     const cash = Math.max(0, data?.money.cash || 0);
     const gpay = Math.max(0, data?.money.gpay || 0);
     const inHand = cash + gpay;
+    const shown = layout.order.filter((id) => !layout.hidden.includes(id));
+    // Small tiles sit two to a row; one left without a partner (next to a wide
+    // card, or last) takes the full row, so the owner's order never leaves a gap.
+    const alone = new Set();
+    let waiting = null;
+    shown.forEach((id) => {
+        if (WIDE.includes(id)) { if (waiting) alone.add(waiting); waiting = null; }
+        else waiting = waiting ? null : id;
+    });
+    if (waiting) alone.add(waiting);
+    const span = (id) => (alone.has(id) ? 'col-span-2' : undefined);
 
     return (
         <div className="space-y-2.5">
@@ -204,16 +219,20 @@ export default function Home() {
             )}
             {failed ? <LoadError onRetry={refetch} /> : isLoading || !data ? <Loading /> : (
                 <>
-                    {/* 1. Money to collect from retailers */}
-                    <CollectCard data={data.to_collect} rows={3} />
-                    <QuickActions />
-
-                    {/* 2-4. Low stock, phones, cash and GPay as tiles */}
+                    {/* The cards in the owner's order (Edit home); the wide ones take the full row. */}
                     <div className="grid grid-cols-2 gap-2.5">
-                        <LowStockTile low={data.low_stock} />
-                        <PhonesTile repairs={data.repairs} />
-                        <MoneyTile label="Cash" note="in the drawer" value={data.money.cash} share={inHand ? cash / inHand : 0} colour="#3DB82A" />
-                        <MoneyTile label="GPay" note="in the bank" value={data.money.gpay} share={inHand ? gpay / inHand : 0} colour="#18A6C4" />
+                        {shown.map((id) => {
+                            if (id === 'collect') return <div key={id} className="col-span-2"><CollectCard data={data.to_collect} rows={3} /></div>;
+                            if (id === 'quick') return <div key={id} className="col-span-2"><QuickActions /></div>;
+                            if (id === 'low') return <LowStockTile key={id} low={data.low_stock} className={span(id)} />;
+                            if (id === 'phones') return <PhonesTile key={id} repairs={data.repairs} className={span(id)} />;
+                            if (id === 'cash') return <MoneyTile key={id} label="Cash" note="in the drawer" value={data.money.cash} share={inHand ? cash / inHand : 0} colour="#3DB82A" className={span(id)} />;
+                            return <MoneyTile key={id} label="GPay" note="in the bank" value={data.money.gpay} share={inHand ? gpay / inHand : 0} colour="#18A6C4" className={span(id)} />;
+                        })}
+                    </div>
+                    {shown.length === 0 && <p className="py-6 text-center text-sm text-ink-2">All Home cards are turned off.</p>}
+                    <div className="flex justify-center pt-1.5">
+                        <Link to="/home/edit" className="pressable h-10 px-5 rounded-full bg-white/70 text-sm font-semibold text-ink-2 flex items-center hover:bg-white">Edit home</Link>
                     </div>
                 </>
             )}

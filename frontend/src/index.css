@@ -209,11 +209,6 @@ tr.item-in { animation-name: rs-fade-in; }
 }
 /* The grey pill behind the open tab glides to the new tab */
 .dock-pill { transition: transform 300ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 200ms ease; }
-@keyframes dock-fan {
-  from { opacity: 0; transform: translateY(14px) scale(0.85); }
-  to { opacity: 1; transform: none; }
-}
-.dock-fan { animation: dock-fan 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 
 /* Home tiles: bars grow from the left and rings fade in, once, when Home opens. */
 @keyframes rs-grow { from { transform: scaleX(0); } }
@@ -223,7 +218,7 @@ tr.item-in { animation-name: rs-fade-in; }
 /* The phone's "reduce motion" setting: nothing slides, rises, zooms or
    loops; things still fade in briefly so a change is never a hard jump. */
 @media (prefers-reduced-motion: reduce) {
-  .page-enter, .item-in, .pop-in, .dock-fan, .fade-in, .bar-fill, .ring-fill {
+  .page-enter, .item-in, .pop-in, .fade-in, .bar-fill, .ring-fill {
     animation-name: rs-fade-in !important;
     animation-duration: 150ms !important;
     animation-delay: 0ms !important;

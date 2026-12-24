@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeftRight, Banknote, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -167,6 +167,8 @@ const ACTIONS = [
 
 export default function Money() {
     const navigate = useNavigate();
+    // Quick add can ask for one of this page's dialogs to open straight away.
+    const openDialog = useLocation().state?.open;
     const [from, setFrom] = useState(monthStartISO());
     const [to, setTo] = useState(todayISO());
     const [mode, setMode] = useState('');
@@ -174,8 +176,8 @@ export default function Money() {
     const list = usePayments({ from, to, mode });
     const payments = list.data?.pages.flat() ?? [];
     const cancel = useCancelPayment('Cancelled with a reversing entry');
-    const [ownerOpen, setOwnerOpen] = useState(false);
-    const [transferOpen, setTransferOpen] = useState(false);
+    const [ownerOpen, setOwnerOpen] = useState(openDialog === 'owner');
+    const [transferOpen, setTransferOpen] = useState(openDialog === 'transfer');
     const desktop = useIsDesktop();
     const what = (p) => p.category || PURPOSE[p.purpose] || p.purpose;
     const { rows: sorted, th } = useSort(payments, {

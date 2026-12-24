@@ -7,6 +7,8 @@ import { Loader2 } from 'lucide-react';
 import Login from '@/features/auth/Login';
 import AppLayout from '@/app/AppLayout';
 import Home from '@/features/home/Home';
+import EditHome from '@/features/home/EditHome';
+import QuickAdd from '@/app/QuickAdd';
 import NewRepair from '@/features/repairs/NewRepair';
 import { BillsPage, PartiesPage, RepairsPage } from '@/app/SplitPages';
 import ReceivePayment from '@/features/money/ReceivePayment';
@@ -114,6 +116,8 @@ export default function App() {
                         <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login setUser={setUser} />} />
 
                         <Route path="/" element={page(<Home />)} />
+                        <Route path="/home/edit" element={page(<EditHome />)} />
+                        <Route path="/quick-add" element={page(<QuickAdd />)} />
                         {/* List + details side by side on a computer (app/SplitPages.jsx) */}
                         <Route path="/repairs/new" element={page(<NewRepair />)} />
                         <Route path="/repairs/:id?" element={page(<RepairsPage />)} />
