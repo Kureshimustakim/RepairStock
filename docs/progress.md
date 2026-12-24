@@ -250,3 +250,9 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phase 4 API: PDFs built in services/documents.py; deps.paging for every list route
 - [x] Phase 5 frontend: features/<area>/api.js holds every server call; sums in billSums.js / delivery.js; usePagedList for Load more lists; React Query stays the only store
 - [x] Phase 6 docs: architecture.md updated, new conventions.md
+
+## UI redesign "Counter Ink" (2026-12-24; UI only, logic unchanged)
+- [x] Phase 1 audit (P1 / P2 findings); Phase 2 DESIGN.md approved: cobalt, paise shown, ledger words, P1 and P2 together; Home order and bottom bar kept
+- [x] Phase 3 every screen: tokens, 44px phone controls, Badge / StockLevel / LoadError, exact amounts, no side bars, no uppercase labels, Save says what is missing
+- [x] Phase 4 motion: 120-220ms, dialogs 220 / 160ms, reduced motion keeps fades only
+- [x] Phase 5 final check: clean build, phone and computer screenshots on a local test database
