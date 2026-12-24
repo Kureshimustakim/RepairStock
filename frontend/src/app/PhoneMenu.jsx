@@ -1,10 +1,9 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Download, LogOut, X } from 'lucide-react';
+import { LogOut, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
 import { BrandMark } from '@/shared/components';
 import { useHomeSummary } from '@/features/home/api';
 import { rupee } from '@/shared/lib/format';
-import { backupText, useBackup, useBackupStatus } from '@/shared/api/queries';
 import { APP_VERSION } from '@/shared/config';
 import { downloadUpdate, installDownloaded, useAppUpdate, useUpdateProgress } from '@/shared/native/appUpdate';
 import { askConfirm } from '@/shared/lib/confirm';
@@ -13,7 +12,7 @@ import { cn } from '@/shared/lib/utils';
 /**
  * Phone page menu (☰): the shop at the top, the pages in three groups with a
  * live number beside each (from the same small Home request), then Settings,
- * backup, Logout (asks first) and the app version / update.
+ * Logout (asks first) and the app version / update. Backup is in Settings.
  * `pages` is the app's page list (name, href, Icon); Home is in the bottom bar.
  */
 const GROUPS = [
@@ -26,8 +25,6 @@ const LABEL = { Money: 'Cash and GPay' };
 export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathname, shop, onLogout }) {
     const navigate = useNavigate();
     const { data: home } = useHomeSummary({ enabled: open });
-    const { data: backup } = useBackupStatus();
-    const makeBackup = useBackup();
     const { latest, checked } = useAppUpdate();
     const progress = useUpdateProgress();
     const page = (name) => pages.find((p) => p.name === name);
@@ -72,7 +69,6 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
         return <button type="button" onClick={() => downloadUpdate(latest)} className={link}>{step === 'error' ? 'Try again' : `Update to ${latest.version}`}</button>;
     };
     const settings = page('Settings');
-    const neverBacked = backup && (backup.days === null || backup.days === undefined);
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -103,13 +99,6 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
 
                 <div className="border-t border-border px-2.5 pt-2 pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
                     {settings && row(settings)}
-                    <div className="flex items-center gap-3 min-h-12 pl-3 pr-2">
-                        <Download size={18} strokeWidth={1.9} className="text-muted-foreground" aria-hidden="true" />
-                        <span className="flex-1 min-w-0 text-sm font-medium leading-tight">Backup
-                            <span className={cn('block text-xs font-normal', neverBacked || backup?.days >= 7 ? 'text-warning' : 'text-muted-foreground')}>{backupText(backup)}</span>
-                        </span>
-                        <button type="button" onClick={makeBackup} className="pressable h-9 px-3.5 rounded-xl bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90">Back up</button>
-                    </div>
                     <button type="button" onClick={logout} className="pressable w-full flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium text-destructive hover:bg-destructive-soft">
                         <LogOut size={18} strokeWidth={1.9} /> Logout
                     </button>
