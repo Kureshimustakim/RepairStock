@@ -8,11 +8,11 @@ import { STATUS_DOT, rupee, rupeeShort } from '@/shared/lib/format';
 import { balanceClass } from '@/shared/lib/money';
 import { cn } from '@/shared/lib/utils';
 
-// Kinds of money in, not statuses: cobalt, ink and grey.
+// Kinds of money in, not statuses: black and two greys.
 const BREAKDOWN = [
-    ['repair', 'Repairs', 'bg-primary'],
-    ['sale', 'Parts bills', 'bg-foreground'],
-    ['retailer_payment', 'Retailer payments', 'bg-muted-foreground'],
+    ['repair', 'Repairs', 'bg-foreground'],
+    ['sale', 'Parts bills', 'bg-muted-foreground'],
+    ['retailer_payment', 'Retailer payments', 'bg-input'],
 ];
 
 const PHONE_STATES = [['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready to deliver']];

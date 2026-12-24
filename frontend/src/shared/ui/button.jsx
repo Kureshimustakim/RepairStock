@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/utils"
 
 const buttonVariants = cva(
   // DESIGN.md: one shape on phone and computer (12px corners), compact 36px
-  // tall (40px for Save buttons); one cobalt main button per screen.
+  // tall (40px for Save buttons); one black main button per screen.
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-[transform,background-color,border-color,color,opacity] duration-200 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] active:duration-75 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground disabled:border-transparent [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {

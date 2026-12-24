@@ -94,9 +94,9 @@ function TransferDialog({ open, onOpenChange }) {
     );
 }
 
-// "Where the money went" bar: cobalt and ink shades (not the green / amber / red
+// "Where the money went" bar: black and grey shades (not the green / amber / red
 // that mean good / warning / problem). Every part also has its name and amount.
-const OUT_COLOURS = ['hsl(var(--primary))', 'hsl(var(--foreground))', 'hsl(var(--primary) / 0.55)', 'hsl(var(--ink-2) / 0.55)', 'hsl(var(--primary) / 0.25)'];
+const OUT_COLOURS = ['hsl(var(--foreground))', 'hsl(var(--foreground) / 0.65)', 'hsl(var(--foreground) / 0.42)', 'hsl(var(--foreground) / 0.25)', 'hsl(var(--foreground) / 0.12)'];
 const REST_COLOUR = 'hsl(var(--input))';
 
 /** Computer: money in hand and one bar showing where the money went in these

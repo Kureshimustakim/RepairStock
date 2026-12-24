@@ -1,6 +1,6 @@
 # RepairStock design system: "Counter Ink"
 
-Status: **approved 2026-12-24** (cobalt accent; paise as ₹1,250.50; ledger words
+Status: **approved 2026-12-24** (accent changed from cobalt to black on 2026-12-24 because the client did not like cobalt; paise as ₹1,250.50; ledger words
 instead of +/-; P1 and P2 fixes together). Applied to the whole app on 2026-12-24
 (Phases 3–5). UI only: no change to calculations, saving, APIs or data.
 
@@ -15,13 +15,12 @@ instead of +/-; P1 and P2 fixes together). Applied to the whole app on 2026-12-2
 ## 2. Direction
 
 A calm counter ledger. Warm paper-white page, white working surfaces, near-black ink
-for text and numbers, and **one accent, cobalt blue**, for "you can act here": the main
+for text and numbers, and **one accent, black**, for "you can act here": the main
 button, the selected tab, links and focus. Every other colour has a meaning: green =
 money in / paid / ready, red = money out / due / problem, amber = waiting / low.
 
-Why cobalt: it reads as trustworthy and "money app" (UPI apps use blue), it stays readable
-in bright light, and it is far from the green / red / amber the owner already uses to
-judge money and stock, so the accent never looks like a status.
+Why black: the client did not like cobalt and preferred the earlier monochrome look.
+Black stays readable in bright light and never looks like a money status (green / red / amber).
 
 What stays: the current layout and navigation, Inter, the black "To collect" card as
 the one dark surface, and the **phone bottom bar exactly as it is** (owner's decision).
@@ -30,7 +29,7 @@ Principles:
 
 1. **Numbers first.** Each screen has one big number at the top, written out exactly
    (₹22,380, not ₹22.4K). Labels are small and grey; values are large and black.
-2. **One accent, meaning colours only.** Cobalt means "tap here". Green, red and amber
+2. **One accent, meaning colours only.** Black means "tap here". Green, red and amber
    only mean money and stock states. Zero is never red.
 3. **Same shapes everywhere.** One radius set, one button set, the same on phone and
    computer.
@@ -55,8 +54,8 @@ work). Contrast is measured against white (#FFFFFF) and the page colour (#F5F4F1
 | ink-2 (new) | #474C55 | secondary text, form labels | 8.6:1 |
 | `--muted-foreground` (ink-3) | #686D76 | small labels, dates, meta | 5.0:1 white · 4.6:1 page |
 | `--placeholder` | #8E929A | placeholders only (never as a label) | 3.2:1 |
-| `--primary` (cobalt) | #2453D6 | main button, selected tab, links, focus ring | 6.4:1 |
-| cobalt-soft (new) | #EAF0FD | selected row, active chip, received badge | |
+| `--primary` (black) | #111111 | main button, selected tab, links, focus ring | 18:1 |
+| grey-soft (`--primary-soft`) | #E8E7E3 | selected row, active chip, received badge | |
 | success | #15803D | money in, paid, ready | 5.0:1 |
 | success-soft | #E8F5EC | paid / ready badge background | |
 | `--destructive` (danger) | #B42318 | money out, due, out of stock, returned, errors | 6.6:1 |
@@ -111,7 +110,7 @@ Rules:
 ### Buttons
 | Kind | Look | Use |
 |---|---|---|
-| Primary | cobalt fill, white text | one per screen or dialog: Save, Deliver, Receive |
+| Primary | black fill, white text | one per screen or dialog: Save, Deliver, Receive |
 | Secondary | white, 1px `--input` border, ink text | other actions |
 | Quiet | no border, ink-2 text, sunken on hover | toolbars, "Show all" |
 | Danger | red fill (confirm dialogs only); red text on white elsewhere | cancel entry, delete |
@@ -121,7 +120,7 @@ Rules:
 - Pressed: scale 0.97. Disabled: sunken fill + ink-3 text, and the form says **why**
   under the Save button ("Choose a retailer", "Add at least one part").
 - Loading: spinner + "Saving…" (as today).
-- Focus (every control, including chips, toggles and list rows): 2px cobalt ring with
+- Focus (every control, including chips, toggles and list rows): 2px black ring with
   2px offset.
 
 ### Cards
@@ -143,13 +142,13 @@ Rules:
 - Header: label size, ink-3, sentence case, sunken background, sticky.
 - Rows 44px; money and counts right-aligned and tabular; text left-aligned.
 - Totals row: sunken background, 600 weight.
-- Hover: sunken row. Selected: cobalt-soft row (a tint, never a bar down one side).
+- Hover: sunken row. Selected: grey-soft row (a tint, never a bar down one side).
 
 ### Forms
 - Label always above the field (label, ink-2), the same on phone and computer. No
   placeholder-only fields.
 - Inputs: 40px on phone and computer, 14px text, 12px radius, `--input` border;
-  focus = cobalt border + ring.
+  focus = black border + ring.
 - Money fields: ₹ inside on the left; numeric keyboard (as today).
 - Hint under the field (caption, ink-3). Error under the field (caption, danger, with
   ⚠ icon), replacing the hint.
@@ -162,7 +161,7 @@ Pill, 24px tall, label size 600, soft background + strong text.
 
 | Badge | Colours |
 |---|---|
-| Received | cobalt-soft / cobalt |
+| Received | grey-soft / black |
 | In repair | warning-soft / warning |
 | Ready | success-soft / success |
 | Delivered | sunken / ink-2 |
@@ -227,7 +226,7 @@ Out"** (danger); plain numbers stay neutral. Colour is never the only signal.
 - **Money:** the two balances (Cash, GPay) first as key number cards; the four actions
   below in one row of secondary buttons (Receive included); By day becomes a list on
   the phone.
-- **Ledgers:** big "Owes you ₹X" with a cobalt Receive button; rows with words instead
+- **Ledgers:** big "Owes you ₹X" with a black Receive button; rows with words instead
   of +/-; payment rows open a small detail with Cancel inside.
 - **Forms:** labels above, 40px fields, the reason when Save is grey.
 - **Reports:** tabs only switch reports; "Ledgers" and "Cash and GPay" become links

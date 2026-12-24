@@ -5,7 +5,7 @@
 @layer base {
   :root {
     /* "Counter Ink" (see DESIGN.md): warm paper page, white surfaces, ink
-       text, one accent (cobalt) for "tap here". Green / red / amber only
+       text, one accent (black) for "tap here". Green / red / amber only
        mean money and stock states. */
     --background: 45 14% 95%;          /* #F5F4F1 page */
     --foreground: 223 14% 10%;         /* #16181D ink */
@@ -16,9 +16,9 @@
     --popover: 0 0% 100%;
     --popover-foreground: 223 14% 10%;
 
-    --primary: 224 71% 49%;            /* #2453D6 cobalt: main button, selected, links, focus */
+    --primary: 0 0% 7%;                /* #111111 black: main button, selected, links, focus */
     --primary-foreground: 0 0% 100%;
-    --primary-soft: 221 83% 95%;       /* #EAF0FD selected row, active chip, Received */
+    --primary-soft: 45 10% 90%;        /* #E8E7E3 grey: selected row, active chip, Received */
 
     --brand-dark: 223 14% 10%;         /* login header */
 
@@ -44,7 +44,7 @@
 
     --border: 43 12% 88%;              /* #E4E2DD */
     --input: 42 9% 79%;                /* #CFCCC5 control borders */
-    --ring: 224 71% 49%;
+    --ring: 0 0% 7%;
 
     --radius: 1rem;
   }
@@ -82,7 +82,7 @@
   }
 
   /* One clear keyboard focus mark for every control (chips, toggles, rows,
-     links). Text fields show focus with their own cobalt border instead. */
+     links). Text fields show focus with their own black border instead. */
   a:focus-visible, button:focus-visible, [role="button"]:focus-visible,
   [role="tab"]:focus-visible, summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
     outline: 2px solid hsl(var(--ring));

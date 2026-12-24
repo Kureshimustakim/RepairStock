@@ -114,7 +114,7 @@ export function DateField({ value, onChange, title = 'Choose date', placeholder 
 }
 
 /** From - to dates on one calendar: first tap = from, second tap = to.
- * `icon`: show a round calendar button (light cobalt when dates are set)
+ * `icon`: show a round calendar button (light grey when dates are set)
  * instead of the full-width box; the caller shows the dates elsewhere. */
 export function DateRangeField({ from, to, onChange, title = 'Choose dates', placeholder = 'All dates', icon = false, className }) {
     const [open, setOpen] = useState(false);

@@ -257,3 +257,4 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phase 4 motion: 120-220ms, dialogs 220 / 160ms, reduced motion keeps fades only
 - [x] Phase 5 final check: clean build, phone and computer screenshots on a local test database
 - [x] Follow-up (2026-12-24): phone sizes back to compact (buttons 36px, fields 40px, 14px text, chips 32px); the 44px controls looked zoomed in to the owner
+- [x] Follow-up (2026-12-24): accent back to black #111111 (client did not like cobalt); light grey highlights; Money and computer Home charts in black and grey
