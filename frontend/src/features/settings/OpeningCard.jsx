@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { AmountInput, Field } from '@/shared/components';
 import { paiseToInput, toPaise } from '@/shared/lib/format';
@@ -20,7 +19,6 @@ export function OpeningCard() {
                 <Field label="Opening GPay"><AmountInput value={f.gpay} onChange={(v) => setF({ ...f, gpay: v })} /></Field>
             </div>
             <Button loading={save.isPending} className="w-full mt-4" variant="outline" disabled={Number.isNaN(toPaise(f.cash)) || Number.isNaN(toPaise(f.gpay)) || save.isPending} onClick={() => save.mutate({ cash: toPaise(f.cash), gpay: toPaise(f.gpay) })}>Save opening balances</Button>
-            <Link to="/suppliers" className="block text-center text-sm text-primary font-medium mt-3">Open suppliers</Link>
         </div>
     );
 }
