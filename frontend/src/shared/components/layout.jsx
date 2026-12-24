@@ -17,7 +17,7 @@ export function PageHeader({ title, subtitle, back, actions }) {
                     <button
                         aria-label="Back"
                         onClick={() => (typeof back === 'string' ? navigate(back, { replace: true }) : goBack(navigate, location.pathname))}
-                        className="pressable -ml-2.5 w-11 h-11 flex items-center justify-center rounded-full hover:bg-muted flex-shrink-0"
+                        className="pressable -ml-2 w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted flex-shrink-0"
                     >
                         <ArrowLeft size={20} />
                     </button>
@@ -60,7 +60,7 @@ export function BrandLine({ children }) {
 export function MenuButton({ onClick }) {
     return (
         <button aria-label="Menu" onClick={onClick}
-            className="lg:hidden pressable w-11 h-11 -mr-2.5 flex items-center justify-center rounded-full text-ink-2 hover:bg-muted">
+            className="lg:hidden pressable w-9 h-9 -mr-1.5 flex items-center justify-center rounded-full text-ink-2 hover:bg-muted">
             <Menu size={21} />
         </button>
     );
@@ -71,7 +71,7 @@ export function Card({ title, action, children, className }) {
         <section className={cn('item-in bg-card border border-border rounded-2xl p-4 lg:p-5', className)}>
             {(title || action) && (
                 <div className="flex items-center justify-between gap-3 mb-3">
-                    {title && <h2 className="text-base font-semibold text-foreground">{title}</h2>}
+                    {title && <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>}
                     {action}
                 </div>
             )}
@@ -114,7 +114,7 @@ export function LoadError({ onRetry, text = "Couldn't load this." }) {
             <p className="text-sm text-muted-foreground mt-0.5">Check the internet and try again.</p>
             {onRetry && (
                 <button type="button" onClick={() => onRetry()}
-                    className="pressable mt-4 h-11 lg:h-10 px-5 rounded-xl border border-input bg-card text-sm font-medium inline-flex items-center gap-2 hover:bg-muted">
+                    className="pressable mt-4 h-10 px-5 rounded-xl border border-input bg-card text-sm font-medium inline-flex items-center gap-2 hover:bg-muted">
                     <RotateCw size={16} aria-hidden="true" /> Retry
                 </button>
             )}

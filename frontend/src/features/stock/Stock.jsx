@@ -97,11 +97,11 @@ export default function Stock() {
         sortValue !== 'category:asc' && { key: 'sort', label: `Sort: ${sortLabel}`, clear: () => setSort({ by: 'category', desc: false }) },
     ].filter(Boolean);
     const clearAll = () => { setParams({}); setPartType(''); setCompany(''); setSort({ by: 'category', desc: false }); };
-    const iconBtn = (active) => cn('pressable w-11 h-11 lg:w-9 lg:h-9 flex items-center justify-center', active ? 'bg-primary-soft text-primary' : 'text-ink-2 hover:bg-muted');
+    const iconBtn = (active) => cn('pressable w-9 h-9 flex items-center justify-center', active ? 'bg-primary-soft text-primary' : 'text-ink-2 hover:bg-muted');
 
     const filterButton = (
         <button onClick={() => setFilterOpen(true)} aria-label={activeFilters.length ? `Filter, ${activeFilters.length} on` : 'Filter'}
-            className={cn('pressable h-11 lg:h-10 px-4 rounded-full border flex items-center gap-1.5 text-sm font-medium flex-shrink-0',
+            className={cn('pressable h-10 px-4 rounded-full border flex items-center gap-1.5 text-sm font-medium flex-shrink-0',
                 activeFilters.length ? 'border-primary/40 bg-primary-soft text-primary' : 'border-border bg-card hover:bg-muted')}>
             <SlidersHorizontal size={17} aria-hidden="true" /> Filter
             {activeFilters.length > 0 && (
@@ -121,7 +121,7 @@ export default function Stock() {
                 <div className="flex p-1 rounded-xl bg-muted text-sm font-medium flex-shrink-0" role="tablist" aria-label="Stock or damaged parts">
                     {[['stock', 'Stock', {}], ['damaged', 'Damaged', { tab: 'damaged' }]].map(([key, label, p]) => (
                         <button key={key} role="tab" aria-selected={tab === key} onClick={() => setParams(p)}
-                            className={cn('px-4 h-9 lg:h-8 rounded-lg transition-colors', tab === key ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(22,24,29,0.08)]' : 'text-ink-2 hover:text-foreground')}>{label}</button>
+                            className={cn('px-4 h-8 rounded-lg transition-colors', tab === key ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(22,24,29,0.08)]' : 'text-ink-2 hover:text-foreground')}>{label}</button>
                     ))}
                 </div>
                 {tab === 'stock' && (
@@ -137,7 +137,7 @@ export default function Stock() {
                             <button aria-label="Table view" aria-pressed={view === 'table'} onClick={() => setView('table')} className={iconBtn(view === 'table')}><Table2 size={17} aria-hidden="true" /></button>
                         </div>
                         <button aria-label="Export CSV" title="Export CSV" onClick={exportCsv} disabled={!rows.length}
-                            className="pressable w-11 h-11 lg:w-9 lg:h-9 rounded-xl border border-border bg-card flex items-center justify-center text-ink-2 hover:bg-muted disabled:text-placeholder disabled:bg-muted">
+                            className="pressable w-9 h-9 rounded-xl border border-border bg-card flex items-center justify-center text-ink-2 hover:bg-muted disabled:text-placeholder disabled:bg-muted">
                             <Download size={17} aria-hidden="true" />
                         </button>
                     </div>

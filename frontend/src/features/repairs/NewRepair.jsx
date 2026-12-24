@@ -37,7 +37,7 @@ export default function NewRepair() {
                     <div className="grid grid-cols-2 gap-2">
                         {[['direct', 'Direct customer'], ['retailer', 'Retailer']].map(([key, label]) => (
                             <button key={key} type="button" onClick={() => setType(key)}
-                                className={cn('h-11 lg:h-10 rounded-xl border text-sm font-medium transition-colors', type === key ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-input hover:bg-muted')}>
+                                className={cn('h-10 rounded-xl border text-sm font-medium transition-colors', type === key ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-input hover:bg-muted')}>
                                 {label}
                             </button>
                         ))}

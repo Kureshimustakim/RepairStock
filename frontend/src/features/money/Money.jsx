@@ -25,7 +25,7 @@ function TwoWay({ label, options, value, onChange }) {
         <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
             {options.map(([key, text]) => (
                 <button key={key} type="button" role="radio" aria-checked={value === key} onClick={() => onChange(key)}
-                    className={cn('h-11 lg:h-10 rounded-xl border text-sm font-medium transition-colors',
+                    className={cn('h-10 rounded-xl border text-sm font-medium transition-colors',
                         value === key ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-input hover:bg-muted')}>{text}</button>
             ))}
         </div>

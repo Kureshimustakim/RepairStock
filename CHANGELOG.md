@@ -4,7 +4,8 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
-- New look ("Counter Ink"): ink and cobalt colours, flat cards, bigger buttons and boxes on the phone (no zoom when typing), clear focus outline. Home keeps its order; the bottom bar is unchanged.
+- Phone sizes back to compact (36px buttons, 40px boxes, 14px text): the bigger 44px controls made the app look zoomed in.
+- New look ("Counter Ink"): ink and cobalt colours, flat cards, clear focus outline. Home keeps its order; the bottom bar is unchanged.
 - Amounts are exact everywhere, with paise (₹1,250.50), also in WhatsApp messages. Ledgers say Added / Paid and Balance instead of + / - and Bal.
 - Low stock says "3 Low" or "0 Out" in words; stock rows read "Realme 9 · Display".
 - Money: money in green with +, money out in ink with −; no more −₹0; cancelled entries get a Cancelled tag instead of fading; bigger Cancel buttons.

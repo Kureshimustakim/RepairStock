@@ -256,3 +256,4 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phase 3 every screen: tokens, 44px phone controls, Badge / StockLevel / LoadError, exact amounts, no side bars, no uppercase labels, Save says what is missing
 - [x] Phase 4 motion: 120-220ms, dialogs 220 / 160ms, reduced motion keeps fades only
 - [x] Phase 5 final check: clean build, phone and computer screenshots on a local test database
+- [x] Follow-up (2026-12-24): phone sizes back to compact (buttons 36px, fields 40px, 14px text, chips 32px); the 44px controls looked zoomed in to the owner

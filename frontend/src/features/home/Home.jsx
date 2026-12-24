@@ -42,7 +42,7 @@ function CollectCard({ data, rows }) {
             </p>
             <div className="mt-3 space-y-1.5">
                 {data.retailers.slice(0, rows).map((r) => (
-                    <Link key={r.id} to={`/retailers/${r.id}`} className="flex justify-between items-center gap-3 min-h-11 text-[15px] bg-white/10 rounded-xl px-3 hover:bg-white/20">
+                    <Link key={r.id} to={`/retailers/${r.id}`} className="flex justify-between items-center gap-3 py-1.5 text-sm bg-white/10 rounded-xl px-3 hover:bg-white/20">
                         <span className="truncate">{r.name}</span><span className="tabular-nums font-semibold flex-shrink-0">{rupee(r.balance)}</span>
                     </Link>
                 ))}
@@ -85,7 +85,7 @@ function LowStockCard({ low }) {
             <p className="text-[22px] leading-7 font-semibold tabular-nums"><CountUp value={low.count} /> <span className="text-sm font-normal text-muted-foreground">{low.count === 1 ? 'part' : 'parts'}</span></p>
             <div className="mt-2 divide-y divide-border">
                 {low.items.map((r) => (
-                    <Link key={r.id} to="/stock?low=1" className="flex justify-between items-center gap-3 min-h-11 text-[15px] hover:text-primary">
+                    <Link key={r.id} to="/stock?low=1" className="flex justify-between items-center gap-3 py-1.5 text-sm hover:text-primary">
                         <span className="truncate">{r.label}</span>
                         <StockLevel count={r.count} />
                     </Link>

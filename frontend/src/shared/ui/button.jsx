@@ -6,8 +6,8 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/shared/lib/utils"
 
 const buttonVariants = cva(
-  // DESIGN.md: one shape on phone and computer (12px corners), 44px tall on
-  // the phone and 40px on the computer; one cobalt main button per screen.
+  // DESIGN.md: one shape on phone and computer (12px corners), compact 36px
+  // tall (40px for Save buttons); one cobalt main button per screen.
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-[transform,background-color,border-color,color,opacity] duration-200 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] active:duration-75 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground disabled:border-transparent [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
@@ -25,10 +25,10 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-11 px-4 lg:h-10",
-        sm: "h-9 px-3 text-[13px]",
-        lg: "h-11 px-8 text-[15px]",
-        icon: "h-11 w-11 lg:h-10 lg:w-10",
+        default: "h-9 px-4",
+        sm: "h-8 px-3 text-xs",
+        lg: "h-10 px-8",
+        icon: "h-9 w-9",
       },
     },
     defaultVariants: {

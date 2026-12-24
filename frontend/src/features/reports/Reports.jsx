@@ -159,7 +159,7 @@ function LowStock() {
     return data.length === 0 ? <Empty text="No part is below its limit." /> : (
         <Card>
             {data.map((r) => (
-                <div key={r.id} className="flex justify-between items-center gap-3 min-h-11 py-1.5 border-b border-border last:border-0">
+                <div key={r.id} className="flex justify-between items-center gap-3 py-2 text-sm border-b border-border last:border-0">
                     <span className="min-w-0">
                         <span className="block text-[15px] truncate">{r.label}</span>
                         <span className="block text-[13px] text-muted-foreground tabular-nums">Warn at {r.low_limit}</span>
@@ -190,7 +190,7 @@ export default function Reports() {
                 <span className="w-px h-5 bg-border mx-1 flex-shrink-0" aria-hidden="true" />
                 {TABS.filter(([k]) => LINKS.includes(k)).map(([k, label]) => (
                     <button key={k} type="button" onClick={() => pick(k)}
-                        className="h-9 lg:h-8 px-2.5 rounded-full text-[13px] font-medium text-primary whitespace-nowrap inline-flex items-center gap-0.5 hover:bg-primary-soft">
+                        className="h-8 px-2.5 rounded-full text-[13px] font-medium text-primary whitespace-nowrap inline-flex items-center gap-0.5 hover:bg-primary-soft">
                         {label} <ChevronRight size={15} aria-hidden="true" />
                     </button>
                 ))}

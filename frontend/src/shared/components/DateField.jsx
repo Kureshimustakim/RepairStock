@@ -72,7 +72,7 @@ function Trigger({ text, placeholder, onOpen, onClear, className, pill = false }
     return (
         <div className={cn('relative', className)}>
             <button type="button" onClick={onOpen}
-                className={cn('w-full h-11 lg:h-10 pl-10 pr-11 text-left border bg-card text-[15px] lg:text-sm truncate hover:bg-muted/60',
+                className={cn('w-full h-10 pl-10 pr-11 text-left border bg-card text-sm truncate hover:bg-muted/60',
                     pill ? 'rounded-full border-border' : 'rounded-xl border-input')}>
                 {text || <span className="text-placeholder">{placeholder}</span>}
             </button>
@@ -87,7 +87,7 @@ function Trigger({ text, placeholder, onOpen, onClear, className, pill = false }
 }
 
 const Quick = ({ children, onClick }) => (
-    <button type="button" onClick={onClick} className="pressable px-3.5 h-9 lg:h-8 rounded-full border border-border bg-card text-[13px] font-medium text-ink-2 whitespace-nowrap hover:bg-muted hover:text-foreground">{children}</button>
+    <button type="button" onClick={onClick} className="pressable px-3.5 h-8 rounded-full border border-border bg-card text-[13px] font-medium text-ink-2 whitespace-nowrap hover:bg-muted hover:text-foreground">{children}</button>
 );
 
 /** One date, picked on a calendar sheet. */
@@ -135,7 +135,7 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
         <>
             {icon ? (
                 <button type="button" onClick={openSheet} aria-label={text ? `${title}: ${text}` : title} title={title}
-                    className={cn('pressable h-11 w-11 lg:h-10 lg:w-10 flex-shrink-0 rounded-full border flex items-center justify-center',
+                    className={cn('pressable h-10 w-10 flex-shrink-0 rounded-full border flex items-center justify-center',
                         text ? 'bg-primary-soft border-primary/40 text-primary' : 'bg-card border-border text-ink-2 hover:bg-muted', className)}>
                     <CalendarDays size={19} aria-hidden="true" />
                 </button>

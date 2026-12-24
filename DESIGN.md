@@ -34,7 +34,7 @@ Principles:
    only mean money and stock states. Zero is never red.
 3. **Same shapes everywhere.** One radius set, one button set, the same on phone and
    computer.
-4. **Thumb first.** Touch targets of at least 44px on the phone; main actions at the
+4. **Thumb first.** Compact sizes (the owner found 44px too big): buttons 36px, fields 40px; main actions at the
    bottom (Save bar, + button); risky actions never sit right next to an amount.
 5. **Every state is designed.** Loading, empty and failed screens each have a look, and
    a failed one always offers Retry.
@@ -148,7 +148,7 @@ Rules:
 ### Forms
 - Label always above the field (label, ink-2), the same on phone and computer. No
   placeholder-only fields.
-- Inputs: 44 phone / 40 computer, 16px text on the phone, 12px radius, `--input` border;
+- Inputs: 40px on phone and computer, 14px text, 12px radius, `--input` border;
   focus = cobalt border + ring.
 - Money fields: ₹ inside on the left; numeric keyboard (as today).
 - Hint under the field (caption, ink-3). Error under the field (caption, danger, with
@@ -229,7 +229,7 @@ Out"** (danger); plain numbers stay neutral. Colour is never the only signal.
   the phone.
 - **Ledgers:** big "Owes you ₹X" with a cobalt Receive button; rows with words instead
   of +/-; payment rows open a small detail with Cancel inside.
-- **Forms:** labels above, 44px fields, the reason when Save is grey.
+- **Forms:** labels above, 40px fields, the reason when Save is grey.
 - **Reports:** tabs only switch reports; "Ledgers" and "Cash and GPay" become links
   in their own row.
 
