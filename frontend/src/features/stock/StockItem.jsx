@@ -67,7 +67,7 @@ export default function StockItem({ row, onClose }) {
                     </DialogHeader>
 
                     {/* The numbers, in one strip */}
-                    <div className="grid grid-cols-4 rounded-xl border border-border divide-x divide-border text-center">
+                    <div className="grid grid-cols-4 gap-1.5 text-center">
                         {[
                             ['In stock', r.count === 0 ? '0 Out' : r.low_limit && r.count <= r.low_limit ? `${r.count} Low` : r.count,
                                 r.count === 0 ? 'text-destructive' : r.low_limit && r.count <= r.low_limit ? 'text-warning' : ''],
@@ -75,7 +75,7 @@ export default function StockItem({ row, onClose }) {
                             ['Value', rupee(r.total_cost)],
                             ['Warn at', r.low_limit ? r.low_limit : 'Off', r.low_limit ? '' : 'text-muted-foreground'],
                         ].map(([label, value, cls]) => (
-                            <div key={label} className="py-2 px-1 min-w-0">
+                            <div key={label} className="py-2 px-1 min-w-0 rounded-2xl bg-muted">
                                 <p className="text-xs text-muted-foreground">{label}</p>
                                 <p className={cn('text-[15px] font-semibold tabular-nums truncate', cls)}>{value}</p>
                             </div>

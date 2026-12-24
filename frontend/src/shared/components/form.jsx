@@ -96,7 +96,7 @@ export function Chip({ active, onClick, children }) {
             aria-pressed={!!active}
             className={cn(
                 'px-3.5 h-8 rounded-full text-[13px] font-medium border whitespace-nowrap transition-colors',
-                active ? 'bg-secondary text-foreground border-transparent' : 'bg-card text-ink-2 border-border hover:bg-muted hover:text-foreground',
+                active ? 'bg-[#DCDDE2] text-foreground font-semibold border-transparent' : 'bg-card text-ink-2 border-border hover:bg-muted hover:text-foreground',
             )}
         >
             {children}

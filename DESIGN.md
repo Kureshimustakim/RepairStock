@@ -239,8 +239,12 @@ Out"** (danger); plain numbers stay neutral. Colour is never the only signal.
   While it is open the + turns into × and goes back. Owner money, Cash ↔ GPay and Add part
   open their existing dialogs on Money / Stock (passed in navigation state).
   The computer "+ New" menu is unchanged.
-- **Stock:** rows read "Company Model · Category"; count bubble with Low / Out words;
-  same filter dialog in sentence case.
+- **Stock (phone, Samsung Health style):** a Stock value card (total at cost, pieces, the
+  three biggest categories by pieces; says "filtered" when a filter is on), then search +
+  Filter, then one row of quick chips (All / each category / Low, one tap, one at a
+  time), then one white list: "Company Model", under it "Category · Mark · Quality · ₹value",
+  on the right Out (red) / "N left" (amber) / the count, and a ›. Filter keeps company and
+  sort. Computer keeps the table (Low / Out badges). Part sheet numbers are grey tiles.
 - **Money:** the two balances (Cash, GPay) first as key number cards; the four actions
   below in one row of secondary buttons (Receive included); By day becomes a list on
   the phone.
