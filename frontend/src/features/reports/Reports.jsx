@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Card, Chip, DateRangeField, Empty, Loading, PageHeader } from '@/shared/components';
-import { monthName, rupee, rupeeShort } from '@/shared/lib/format';
+import { ChevronRight } from 'lucide-react';
+import { Card, Chip, DateRangeField, Empty, Loading, PageHeader, StockLevel } from '@/shared/components';
+import { monthName, rupee } from '@/shared/lib/format';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
 import { useExpenseReport, useLossReport, useLowStock, useOutstanding, useStockValue } from '@/features/reports/api';
 import { cn } from '@/shared/lib/utils';
@@ -24,16 +25,18 @@ function Tiles({ tab, pick }) {
     const tiles = [
         ['outstanding', 'Retailers owe you', out && rupee(out.retailers_total)],
         ['outstanding', 'You owe suppliers', out && rupee(out.suppliers_total)],
-        ['stock-value', 'Stock value (cost)', stock && rupeeShort(stock.total)],
+        ['stock-value', 'Stock value (cost)', stock && rupee(stock.total)],
         ['low-stock', 'Parts below limit', low && String(low.length)],
     ];
+    // Two tiles open Outstanding: only the first one lights up, so one tile is lit at a time
+    const litIndex = tiles.findIndex(([key]) => key === tab);
     return (
         <div className="grid grid-cols-4 gap-3">
-            {tiles.map(([key, label, value]) => (
-                <button key={label} onClick={() => pick(key)}
-                    className={cn('pressable text-left rounded-2xl p-4 transition-colors', tab === key ? 'bg-foreground text-white shadow-lg' : 'bg-card hover:bg-white/70')}>
-                    <span className={cn('block text-xs font-medium', tab === key ? 'text-white/70' : 'text-muted-foreground')}>{label}</span>
-                    <span className="block text-2xl font-bold tabular-nums mt-1">{value ?? '…'}</span>
+            {tiles.map(([key, label, value], i) => (
+                <button key={label} onClick={() => pick(key)} aria-pressed={i === litIndex}
+                    className={cn('pressable text-left rounded-2xl p-4 border transition-colors', i === litIndex ? 'bg-primary-soft border-primary/40' : 'bg-card border-border hover:bg-muted/60')}>
+                    <span className={cn('block text-[13px] font-medium', i === litIndex ? 'text-primary' : 'text-ink-2')}>{label}</span>
+                    <span className="block text-[22px] leading-7 font-semibold tabular-nums mt-1">{value ?? '…'}</span>
                 </button>
             ))}
         </div>
@@ -44,6 +47,7 @@ const TABS = [
     ['outstanding', 'Outstanding'], ['stock-value', 'Stock value'], ['loss', 'Loss'], ['expenses', 'Expenses'],
     ['low-stock', 'Low stock'], ['ledgers', 'Ledgers'], ['money', 'Cash and GPay'],
 ];
+const LINKS = ['ledgers', 'money'];
 
 function DateRange({ from, to, setFrom, setTo }) {
     return (
@@ -74,9 +78,9 @@ function StockValue() {
     if (isLoading || !data) return <Loading />;
     return (
         <div className="space-y-3">
-            <Card><p className="text-sm text-muted-foreground">Total stock value at cost price</p><p className="text-3xl font-bold">{rupeeShort(data.total)}</p><p className="text-sm text-muted-foreground">{rupee(data.total)}</p></Card>
+            <Card><p className="text-[13px] font-medium text-ink-2">Total stock value at cost price</p><p className="text-[30px] leading-9 font-bold tabular-nums tracking-[-0.02em] mt-0.5">{rupee(data.total)}</p></Card>
             {data.part_types.length === 0 ? <Empty text="No stock." /> : <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{data.part_types.map((pt) => (
-                <Card key={pt.part_type} title={`${pt.label} · ${rupeeShort(pt.value)}`} action={<span className="text-sm text-muted-foreground">{pt.count} pcs</span>}>
+                <Card key={pt.part_type} title={<span className="tabular-nums">{pt.label} · {rupee(pt.value)}</span>} action={<span className="text-[13px] text-muted-foreground tabular-nums">{pt.count} pcs</span>}>
                     {pt.marks.map((m) => (
                         <div key={m.mark} className="flex justify-between text-sm py-1.5 border-b border-border last:border-0">
                             <span>{m.mark === '-' ? 'No mark' : m.mark} <span className="text-muted-foreground">· {m.count} pcs</span></span>
@@ -155,8 +159,12 @@ function LowStock() {
     return data.length === 0 ? <Empty text="No part is below its limit." /> : (
         <Card>
             {data.map((r) => (
-                <div key={r.id} className="flex justify-between text-sm py-2 border-b border-border last:border-0">
-                    <span className="truncate">{r.label}</span><span className={`font-semibold tabular-nums ${r.count === 0 ? 'text-red-700' : 'text-amber-700'}`}>{r.count} / {r.low_limit}</span>
+                <div key={r.id} className="flex justify-between items-center gap-3 min-h-11 py-1.5 border-b border-border last:border-0">
+                    <span className="min-w-0">
+                        <span className="block text-[15px] truncate">{r.label}</span>
+                        <span className="block text-[13px] text-muted-foreground tabular-nums">Warn at {r.low_limit}</span>
+                    </span>
+                    <StockLevel count={r.count} />
                 </div>
             ))}
         </Card>
@@ -176,7 +184,17 @@ export default function Reports() {
         <div className="space-y-4">
             <PageHeader title="Reports" />
             {desktop && <Tiles tab={tab} pick={pick} />}
-            <div className="flex gap-1.5 overflow-x-auto pb-1">{TABS.map(([k, label]) => <Chip key={k} active={tab === k} onClick={() => pick(k)}>{label}</Chip>)}</div>
+            {/* Reports on this page are chips; Ledgers and Cash and GPay open other screens, so they look like links */}
+            <div className="flex gap-1.5 overflow-x-auto pb-1 items-center">
+                {TABS.filter(([k]) => !LINKS.includes(k)).map(([k, label]) => <Chip key={k} active={tab === k} onClick={() => pick(k)}>{label}</Chip>)}
+                <span className="w-px h-5 bg-border mx-1 flex-shrink-0" aria-hidden="true" />
+                {TABS.filter(([k]) => LINKS.includes(k)).map(([k, label]) => (
+                    <button key={k} type="button" onClick={() => pick(k)}
+                        className="h-9 lg:h-8 px-2.5 rounded-full text-[13px] font-medium text-primary whitespace-nowrap inline-flex items-center gap-0.5 hover:bg-primary-soft">
+                        {label} <ChevronRight size={15} aria-hidden="true" />
+                    </button>
+                ))}
+            </div>
             {tab === 'outstanding' && <Outstanding />}
             {tab === 'stock-value' && <StockValue />}
             {tab === 'loss' && <Loss />}

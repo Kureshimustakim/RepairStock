@@ -139,9 +139,9 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                     {estimateText !== null && (
                         <div className="flex gap-2 pt-1">
                             <AmountInput value={estimateText} onChange={setEstimateText} />
-                            <Button variant="outline" className="h-10" disabled={Number.isNaN(toPaise(estimateText))}
+                            <Button variant="outline" disabled={Number.isNaN(toPaise(estimateText))}
                                 onClick={() => { update.mutate({ estimate: toPaise(estimateText) }); setEstimateText(null); }}>Save</Button>
-                            <Button variant="ghost" className="h-10" onClick={() => setEstimateText(null)}>Cancel</Button>
+                            <Button variant="ghost" onClick={() => setEstimateText(null)}>Cancel</Button>
                         </div>
                     )}
                 </div>
@@ -158,8 +158,8 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                         ))}
                     </div>
                     <div className="flex gap-2 mt-3">
-                        <Input value={note ?? r.note ?? ''} onChange={(e) => setNote(e.target.value)} placeholder="Note (e.g. waiting for part)" className="h-10" />
-                        <Button variant="outline" className="h-10" disabled={note === null} onClick={() => { update.mutate({ note: note || '' }); setNote(null); }}>Save</Button>
+                        <Input value={note ?? r.note ?? ''} onChange={(e) => setNote(e.target.value)} placeholder="Note (e.g. waiting for part)" aria-label="Note" />
+                        <Button variant="outline" disabled={note === null} onClick={() => { update.mutate({ note: note || '' }); setNote(null); }}>Save</Button>
                     </div>
                     {r.status === 'ready' && (
                         <Button className="w-full mt-3" onClick={() => openWhatsApp(r.customer_phone, readyMessage(r, shop))} disabled={!r.customer_phone}>
@@ -174,7 +174,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                     <div key={p.id} className="flex items-center justify-between gap-2 py-2 border-b border-border last:border-0">
                         <div className="min-w-0">
                             <p className="text-sm font-medium truncate">{p.qty > 1 ? `${p.qty} × ` : ''}{p.label}</p>
-                            <p className={`text-xs ${p.price_missing ? 'text-amber-700' : 'text-muted-foreground'}`}>{p.price_missing ? 'No price in the price list' : rupee(p.price)}</p>
+                            <p className={`text-xs ${p.price_missing ? 'text-warning' : 'text-muted-foreground'}`}>{p.price_missing ? 'No price in the price list' : rupee(p.price)}</p>
                         </div>
                         {open && <button aria-label="Remove part" onClick={() => removePart.mutate(p.id)} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>}
                     </div>
@@ -245,7 +245,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                         ].filter(Boolean).join(' · ') || 'Type the amount for this repair.'}>
                             <AmountInput value={finalText} onChange={setFinalText} />
                         </Field>
-                        {r.price_missing && <p className="text-xs text-amber-700">Some parts have no price in the price list. Add them in Prices.</p>}
+                        {r.price_missing && <p className="text-xs text-warning">Some parts have no price in the price list. Add them in Prices.</p>}
                         {isRetailer ? (
                             <Field label="Paid now" hint="The rest goes to the retailer's account.">
                                 <AmountInput value={paid} onChange={setPaid} />
@@ -255,9 +255,9 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                                 <span className="block text-xs text-muted-foreground">For a discount, lower the final amount.</span></p>
                         )}
                         {paidAmount > 0 && <ModeToggle value={mode} onChange={setMode} />}
-                        {deliverError && <p className="text-xs text-red-700">{deliverError}</p>}
-                        {zeroAsked && <p className="text-sm text-amber-800 bg-amber-50 rounded-lg p-2">The final amount is ₹0, so nothing is charged for this repair. Tap again if that is right.</p>}
-                        <Button loading={deliver.isPending} className="w-full h-10" disabled={deliver.isPending || !!deliverError}
+                        {deliverError && <p className="text-xs text-destructive">{deliverError}</p>}
+                        {zeroAsked && <p className="text-sm text-warning bg-warning-soft rounded-lg p-2">The final amount is ₹0, so nothing is charged for this repair. Tap again if that is right.</p>}
+                        <Button loading={deliver.isPending} className="w-full" disabled={deliver.isPending || !!deliverError}
                             onClick={() => (finalAmount === 0 && !zeroAsked ? setZeroAsked(true) : deliver.mutate({ final_amount: finalAmount, paid_now: paidAmount, mode }))}>
                             {zeroAsked ? 'Yes, deliver for ₹0' : 'Confirm delivery'}
                         </Button>

@@ -4,40 +4,47 @@
 
 @layer base {
   :root {
-    /* Monochrome: warm light grey page, white cards, near-black for text,
-       selection and main buttons. Colour only where it means something
-       (green paid/in, red due/out, orange in repair, blue received). */
-    --background: 40 10% 94%;          /* #F2F1EF */
-    --foreground: 0 0% 7%;             /* #111111 */
+    /* "Counter Ink" (see DESIGN.md): warm paper page, white surfaces, ink
+       text, one accent (cobalt) for "tap here". Green / red / amber only
+       mean money and stock states. */
+    --background: 45 14% 95%;          /* #F5F4F1 page */
+    --foreground: 223 14% 10%;         /* #16181D ink */
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 7%;
+    --card-foreground: 223 14% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 7%;
+    --popover-foreground: 223 14% 10%;
 
-    --primary: 0 0% 7%;                /* #111111 black: selected, buttons, + */
+    --primary: 224 71% 49%;            /* #2453D6 cobalt: main button, selected, links, focus */
     --primary-foreground: 0 0% 100%;
+    --primary-soft: 221 83% 95%;       /* #EAF0FD selected row, active chip, Received */
 
-    --brand-dark: 0 0% 7%;             /* login header */
+    --brand-dark: 223 14% 10%;         /* login header */
 
-    --secondary: 45 10% 92%;           /* #ECEBE8 chips, hover, selected rows */
-    --secondary-foreground: 0 0% 7%;
+    --secondary: 48 13% 92%;           /* #EFEEEA sunken: tiles, hover, table head */
+    --secondary-foreground: 223 14% 10%;
 
-    --muted: 45 9% 94%;
-    --muted-foreground: 0 0% 42%;      /* #6B6B6B small labels (readable on white) */
+    --muted: 48 13% 92%;
+    --muted-foreground: 219 6% 44%;    /* #686D76 ink-3: small labels, dates */
+    --ink-2: 219 9% 31%;               /* #474C55 secondary text, form labels */
 
-    --accent: 45 10% 92%;
-    --accent-foreground: 0 0% 7%;
+    --accent: 48 13% 92%;
+    --accent-foreground: 223 14% 10%;
 
-    --placeholder: 0 0% 58%;
+    --placeholder: 220 6% 58%;         /* #8E929A placeholders only */
 
-    --destructive: 0 72% 42%;
+    --success: 142 72% 29%;            /* #15803D money in, paid, ready */
+    --success-soft: 138 39% 93%;
+    --warning: 26 90% 37%;             /* #B45309 in repair, low, pending */
+    --warning-soft: 36 93% 94%;
+    --destructive: 4 76% 40%;          /* #B42318 money out, due, out of stock, errors */
     --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 6 83% 95%;
 
-    --border: 40 11% 89%;              /* #E6E4E0 */
-    --input: 40 8% 82%;
-    --ring: 0 0% 7%;
+    --border: 43 12% 88%;              /* #E4E2DD */
+    --input: 42 9% 79%;                /* #CFCCC5 control borders */
+    --ring: 224 71% 49%;
 
     --radius: 1rem;
   }
@@ -71,26 +78,34 @@
   }
 
   ::selection {
-    background: rgba(17, 17, 17, 0.15);
+    background: hsl(var(--primary) / 0.18);
+  }
+
+  /* One clear keyboard focus mark for every control (chips, toggles, rows,
+     links). Text fields show focus with their own cobalt border instead. */
+  a:focus-visible, button:focus-visible, [role="button"]:focus-visible,
+  [role="tab"]:focus-visible, summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 }
 
-/* Cards: white with a soft shadow */
+/* Cards: flat white surface with a hairline border (shadows are only for
+   things that float: menus, dialogs, toasts, the bottom bar) */
 .bg-card {
   background-color: #ffffff;
   border-color: hsl(var(--border));
   color: hsl(var(--foreground));
-  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.03), 0 6px 20px rgba(17, 17, 17, 0.05);
 }
 
 /* Dialog shadow */
 .shadow-premium-xl {
-  box-shadow: 0 20px 60px rgba(17, 17, 17, 0.22);
+  box-shadow: 0 20px 60px rgba(22, 24, 29, 0.22);
 }
 
-/* Login header */
+/* The one dark surface: the "To collect" card and the login header */
 .hero-gradient {
-  background: linear-gradient(150deg, #0B0B0B 0%, #1F1F1F 60%, #383838 100%);
+  background: linear-gradient(150deg, #101216 0%, #1D2026 60%, #33373F 100%);
 }
 
 /* ---------- Light animations (150-250 ms) ---------- */
@@ -127,7 +142,7 @@
 /* Cards and list rows rise in one after another, only when a screen first
    opens. Rows that appear later (filters, search, refresh) just show:
    AppLayout marks the screen "settled" a moment after it opens. */
-.item-in { animation: rs-fade-up 240ms var(--ease-out-soft) both; }
+.item-in { animation: rs-fade-up 220ms var(--ease-out-soft) both; }
 .item-in:nth-child(2) { animation-delay: 25ms; }
 .item-in:nth-child(3) { animation-delay: 50ms; }
 .item-in:nth-child(4) { animation-delay: 75ms; }
@@ -141,7 +156,7 @@ tr.item-in { animation-name: rs-fade-in; }
 .loading-late { animation: rs-fade-in 200ms ease-out 300ms both; }
 
 .fade-in { animation: rs-fade-in 220ms var(--ease-out-soft) both; }
-.pop-in { animation: rs-pop 240ms var(--ease-out-soft) both; }
+.pop-in { animation: rs-pop 220ms var(--ease-out-soft) both; }
 
 /* Tap feedback: a small press-in */
 /* Pressing in is quick, letting go is softer, so fast taps never jump */
@@ -187,14 +202,28 @@ tr.item-in { animation-name: rs-fade-in; }
 }
 .dock-fan { animation: dock-fan 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 
-/* The phone's "reduce motion" setting turns all of this off */
+/* The phone's "reduce motion" setting: nothing slides, rises, zooms or
+   loops; things still fade in briefly so a change is never a hard jump. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  .page-enter, .item-in, .pop-in, .dock-fan, .fade-in {
+    animation-name: rs-fade-in !important;
+    animation-duration: 150ms !important;
     animation-delay: 0ms !important;
-    transition-duration: 0.01ms !important;
   }
+  /* Dialogs and sheets (tailwindcss-animate): keep the fade, drop the slide and zoom */
+  [data-state] {
+    --tw-enter-translate-x: 0 !important; --tw-enter-translate-y: 0 !important; --tw-enter-scale: 1 !important;
+    --tw-exit-translate-x: 0 !important; --tw-exit-translate-y: 0 !important; --tw-exit-scale: 1 !important;
+  }
+  .pressable:active, .lift:hover { transform: none !important; }
+  .dock-pill, .kb-follow, .transition-\[width\] { transition-duration: 0ms !important; }
+  .skeleton { animation: none; }
+  .top-loader { animation: rs-loader-pulse 1.2s ease-in-out infinite alternate !important; transform: none !important; width: 100% !important; }
+  html { scroll-behavior: auto; }
+}
+@keyframes rs-loader-pulse {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
 }
 
 /* Top loading line */
@@ -223,13 +252,6 @@ tr.item-in { animation-name: rs-fade-in; }
     *::-webkit-scrollbar-thumb { background: hsl(var(--primary) / 0.22); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
     *::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--primary) / 0.45); }
     *::-webkit-scrollbar-button { display: none; }
-}
-
-/* Computer: rounder cards and a softer, wider shadow (phone keeps its shapes) */
-@media (min-width: 1024px) {
-  .rounded-2xl { border-radius: 1.5rem; }
-  .bg-card { box-shadow: 0 1px 2px rgba(17, 17, 17, 0.03), 0 10px 30px rgba(17, 17, 17, 0.06); }
-  .bg-card.border, .bg-card.border-border { border-color: transparent; }
 }
 
 /* Search fields: our own clear button replaces the browser's */

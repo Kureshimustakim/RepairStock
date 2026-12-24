@@ -59,8 +59,8 @@ export default function Prices() {
                         <thead className="bg-muted/50 text-xs text-muted-foreground">
                             <tr className="border-b border-border">
                                 <th colSpan={3} />
-                                <th colSpan={3} className="px-3 pt-2.5 text-center font-semibold tracking-wide border-l border-border">RETAILER</th>
-                                <th colSpan={3} className="px-3 pt-2.5 text-center font-semibold tracking-wide border-l border-border">DIRECT CUSTOMER</th>
+                                <th colSpan={3} className="px-3 pt-2.5 text-center font-semibold border-l border-border">Retailer</th>
+                                <th colSpan={3} className="px-3 pt-2.5 text-center font-semibold border-l border-border">Direct customer</th>
                             </tr>
                             <tr>
                                 {th('model', 'Model')}{th('cat', 'Category')}{th('quality', 'Quality')}
@@ -114,7 +114,7 @@ export default function Prices() {
                                 onChange={(v) => setForm({ ...form, company: v.company, model_name: v.model })} />
                             {spec.has_quality && (
                                 <Field label="Quality">
-                                    <Input value={form.quality} onChange={set('quality')} list="price-qualities" disabled={!!form.id} className="h-10" />
+                                    <Input value={form.quality} onChange={set('quality')} list="price-qualities" disabled={!!form.id} />
                                     <datalist id="price-qualities">{meta?.qualities?.map((m) => <option key={m} value={m} />)}</datalist>
                                 </Field>
                             )}

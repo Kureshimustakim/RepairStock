@@ -20,17 +20,25 @@ module.exports = {
 				'muted-foreground': 'hsl(var(--muted-foreground))',
 				accent: 'hsl(var(--accent))',
 				'accent-foreground': 'hsl(var(--accent-foreground))',
-				destructive: 'hsl(var(--destructive))',
-				'destructive-foreground': 'hsl(var(--destructive-foreground))',
+				destructive: {
+					DEFAULT: 'hsl(var(--destructive))',
+					foreground: 'hsl(var(--destructive-foreground))',
+					soft: 'hsl(var(--destructive-soft))',
+				},
+				success: { DEFAULT: 'hsl(var(--success))', soft: 'hsl(var(--success-soft))' },
+				warning: { DEFAULT: 'hsl(var(--warning))', soft: 'hsl(var(--warning-soft))' },
+				'ink-2': 'hsl(var(--ink-2))',
+				placeholder: 'hsl(var(--placeholder))',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
 
-				// Brand colours come only from the CSS variables in index.css
-				// (browns: espresso, coffee, linen), so one place changes the whole app.
+				// Colours come only from the CSS variables in index.css (see
+				// DESIGN.md), so one place changes the whole app.
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))',
+					soft: 'hsl(var(--primary-soft))',
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
@@ -83,15 +91,16 @@ module.exports = {
 				'2xl': '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
 			},
 
-			// Border Radius
+			// Border Radius (DESIGN.md): controls 12 (xl), cards 16 (2xl),
+			// sheets and dialogs 20 (3xl); the same on phone and computer.
 			borderRadius: {
 				xs: '4px',
 				sm: '6px',
 				md: '8px',
-				lg: '12px',
-				xl: '16px',
-				'2xl': '20px',
-				'3xl': '24px',
+				lg: '10px',
+				xl: '12px',
+				'2xl': '16px',
+				'3xl': '20px',
 			},
 
 			// Transitions

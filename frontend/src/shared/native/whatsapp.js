@@ -120,7 +120,8 @@ export function readyMessage(repair, shop) {
  */
 export function accountMessage({ retailerName, title, entries = [], total, paidNow = 0, previous, outstanding, shop }) {
     const lines = [`*${shop?.shop_name || 'RepairStock'}*`, `${title || 'Account update'} for ${retailerName}`, ''];
-    entries.forEach((e) => lines.push(`${e.label}: ${rupee(e.amount)}`));
+    // Ledger words instead of a minus sign: money taken off the account reads "Paid ₹500"
+    entries.forEach((e) => lines.push(`${e.label}: ${e.amount < 0 ? `Paid ${rupee(-e.amount)}` : rupee(e.amount)}`));
     if (entries.length) lines.push('');
     if (total !== undefined) lines.push(`Total: ${rupee(total)}`);
     if (paidNow) lines.push(`Paid now: ${rupee(paidNow)}`);

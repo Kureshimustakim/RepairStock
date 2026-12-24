@@ -30,9 +30,9 @@ function useServerStatus() {
 
 const STATUS = {
     checking: ['bg-muted-foreground/40', 'Connecting to server...'],
-    waking: ['bg-amber-500 animate-pulse', 'Waking server... this can take up to a minute'],
-    ready: ['bg-green-600', 'Server ready'],
-    offline: ['bg-red-600', 'Cannot reach the server'],
+    waking: ['bg-warning animate-pulse', 'Waking server... this can take up to a minute'],
+    ready: ['bg-success', 'Server ready'],
+    offline: ['bg-destructive', 'Cannot reach the server'],
 };
 
 export default function Login({ setUser }) {
@@ -96,7 +96,7 @@ export default function Login({ setUser }) {
                     <span className="text-sm text-muted-foreground">Keep me signed in on this device</span>
                 </label>
                 {error && (
-                    <p role="alert" className="flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+                    <p role="alert" className="flex items-start gap-2 text-sm text-destructive bg-destructive-soft border border-destructive/25 rounded-xl p-3">
                         <AlertCircle size={16} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {error}
                     </p>
                 )}

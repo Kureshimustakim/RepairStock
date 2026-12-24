@@ -26,4 +26,4 @@ export async function confirmBalance(mode, amount) {
 }
 
 /** Red for a minus balance. */
-export const balanceClass = (paise) => (paise < 0 ? 'text-red-700' : '');
+export const balanceClass = (paise) => (paise < 0 ? 'text-destructive' : '');

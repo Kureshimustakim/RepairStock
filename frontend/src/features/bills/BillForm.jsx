@@ -66,7 +66,7 @@ export default function BillForm({ kind }) {
                 <Field label={isSale ? 'Retailer' : 'Supplier'}>
                     <ChooseButton value={party?.name} hint={party && `Balance ${rupee(party.balance)}`} onClick={() => setPartyPicker(true)} />
                 </Field>
-                {!isSale && <Field label="Supplier bill no. (optional)" className="mt-3"><Input value={billRef} onChange={(e) => setBillRef(e.target.value)} className="h-10" /></Field>}
+                {!isSale && <Field label="Supplier bill no. (optional)" className="mt-3"><Input value={billRef} onChange={(e) => setBillRef(e.target.value)} /></Field>}
             </Card>
 
             <Card title="Parts" action={<Button size="sm" variant="outline" onClick={() => setPartPicker(true)}><Plus className="w-4 h-4 mr-1" /> Add parts</Button>}>
@@ -77,7 +77,7 @@ export default function BillForm({ kind }) {
                                 <div className="flex justify-between items-start gap-2">
                                     <div className="min-w-0">
                                         <p className="font-medium truncate">{l.row.label}</p>
-                                        <p className={`text-xs ${isSale && Number(l.qty) > l.row.count ? 'text-red-700 font-medium' : 'text-muted-foreground'}`}>{l.row.count} in stock</p>
+                                        <p className={`text-xs ${isSale && Number(l.qty) > l.row.count ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>{l.row.count} in stock</p>
                                     </div>
                                     <button aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} className="p-1.5 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>
                                 </div>
@@ -86,7 +86,7 @@ export default function BillForm({ kind }) {
                                     <AmountInput value={l.price} onChange={(v) => setLine(i, 'price', v)} aria-label={isSale ? 'Rate' : 'Cost per piece'} placeholder={isSale ? 'Rate' : 'Cost / piece'} />
                                     <span className="font-medium tabular-nums w-20 lg:w-24 text-right">{rupee((Number(l.qty) || 0) * (toPaise(l.price) || 0))}</span>
                                 </div>
-                                {priceMissing(l) && <p className="text-xs text-red-700 mt-1">{isSale ? 'Enter the rate (no price in the price list)' : 'Enter the cost per piece'}</p>}
+                                {priceMissing(l) && <p className="text-xs text-destructive mt-1">{isSale ? 'Enter the rate (no price in the price list)' : 'Enter the cost per piece'}</p>}
                             </div>
                         ))}
                     </div>
@@ -102,7 +102,7 @@ export default function BillForm({ kind }) {
                     {total > 0 && <button type="button" className="text-xs text-primary font-medium mt-1" onClick={() => setPaid(paiseToInput(total))}>Paid in full</button>}
                 </Field>
                 {paidPaise > 0 && <div className="mt-3"><ModeToggle value={mode} onChange={setMode} /></div>}
-                {paidPaise > total && <p className="text-sm text-red-700 mt-2">Paid now is more than the total.</p>}
+                {paidPaise > total && <p className="text-sm text-destructive mt-2">Paid now is more than the total.</p>}
             </Card>
             <SaveBar onPage className="lg:static lg:mx-0 lg:p-0 lg:bg-none">
                 <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(billBody({ isSale, party, lines, paidPaise, mode, billRef })); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>

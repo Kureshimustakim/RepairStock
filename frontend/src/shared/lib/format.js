@@ -1,10 +1,14 @@
 // Money is paise everywhere (100 paise = 1 rupee); the screen shows rupees.
 
-const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+const inrPaise = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** ₹1,25,000 for whole rupees, ₹1,250.50 when there are paise (always two digits). */
 export function rupee(paise) {
-    const value = (paise || 0) / 100;
-    return `${value < 0 ? '-' : ''}₹${inr.format(Math.abs(value))}`;
+    const p = Math.round(paise || 0);
+    const value = p / 100;
+    const fmt = p % 100 === 0 ? inr : inrPaise;
+    return `${value < 0 ? '-' : ''}₹${fmt.format(Math.abs(value))}`;
 }
 
 /** Big amounts the Indian way: ₹1.25 L, ₹2.4 Cr. */
@@ -58,12 +62,22 @@ export function monthName(yyyyMm) {
 
 export const MODE_LABEL = { cash: 'Cash', gpay: 'GPay' };
 
+// Repair status badges (DESIGN.md): soft background + strong text from the tokens
 export const STATUS_STYLE = {
-    received: 'bg-blue-100 text-blue-700',
-    in_repair: 'bg-amber-100 text-amber-700',
-    ready: 'bg-green-100 text-green-700',
-    delivered: 'bg-muted text-muted-foreground',
-    returned: 'bg-red-100 text-red-700',
+    received: 'bg-primary-soft text-primary',
+    in_repair: 'bg-warning-soft text-warning',
+    ready: 'bg-success-soft text-success',
+    delivered: 'bg-muted text-ink-2',
+    returned: 'bg-destructive-soft text-destructive',
+};
+
+/** The solid colour of each status, for dots and bars. */
+export const STATUS_DOT = {
+    received: 'bg-primary',
+    in_repair: 'bg-warning',
+    ready: 'bg-success',
+    delivered: 'bg-ink-2',
+    returned: 'bg-destructive',
 };
 
 export const STATUS_LABEL = {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Columns3, List, Plus, Wrench } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Chip, Empty, Loading, PageHeader, SearchBox, StickyTop } from '@/shared/components';
+import { Avatar, Chip, Empty, Loading, LoadError, PageHeader, SearchBox, StickyTop } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { STATUS_LABEL, STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -62,7 +62,7 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
                     </div>
                 )}
             </StickyTop>
-            {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty icon={Wrench} text={q ? 'No repair matches your search.' : 'No repairs here.'}>
+            {query.isError && !rows.length ? <LoadError onRetry={() => query.refetch()} /> : query.isLoading ? <Loading /> : rows.length === 0 ? <Empty icon={Wrench} text={q ? 'No repair matches your search.' : 'No repairs here.'}>
                     {!q && <Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New repair</Button>}
                 </Empty> : (
                 // Phone: one white card with thin lines between rows. Computer: separate cards.
@@ -72,18 +72,18 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
                         <button key={r.id} onClick={() => navigate(`/repairs/${r.id}${params.toString() ? `?${params}` : ''}`, { replace: inSplit && !!selectedId })}
                             aria-current={r.id === selectedId ? 'true' : undefined}
                             className={cn('item-in pressable w-full text-left flex items-center gap-3 px-3.5 py-2.5 lg:lift lg:border lg:rounded-2xl lg:p-4 lg:items-start',
-                                r.id === selectedId ? 'bg-secondary lg:border-primary/50 shadow-[inset_4px_0_0_hsl(var(--primary))]' : 'active:bg-muted lg:bg-card lg:border-border lg:hover:border-primary/40')}>
+                                r.id === selectedId ? 'bg-primary-soft lg:border-primary/40' : 'active:bg-muted lg:bg-card lg:border-border lg:hover:border-primary/40')}>
                             <Avatar name={r.retailer_name || r.customer_name || r.phone_model} />
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-2">
                                     <p className="text-sm truncate"><span className="font-semibold">#{r.token}</span> <span className="font-medium">{r.phone_model}</span></p>
-                                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
+                                    <span className={`inline-flex items-center h-6 px-2.5 text-xs font-semibold rounded-full flex-shrink-0 ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
                                 </div>
                                 <div className="flex justify-between gap-2 text-xs text-muted-foreground mt-0.5">
                                     <span className="truncate">{r.problem} · {r.retailer_name ? `🏪 ${r.retailer_name}` : r.customer_name}</span>
                                     <span className="tabular-nums flex-shrink-0">{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : shortDate(r.created_at)}</span>
                                 </div>
-                                {r.note && r.status === 'in_repair' && <p className="text-xs text-amber-700 mt-0.5 truncate">Note: {r.note}</p>}
+                                {r.note && r.status === 'in_repair' && <p className="text-xs text-warning mt-0.5 truncate">Note: {r.note}</p>}
                             </div>
                         </button>
                     ))}

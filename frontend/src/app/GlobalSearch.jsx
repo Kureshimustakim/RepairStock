@@ -91,7 +91,7 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
                         <p className="px-3 py-4 text-sm text-muted-foreground text-center">{isFetching ? 'Searching…' : `Nothing found for “${dq}”.`}</p>
                     ) : groups.map(({ title, Icon, items }) => (
                         <div key={title} className="pt-2">
-                            <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground">{title.toUpperCase()}</p>
+                            <p className="px-3 pb-1 text-[13px] font-medium text-ink-2">{title}</p>
                             {items.map((item) => {
                                 n += 1;
                                 const i = n;

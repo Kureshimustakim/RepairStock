@@ -72,7 +72,7 @@ export function ShopProfileCard() {
                 <div className="min-w-0">
                     <p className="text-lg lg:text-xl font-semibold truncate">{shop.shop_name || 'Your shop'}</p>
                     <p className="text-sm text-muted-foreground truncate">Shop profile{shop.owner_name ? ` · ${shop.owner_name}` : ''}</p>
-                    {missing.length > 0 && <p className="text-xs text-amber-700 mt-1">Add {missing.join(' and ')}</p>}
+                    {missing.length > 0 && <p className="text-xs text-warning mt-1">Add {missing.join(' and ')}</p>}
                 </div>
                 <Logo src={shop.logo} name={shop.shop_name} size="w-12 h-12 text-base lg:w-16 lg:h-16 lg:text-xl" />
             </button>
@@ -107,10 +107,10 @@ export function ShopProfileCard() {
                             {f.logo && <button type="button" className="text-muted-foreground" onClick={() => setF({ ...f, logo: null })}>Remove logo</button>}
                         </div>
                     </div>
-                    <Field label="Shop name"><Input value={f.shop_name || ''} onChange={set('shop_name')} className="h-10" /></Field>
+                    <Field label="Shop name"><Input value={f.shop_name || ''} onChange={set('shop_name')} /></Field>
                     {PROFILE_FIELDS.map(([key, label, inputMode, placeholder]) => (
                         <Field key={key} label={label}>
-                            <Input value={f[key] || ''} onChange={set(key)} inputMode={inputMode || undefined} placeholder={placeholder} className="h-10" />
+                            <Input value={f[key] || ''} onChange={set(key)} inputMode={inputMode || undefined} placeholder={placeholder} />
                         </Field>
                     ))}
                     <div className="grid grid-cols-2 gap-2 pt-1">

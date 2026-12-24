@@ -69,13 +69,14 @@ export default function StockItem({ row, onClose }) {
                     {/* The numbers, in one strip */}
                     <div className="grid grid-cols-4 rounded-xl border border-border divide-x divide-border text-center">
                         {[
-                            ['In stock', r.count, r.count <= (r.low_limit || 0) && r.low_limit ? 'text-red-700' : ''],
+                            ['In stock', r.count === 0 ? '0 Out' : r.low_limit && r.count <= r.low_limit ? `${r.count} Low` : r.count,
+                                r.count === 0 ? 'text-destructive' : r.low_limit && r.count <= r.low_limit ? 'text-warning' : ''],
                             ['Avg cost', rupee(r.avg_cost)],
                             ['Value', rupee(r.total_cost)],
                             ['Warn at', r.low_limit ? r.low_limit : 'Off', r.low_limit ? '' : 'text-muted-foreground'],
                         ].map(([label, value, cls]) => (
-                            <div key={label} className="py-1.5 px-1 min-w-0">
-                                <p className="text-[11px] text-muted-foreground">{label}</p>
+                            <div key={label} className="py-2 px-1 min-w-0">
+                                <p className="text-xs text-muted-foreground">{label}</p>
                                 <p className={cn('text-[15px] font-semibold tabular-nums truncate', cls)}>{value}</p>
                             </div>
                         ))}
@@ -83,13 +84,13 @@ export default function StockItem({ row, onClose }) {
 
                     {/* Selling price at a glance; tap to see or change it */}
                     <button type="button" onClick={() => setView('price')}
-                        className="pressable flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-left text-sm">
-                        <Tag size={15} className="text-muted-foreground flex-shrink-0" />
+                        className="pressable flex items-center gap-2 rounded-xl bg-muted min-h-11 px-3 py-2 text-left text-sm hover:bg-secondary">
+                        <Tag size={15} className="text-ink-2 flex-shrink-0" aria-hidden="true" />
                         {priceEntry ? (
                             <span className="flex-1 min-w-0 truncate">Retailer <b className="font-semibold tabular-nums">{rupee(priceEntry.retailer.part + priceEntry.retailer.fitting)}</b>
                                 <span className="text-muted-foreground"> · </span>Direct <b className="font-semibold tabular-nums">{rupee(priceEntry.direct.part + priceEntry.direct.fitting)}</b></span>
-                        ) : <span className="flex-1 text-amber-700">{priceLoading ? 'Loading price…' : 'No selling price yet'}</span>}
-                        <ChevronRight size={15} className="text-muted-foreground flex-shrink-0" />
+                        ) : <span className={cn('flex-1', priceLoading ? 'text-muted-foreground' : 'text-warning font-medium')}>{priceLoading ? 'Loading price…' : 'No selling price yet'}</span>}
+                        <ChevronRight size={15} className="text-muted-foreground flex-shrink-0" aria-hidden="true" />
                     </button>
 
                     {/* The six actions */}
@@ -97,8 +98,8 @@ export default function StockItem({ row, onClose }) {
                         {ACTIONS.map(([k, label, Icon]) => (
                             <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
                                 className={cn('pressable flex flex-col items-center justify-center gap-1 h-14 rounded-xl border text-xs font-medium',
-                                    view === k ? 'bg-primary text-primary-foreground border-primary' : 'bg-white border-border text-foreground hover:bg-muted')}>
-                                <Icon size={18} strokeWidth={1.9} />{label}
+                                    view === k ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-border text-foreground hover:bg-muted')}>
+                                <Icon size={18} strokeWidth={1.9} aria-hidden="true" />{label}
                             </button>
                         ))}
                     </div>
@@ -139,7 +140,7 @@ export default function StockItem({ row, onClose }) {
                                 </>
                             ) : (
                                 <>
-                                    <p className="text-sm text-amber-700">No price set yet.</p>
+                                    <p className="text-sm text-warning font-medium">No price set yet.</p>
                                     <Button className="w-full" onClick={() => setPrice(emptyPrice)}>Set price</Button>
                                 </>
                             )}
@@ -150,13 +151,13 @@ export default function StockItem({ row, onClose }) {
                             <CompanyModelFields company={name.company} model={name.model} onChange={(v) => setName({ ...name, ...v })} />
                             {spec.has_mark && (
                                 <Field label="Mark">
-                                    <Input value={name.mark} onChange={(e) => setName({ ...name, mark: e.target.value })} list="edit-marks" className="h-10" />
+                                    <Input value={name.mark} onChange={(e) => setName({ ...name, mark: e.target.value })} list="edit-marks" />
                                     <datalist id="edit-marks">{meta?.marks?.map((m) => <option key={m} value={m} />)}</datalist>
                                 </Field>
                             )}
                             {spec.has_quality && (
                                 <Field label="Quality">
-                                    <Input value={name.quality} onChange={(e) => setName({ ...name, quality: e.target.value })} list="edit-qualities" className="h-10" />
+                                    <Input value={name.quality} onChange={(e) => setName({ ...name, quality: e.target.value })} list="edit-qualities" />
                                     <datalist id="edit-qualities">{meta?.qualities?.map((m) => <option key={m} value={m} />)}</datalist>
                                 </Field>
                             )}
@@ -179,7 +180,7 @@ export default function StockItem({ row, onClose }) {
                                     <AmountInput value={adj.cost || ''} onChange={(v) => setAdj({ ...adj, cost: v })} />
                                 </Field>
                             )}
-                            <Input value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} placeholder="Reason (e.g. counted the shelf)" className="h-10" />
+                            <Input value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} placeholder="Reason (e.g. counted the shelf)" aria-label="Reason" />
                             <p className="text-xs text-muted-foreground">Stock becomes {r.count + adj.sign * (Number(adj.qty) || 0)}. Purchases and sales change stock by themselves.</p>
                             <Button loading={adjust.isPending} className="w-full"
                                 disabled={!(Number(adj.qty) > 0) || (adj.sign === -1 && Number(adj.qty) > r.count) || adjust.isPending} onClick={() => adjust.mutate(bodies.adjust())}>Save correction</Button>
@@ -195,7 +196,7 @@ export default function StockItem({ row, onClose }) {
                                 <span className="text-sm">Pieces</span>
                                 <QtyStepper value={dmg.qty} onChange={(v) => setDmg({ ...dmg, qty: v })} max={r.count} />
                             </div>
-                            <Input value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} placeholder="Reason (e.g. broke while fitting)" className="h-10" />
+                            <Input value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} placeholder="Reason (e.g. broke while fitting)" aria-label="Reason" />
                             {dmg.state === 'waiting' && (
                                 <Field label="Supplier who will replace it">
                                     <ChooseButton value={supplier?.name} placeholder="Choose supplier" onClick={() => setPicker(true)} />
@@ -208,9 +209,9 @@ export default function StockItem({ row, onClose }) {
                     {view === 'history' && (
                         <div className="divide-y divide-border text-sm -mt-1">
                             {history.length === 0 ? <p className="text-muted-foreground py-2">No history.</p> : history.map((h) => (
-                                <div key={h.id} className="py-1.5 flex justify-between gap-2">
+                                <div key={h.id} className="py-2 flex justify-between gap-3">
                                     <div className="min-w-0"><p className="font-medium">{REASON[h.reason] || h.reason}</p><p className="text-xs text-muted-foreground truncate">{dateTime(h.created_at)}{h.note ? ` · ${h.note}` : ''}</p></div>
-                                    <div className="text-right"><p className={`font-semibold tabular-nums ${h.qty > 0 ? 'text-green-700' : 'text-red-700'}`}>{h.qty > 0 ? '+' : ''}{h.qty}</p><p className="text-xs text-muted-foreground">= {h.count_after}</p></div>
+                                    <div className="text-right flex-shrink-0"><p className={cn('font-semibold tabular-nums', h.qty > 0 ? 'text-success' : 'text-destructive')}>{h.qty > 0 ? `+${h.qty}` : `−${Math.abs(h.qty)}`}</p><p className="text-xs text-muted-foreground tabular-nums">Left {h.count_after}</p></div>
                                 </div>
                             ))}
                         </div>

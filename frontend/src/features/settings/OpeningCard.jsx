@@ -14,7 +14,7 @@ export function OpeningCard() {
     return (
         <div>
             <p className="text-xs text-muted-foreground mb-3">Money in hand on the day you start using the app. Supplier balances go in when you add each supplier (Suppliers → Add → Opening balance), or by importing the suppliers file above.</p>
-            {data.locked && <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">You already have entries, so a change here is saved as a correction for the difference. The first opening entry stays in the history.</p>}
+            {data.locked && <p className="text-xs text-warning bg-warning-soft border border-warning/25 rounded-lg p-2 mb-3">You already have entries, so a change here is saved as a correction for the difference. The first opening entry stays in the history.</p>}
             <div className="grid grid-cols-2 gap-3">
                 <Field label="Opening Cash"><AmountInput value={f.cash} onChange={(v) => setF({ ...f, cash: v })} /></Field>
                 <Field label="Opening GPay"><AmountInput value={f.gpay} onChange={(v) => setF({ ...f, gpay: v })} /></Field>

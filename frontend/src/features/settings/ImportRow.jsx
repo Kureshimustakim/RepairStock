@@ -41,7 +41,7 @@ export function ImportRow({ kind, label }) {
                 </div>
             </div>
             {errors.length > 0 && (
-                <ul className="mt-2 text-xs text-red-700 space-y-0.5 list-disc pl-4">{errors.map((e) => <li key={e}>{e}</li>)}</ul>
+                <ul className="mt-2 text-xs text-destructive space-y-0.5 list-disc pl-4">{errors.map((e) => <li key={e}>{e}</li>)}</ul>
             )}
         </div>
     );

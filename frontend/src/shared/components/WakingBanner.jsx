@@ -9,7 +9,7 @@ export default function WakingBanner() {
     if (!slow) return null;
     return (
         <div role="status" aria-live="polite"
-            className="fixed top-0 inset-x-0 z-[100] flex items-center justify-center gap-2 px-3 py-2 bg-amber-100 text-amber-900 text-sm font-medium shadow">
+            className="fixed top-0 inset-x-0 z-[100] flex items-center justify-center gap-2 px-3 py-2 bg-warning-soft text-warning text-sm font-medium shadow">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             Server is waking up — this can take up to a minute…
         </div>

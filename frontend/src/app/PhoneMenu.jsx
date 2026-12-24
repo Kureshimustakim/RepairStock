@@ -3,7 +3,7 @@ import { Download, LogOut, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
 import { BrandMark } from '@/shared/components';
 import { useHomeSummary } from '@/features/home/api';
-import { rupee, rupeeShort } from '@/shared/lib/format';
+import { rupee } from '@/shared/lib/format';
 import { backupText, useBackup, useBackupStatus } from '@/shared/api/queries';
 import { APP_VERSION } from '@/shared/config';
 import { downloadUpdate, installDownloaded, useAppUpdate, useUpdateProgress } from '@/shared/native/appUpdate';
@@ -38,9 +38,9 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
         const open = home.repairs.received + home.repairs.in_repair + home.repairs.ready;
         switch (name) {
             case 'Repairs': return open ? [`${open} open`, ''] : null;
-            case 'Stock': return home.low_stock.count ? [`${home.low_stock.count} low`, 'text-amber-700'] : null;
-            case 'Retailers': return [`${rupeeShort(home.to_collect.total)} to get`, home.to_collect.total > 0 ? 'text-red-700' : ''];
-            case 'Suppliers': return home.to_pay != null ? [`${rupeeShort(home.to_pay)} to pay`, ''] : null;
+            case 'Stock': return home.low_stock.count ? [`${home.low_stock.count} low`, 'text-warning'] : null;
+            case 'Retailers': return [`${rupee(home.to_collect.total)} to get`, ''];
+            case 'Suppliers': return home.to_pay != null ? [`${rupee(home.to_pay)} to pay`, ''] : null;
             case 'Money': return [rupee(home.money.cash + home.money.gpay), ''];
             default: return null;
         }
@@ -52,7 +52,7 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
         return (
             <NavLink key={href} to={href} replace end={href === '/'}
                 className={cn('pressable flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium',
-                    on ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted')}>
+                    on ? 'bg-primary-soft text-primary' : 'text-foreground hover:bg-muted')}>
                 <Icon size={18} strokeWidth={1.9} className={on ? 'text-white/85' : 'text-muted-foreground'} />
                 <span className="flex-1 truncate">{LABEL[name] || name}</span>
                 {h && <span className={cn('text-xs tabular-nums', on ? 'text-white/80' : h[1] || 'text-muted-foreground')}>{h[0]}</span>}
@@ -77,7 +77,7 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="right" aria-describedby={undefined}
-                className="w-[300px] max-w-[85vw] p-0 bg-white flex flex-col gap-0 [&>button.absolute]:hidden">
+                className="w-[300px] max-w-[85vw] p-0 bg-card flex flex-col gap-0 [&>button.absolute]:hidden">
                 {/* The shop: tap to open its profile in Settings */}
                 <div className="flex items-center gap-2.5 pl-4 pr-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-3.5 border-b border-border">
                     <button type="button" onClick={() => navigate('/settings', { replace: true })} className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
@@ -95,7 +95,7 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
                 <nav aria-label="Pages" className="flex-1 overflow-y-auto px-2.5 py-1.5">
                     {GROUPS.map(([group, names]) => (
                         <div key={group}>
-                            <p className="text-[10.5px] tracking-wider font-semibold text-muted-foreground/80 px-2 pt-3 pb-1 uppercase">{group}</p>
+                            <p className="text-[13px] font-medium text-ink-2 px-2 pt-3 pb-1">{group}</p>
                             {names.map((n) => page(n)).filter(Boolean).map(row)}
                         </div>
                     ))}
@@ -103,19 +103,19 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
 
                 <div className="border-t border-border px-2.5 pt-2 pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
                     {settings && row(settings)}
-                    <div className="flex items-center gap-3 h-11 pl-3 pr-1">
-                        <Download size={18} strokeWidth={1.9} className="text-muted-foreground" />
+                    <div className="flex items-center gap-3 min-h-12 pl-3 pr-2">
+                        <Download size={18} strokeWidth={1.9} className="text-muted-foreground" aria-hidden="true" />
                         <span className="flex-1 min-w-0 text-sm font-medium leading-tight">Backup
-                            <span className={cn('block text-[11.5px] font-normal', neverBacked || backup?.days >= 7 ? 'text-amber-700' : 'text-muted-foreground')}>{backupText(backup)}</span>
+                            <span className={cn('block text-xs font-normal', neverBacked || backup?.days >= 7 ? 'text-warning' : 'text-muted-foreground')}>{backupText(backup)}</span>
                         </span>
-                        <button type="button" onClick={makeBackup} className="pressable h-8 px-3 rounded-full bg-primary text-primary-foreground text-xs font-semibold">Back up</button>
+                        <button type="button" onClick={makeBackup} className="pressable h-9 px-3.5 rounded-xl bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90">Back up</button>
                     </div>
-                    <button type="button" onClick={logout} className="pressable w-full flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium text-red-700 hover:bg-red-50">
+                    <button type="button" onClick={logout} className="pressable w-full flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium text-destructive hover:bg-destructive-soft">
                         <LogOut size={18} strokeWidth={1.9} /> Logout
                     </button>
                     <div className="flex items-center justify-between px-3 pt-1.5 text-[11.5px] text-muted-foreground">
                         <span>RepairStock {APP_VERSION === 'dev' ? '' : APP_VERSION}</span>
-                        {latest ? updateAction() : checked ? <span className="text-green-700">Up to date</span> : null}
+                        {latest ? updateAction() : checked ? <span className="text-success">Up to date</span> : null}
                     </div>
                 </div>
             </SheetContent>

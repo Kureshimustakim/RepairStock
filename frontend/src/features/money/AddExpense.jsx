@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, Card, DateField, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
-import { cn } from '@/shared/lib/utils';
+import { AmountInput, Card, Chip, DateField, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { rupee, toPaise, todayISO } from '@/shared/lib/format';
 import { useMeta } from '@/shared/api/queries';
 import { useAddExpense } from '@/features/money/api';
@@ -28,21 +27,24 @@ export default function AddExpense() {
                     <Field label="Category">
                         <div className="flex flex-wrap gap-1.5">
                             {meta?.expense_categories?.map((c) => (
-                                <button key={c} type="button" onClick={() => setCategory(c)}
-                                    className={cn('h-8 px-3 rounded-full border text-[13px] font-medium', category === c ? 'bg-primary text-primary-foreground border-primary' : 'bg-white border-border text-foreground hover:bg-muted')}>{c}</button>
+                                <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>
                             ))}
                         </div>
                     </Field>
                     <Field label="Amount"><AmountInput value={amount} onChange={setAmount} /></Field>
                     <ModeToggle value={mode} onChange={setMode} />
                     <Field label={category === 'School fee' ? 'Note (whose fee, which month)' : 'Note (optional)'}>
-                        <Input value={note} onChange={(e) => setNote(e.target.value)} className="h-10" />
+                        <Input value={note} onChange={(e) => setNote(e.target.value)} />
                     </Field>
                     <Field label="Date"><DateField value={date} onChange={setDate} max={todayISO()} title="Expense date" /></Field>
                     <SaveBar>
                         <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!category || !(paise > 0) || save.isPending} onClick={async () => { if (await confirmBalance(mode, paise)) save.mutate({ category, amount: paise, mode, note, date }); }}>
                             Save {paise > 0 ? rupee(paise) : ''}
                         </Button>
+                        {/* A turned-off Save says what is missing */}
+                        {!save.isPending && (!category || !(paise > 0)) && (
+                            <p className="text-[13px] text-muted-foreground text-center mt-2">{!category ? 'Choose a category to save.' : 'Enter the amount to save.'}</p>
+                        )}
                     </SaveBar>
                 </div>
             </Card>

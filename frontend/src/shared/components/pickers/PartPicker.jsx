@@ -86,14 +86,14 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
                                         <span className="flex items-center gap-2.5 min-w-0">
                                             {multi && (
                                                 <span aria-hidden="true" className={cn('w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0',
-                                                    sel || isTaken ? 'bg-primary border-primary text-primary-foreground' : 'border-input bg-white')}>
+                                                    sel || isTaken ? 'bg-primary border-primary text-primary-foreground' : 'border-input bg-card')}>
                                                     {(sel || isTaken) && <Check size={13} strokeWidth={3} />}
                                                 </span>
                                             )}
                                             <span className="min-w-0">
                                                 <span className="block text-sm font-medium truncate">{row.label}</span>
                                                 {isTaken ? <span className="text-xs text-muted-foreground">Added</span> : priceFor ? (
-                                                    <span className={`text-xs ${row.price ? 'text-muted-foreground' : 'text-amber-700'}`}>
+                                                    <span className={`text-xs ${row.price ? 'text-muted-foreground' : 'text-warning'}`}>
                                                         {row.price ? `Price ${rupee(row.price)}` : 'No price set (add in Prices)'}
                                                     </span>
                                                 ) : <span className="text-xs text-muted-foreground">{sel ? `${row.count} in stock · ` : ''}Avg cost {rupee(row.avg_cost)}</span>}
@@ -103,7 +103,7 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
                                             <QtyStepper value={sel.qty} onChange={(v) => setQty(row.id, v)} onBelowMin={() => unpick(row.id)}
                                                 max={limitToStock ? row.count : undefined} />
                                         ) : (
-                                            <span className={`text-sm font-medium tabular-nums flex-shrink-0 ${row.count === 0 ? 'text-red-700' : ''}`}>{row.count} pcs</span>
+                                            <span className={`text-sm font-medium tabular-nums flex-shrink-0 ${row.count === 0 ? 'text-destructive' : ''}`}>{row.count} pcs</span>
                                         )}
                                     </div>
                                 );

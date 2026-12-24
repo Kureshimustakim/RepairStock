@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Inbox, Menu } from 'lucide-react';
+import { ArrowLeft, CloudOff, Inbox, Menu, RotateCw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { goBack } from '@/shared/native/backNav';
 import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
@@ -17,14 +17,14 @@ export function PageHeader({ title, subtitle, back, actions }) {
                     <button
                         aria-label="Back"
                         onClick={() => (typeof back === 'string' ? navigate(back, { replace: true }) : goBack(navigate, location.pathname))}
-                        className="pressable -ml-2 w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted flex-shrink-0"
+                        className="pressable -ml-2.5 w-11 h-11 flex items-center justify-center rounded-full hover:bg-muted flex-shrink-0"
                     >
                         <ArrowLeft size={20} />
                     </button>
                 )}
                 <div className="min-w-0">
-                    <h1 className="text-xl lg:text-2xl font-semibold lg:font-bold tracking-tight text-foreground truncate leading-tight">{title}</h1>
-                    {subtitle && <p className="text-xs lg:text-sm text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
+                    <h1 className="text-xl lg:text-2xl font-semibold tracking-[-0.01em] text-foreground truncate leading-tight">{title}</h1>
+                    {subtitle && <p className="text-[13px] text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
                 </div>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
@@ -60,7 +60,7 @@ export function BrandLine({ children }) {
 export function MenuButton({ onClick }) {
     return (
         <button aria-label="Menu" onClick={onClick}
-            className="lg:hidden pressable w-9 h-9 -mr-1.5 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted">
+            className="lg:hidden pressable w-11 h-11 -mr-2.5 flex items-center justify-center rounded-full text-ink-2 hover:bg-muted">
             <Menu size={21} />
         </button>
     );
@@ -68,15 +68,57 @@ export function MenuButton({ onClick }) {
 
 export function Card({ title, action, children, className }) {
     return (
-        <section className={cn('item-in bg-card border border-border rounded-2xl p-3.5 lg:p-4', className)}>
+        <section className={cn('item-in bg-card border border-border rounded-2xl p-4 lg:p-5', className)}>
             {(title || action) && (
-                <div className="flex items-center justify-between mb-2.5 lg:mb-3">
-                    {title && <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>}
+                <div className="flex items-center justify-between gap-3 mb-3">
+                    {title && <h2 className="text-base font-semibold text-foreground">{title}</h2>}
                     {action}
                 </div>
             )}
             {children}
         </section>
+    );
+}
+
+/** Small pill label (DESIGN.md badges). tone: neutral, accent, success, warning, danger. */
+const BADGE_TONE = {
+    neutral: 'bg-muted text-ink-2',
+    accent: 'bg-primary-soft text-primary',
+    success: 'bg-success-soft text-success',
+    warning: 'bg-warning-soft text-warning',
+    danger: 'bg-destructive-soft text-destructive',
+};
+export function Badge({ tone = 'neutral', className, children }) {
+    return (
+        <span className={cn('inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-xs font-semibold whitespace-nowrap', BADGE_TONE[tone], className)}>
+            {children}
+        </span>
+    );
+}
+
+/** Stock level for a low part: "0 Out" (none left) or "3 Low", a word as well as a colour. */
+export function StockLevel({ count, className }) {
+    return count === 0
+        ? <Badge tone="danger" className={cn('tabular-nums', className)}>0 Out</Badge>
+        : <Badge tone="warning" className={cn('tabular-nums', className)}>{count} Low</Badge>;
+}
+
+/** In place of a screen or card whose data could not be loaded: says so and offers Retry. */
+export function LoadError({ onRetry, text = "Couldn't load this." }) {
+    return (
+        <div role="alert" className="fade-in flex flex-col items-center text-center py-10 px-4">
+            <span className="w-14 h-14 rounded-full bg-destructive-soft text-destructive flex items-center justify-center mb-3">
+                <CloudOff size={24} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <p className="text-[15px] font-medium">{text}</p>
+            <p className="text-sm text-muted-foreground mt-0.5">Check the internet and try again.</p>
+            {onRetry && (
+                <button type="button" onClick={() => onRetry()}
+                    className="pressable mt-4 h-11 lg:h-10 px-5 rounded-xl border border-input bg-card text-sm font-medium inline-flex items-center gap-2 hover:bg-muted">
+                    <RotateCw size={16} aria-hidden="true" /> Retry
+                </button>
+            )}
+        </div>
     );
 }
 
@@ -103,7 +145,7 @@ export function Loading({ text = 'Loading...', rows = 4 }) {
 export function Empty({ text, icon: Icon = Inbox, children }) {
     return (
         <div className="fade-in flex flex-col items-center text-center py-12 px-4">
-            <span className="w-16 h-16 rounded-full bg-secondary text-primary flex items-center justify-center mb-3">
+            <span className="w-16 h-16 rounded-full bg-muted text-ink-2 flex items-center justify-center mb-3">
                 <Icon size={28} strokeWidth={1.75} aria-hidden="true" />
             </span>
             <p className="text-sm text-muted-foreground max-w-xs">{text}</p>
@@ -116,7 +158,7 @@ export function Empty({ text, icon: Icon = Inbox, children }) {
 export function Avatar({ name = '', icon: Icon, className }) {
     const letters = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
     return (
-        <span aria-hidden="true" className={cn(!/\bw-\d/.test(className || '') && 'w-9 h-9 text-xs lg:w-10 lg:h-10 lg:text-sm', 'rounded-full bg-secondary text-primary font-semibold flex items-center justify-center flex-shrink-0', className)}>
+        <span aria-hidden="true" className={cn(!/\bw-\d/.test(className || '') && 'w-9 h-9 text-xs lg:w-10 lg:h-10 lg:text-sm', 'rounded-full bg-muted text-ink-2 font-semibold flex items-center justify-center flex-shrink-0', className)}>
             {Icon ? <Icon size={18} /> : letters}
         </span>
     );

@@ -23,12 +23,12 @@ export function CompanyModelFields({ company, model, onChange, disabled = false,
         <div className="grid grid-cols-2 gap-2">
             <Field label="Company">
                 <Input value={company} onChange={(e) => onChange({ company: e.target.value, model })} list="companies-list"
-                    placeholder="e.g. Vivo" className="h-10" disabled={disabled} autoFocus={autoFocus} />
+                    placeholder="e.g. Vivo" disabled={disabled} autoFocus={autoFocus} />
                 <datalist id="companies-list">{meta?.companies?.map((c) => <option key={c} value={c} />)}</datalist>
             </Field>
             <Field label="Model">
                 <Input value={model} onChange={(e) => onChange({ company, model: e.target.value })} list="models-list"
-                    placeholder="e.g. Y200" className="h-10" disabled={disabled} />
+                    placeholder="e.g. Y200" disabled={disabled} />
                 <datalist id="models-list">{models.map((m) => <option key={m.id} value={m.model} />)}</datalist>
             </Field>
         </div>

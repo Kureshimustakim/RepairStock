@@ -156,7 +156,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                             <button onClick={() => { shopMenu.setOpen(false); setHelp(true); }} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium hover:bg-muted text-left">
                                 <Keyboard size={16} /> Keyboard shortcuts <kbd className="ml-auto font-sans text-[11px] font-medium border border-border rounded-md px-1.5 bg-muted">?</kbd>
                             </button>
-                            <button onClick={onLogout} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium text-destructive hover:bg-red-50 text-left"><LogOut size={16} /> Logout</button>
+                            <button onClick={onLogout} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium text-destructive hover:bg-destructive-soft text-left"><LogOut size={16} /> Logout</button>
                         </div>
                     )}
                 </div>

@@ -37,7 +37,7 @@ export default function BillView({ kind }) {
     return (
         <div className="max-w-2xl space-y-4">
             <PageHeader title={`${isSale ? 'Bill' : 'Purchase'} #${bill.bill_no}`} subtitle={`${isSale ? bill.retailer_name : bill.supplier_name} · ${dateTime(bill.created_at)}`} back
-                actions={cancelled && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-red-100 text-red-700">Cancelled</span>} />
+                actions={cancelled && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-destructive-soft text-destructive">Cancelled</span>} />
             <Card>
                 {bill.bill_ref && <p className="text-sm text-muted-foreground mb-2">Supplier bill no. {bill.bill_ref}</p>}
                 <div className="divide-y divide-border">

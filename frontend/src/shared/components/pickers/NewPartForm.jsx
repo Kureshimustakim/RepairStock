@@ -53,25 +53,25 @@ export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = 
             <CompanyModelFields company={f.company} model={f.model} autoFocus onChange={(v) => setF({ ...f, ...v })} />
             {spec.has_mark && (
                 <Field label="Mark">
-                    <Input value={f.mark} onChange={set('mark')} list="marks-list" placeholder="e.g. Mercury" className="h-10" />
+                    <Input value={f.mark} onChange={set('mark')} list="marks-list" placeholder="e.g. Mercury" />
                     <datalist id="marks-list">{meta?.marks?.map((m) => <option key={m} value={m} />)}</datalist>
                 </Field>
             )}
             {spec.has_quality && (
                 <Field label="Quality">
-                    <Input value={f.quality} onChange={set('quality')} list="qualities-list" placeholder="e.g. AAA, OLED" className="h-10" />
+                    <Input value={f.quality} onChange={set('quality')} list="qualities-list" placeholder="e.g. AAA, OLED" />
                     <datalist id="qualities-list">{meta?.qualities?.map((m) => <option key={m} value={m} />)}</datalist>
                 </Field>
             )}
             <div className="grid grid-cols-3 gap-2">
-                <Field label="Low limit"><Input value={f.low_limit} onChange={set('low_limit')} inputMode="numeric" placeholder="0" className="h-10" /></Field>
-                {withCount && <Field label="Count now"><Input value={f.count} onChange={set('count')} inputMode="numeric" placeholder="0" className="h-10" /></Field>}
-                {withCount && <Field label="Cost / piece ₹"><Input value={f.unit_cost} onChange={set('unit_cost')} inputMode="decimal" placeholder="0" className="h-10" /></Field>}
+                <Field label="Low limit"><Input value={f.low_limit} onChange={set('low_limit')} inputMode="numeric" placeholder="0" /></Field>
+                {withCount && <Field label="Count now"><Input value={f.count} onChange={set('count')} inputMode="numeric" placeholder="0" /></Field>}
+                {withCount && <Field label="Cost / piece ₹"><Input value={f.unit_cost} onChange={set('unit_cost')} inputMode="decimal" placeholder="0" /></Field>}
             </div>
             <div className="rounded-xl border border-border p-3 space-y-2">
                 <p className="font-medium text-sm">Selling price <span className="font-normal text-muted-foreground">(optional)</span></p>
                 {existing && !priceTouched && (
-                    <p className="text-xs text-green-700">Price already set for {[f.company, f.model, spec.label, spec.has_quality ? f.quality : ''].filter(Boolean).join(' ')}. Change it if needed.</p>
+                    <p className="text-xs text-success">Price already set for {[f.company, f.model, spec.label, spec.has_quality ? f.quality : ''].filter(Boolean).join(' ')}. Change it if needed.</p>
                 )}
                 <PriceFields value={price} onChange={(v) => { setPrice(v); setPriceTouched(true); }} />
                 <p className="text-xs text-muted-foreground">One price for every mark of this model{spec.has_quality ? ' and quality' : ''}. Leave empty to add it later.</p>

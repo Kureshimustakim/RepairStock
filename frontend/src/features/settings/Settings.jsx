@@ -63,8 +63,8 @@ export default function Settings({ onLogout }) {
                                     </span>
                                 </button>
                             ))}
-                            <button type="button" onClick={onLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left hover:bg-red-50 text-destructive">
-                                <span className="w-9 h-9 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0"><LogOut size={18} /></span>
+                            <button type="button" onClick={onLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left hover:bg-destructive-soft text-destructive">
+                                <span className="w-9 h-9 rounded-full bg-destructive-soft flex items-center justify-center flex-shrink-0"><LogOut size={18} /></span>
                                 <span className="font-medium text-sm">Logout</span>
                             </button>
                         </nav>
@@ -93,7 +93,7 @@ export default function Settings({ onLogout }) {
                     <Section key={key} icon={icon} title={title} subtitle={subtitle}>{body}</Section>
                 ))}
                 <button type="button" onClick={onLogout} className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/50 text-destructive">
-                    <span className="w-9 h-9 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0"><LogOut size={18} /></span>
+                    <span className="w-9 h-9 rounded-full bg-destructive-soft flex items-center justify-center flex-shrink-0"><LogOut size={18} /></span>
                     <span className="font-medium">Logout</span>
                 </button>
             </div>

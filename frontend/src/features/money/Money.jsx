@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeftRight, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-react';
+import { ArrowLeftRight, Banknote, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Card, Chip, DateRangeField, Empty, Field, Loading, ModeToggle, PageHeader, rangeText } from '@/shared/components';
+import { AmountInput, Badge, Card, Chip, DateRangeField, Empty, Field, Loading, LoadError, ModeToggle, PageHeader, rangeText } from '@/shared/components';
 import { useSort } from '@/shared/hooks/useSort';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
@@ -18,6 +18,24 @@ const PURPOSE = {
     supplier_payment: 'Supplier payment', expense: 'Expense', opening: 'Opening balance', opening_fix: 'Opening balance corrected', reversal: 'Cancelled',
     owner_in: 'Owner added money', owner_out: 'Owner took money', transfer: 'Transfer',
 };
+
+/** Two choices side by side (like the Cash / GPay switch). */
+function TwoWay({ label, options, value, onChange }) {
+    return (
+        <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
+            {options.map(([key, text]) => (
+                <button key={key} type="button" role="radio" aria-checked={value === key} onClick={() => onChange(key)}
+                    className={cn('h-11 lg:h-10 rounded-xl border text-sm font-medium transition-colors',
+                        value === key ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-input hover:bg-muted')}>{text}</button>
+            ))}
+        </div>
+    );
+}
+
+/** Under a turned-off Save button: what is still missing. */
+function Missing({ text }) {
+    return text ? <p className="text-[13px] text-muted-foreground text-center mt-2">{text}</p> : null;
+}
 
 /** Owner's own money in or out of Cash / GPay. */
 function OwnerMoneyDialog({ open, onOpenChange }) {
@@ -33,17 +51,15 @@ function OwnerMoneyDialog({ open, onOpenChange }) {
             <DialogContent className="sm:max-w-sm">
                 <DialogHeader><DialogTitle>Owner money</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-2">
-                        {[['in', 'Add money'], ['out', 'Take money']].map(([key, label]) => (
-                            <button key={key} type="button" onClick={() => setF({ ...f, direction: key })}
-                                className={cn('h-10 rounded-xl border text-sm font-medium', f.direction === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-muted')}>{label}</button>
-                        ))}
-                    </div>
-                    <p className="text-xs text-muted-foreground">{f.direction === 'in' ? 'Your own money put into the shop.' : 'Money you take out of the shop for yourself.'} Not counted as income or expense.</p>
+                    <TwoWay label="Add or take money" options={[['in', 'Add money'], ['out', 'Take money']]} value={f.direction} onChange={(direction) => setF({ ...f, direction })} />
+                    <p className="text-[13px] text-muted-foreground">{f.direction === 'in' ? 'Your own money put into the shop.' : 'Money you take out of the shop for yourself.'} Not counted as income or expense.</p>
                     <ModeToggle value={f.mode} onChange={(mode) => setF({ ...f, mode })} />
                     <Field label="Amount"><AmountInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} /></Field>
-                    <Field label="Note (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className="h-10" /></Field>
-                    <Button loading={save.isPending} className="w-full h-10" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save</Button>
+                    <Field label="Note (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+                    <div>
+                        <Button loading={save.isPending} className="w-full" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save</Button>
+                        <Missing text={!(amount > 0) && 'Enter the amount to save.'} />
+                    </div>
                 </div>
             </DialogContent>
         </Dialog>
@@ -64,25 +80,24 @@ function TransferDialog({ open, onOpenChange }) {
             <DialogContent className="sm:max-w-sm">
                 <DialogHeader><DialogTitle>Transfer</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-2">
-                        {[['cash', 'Cash → GPay'], ['gpay', 'GPay → Cash']].map(([key, label]) => (
-                            <button key={key} type="button" onClick={() => setF({ ...f, from_mode: key })}
-                                className={cn('h-10 rounded-xl border text-sm font-medium', f.from_mode === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-muted')}>{label}</button>
-                        ))}
-                    </div>
-                    <p className="text-xs text-muted-foreground">{f.from_mode === 'cash' ? 'Cash deposited into the bank / GPay.' : 'Money withdrawn from the bank as cash.'}</p>
+                    <TwoWay label="Which way" options={[['cash', 'Cash → GPay'], ['gpay', 'GPay → Cash']]} value={f.from_mode} onChange={(from_mode) => setF({ ...f, from_mode })} />
+                    <p className="text-[13px] text-muted-foreground">{f.from_mode === 'cash' ? 'Cash deposited into the bank / GPay.' : 'Money withdrawn from the bank as cash.'}</p>
                     <Field label="Amount"><AmountInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} /></Field>
-                    <Field label="Note (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className="h-10" /></Field>
-                    <Button loading={save.isPending} className="w-full h-10" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save transfer</Button>
+                    <Field label="Note (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+                    <div>
+                        <Button loading={save.isPending} className="w-full" disabled={!(amount > 0) || save.isPending} onClick={submit}>Save transfer</Button>
+                        <Missing text={!(amount > 0) && 'Enter the amount to save.'} />
+                    </div>
                 </div>
             </DialogContent>
         </Dialog>
     );
 }
 
-// "Where the money went" bar: fixed colour order (checked for colour blindness); the rest is grey
-const OUT_COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'];
-
+// "Where the money went" bar: cobalt and ink shades (not the green / amber / red
+// that mean good / warning / problem). Every part also has its name and amount.
+const OUT_COLOURS = ['hsl(var(--primary))', 'hsl(var(--foreground))', 'hsl(var(--primary) / 0.55)', 'hsl(var(--ink-2) / 0.55)', 'hsl(var(--primary) / 0.25)'];
+const REST_COLOUR = 'hsl(var(--input))';
 
 /** Computer: money in hand and one bar showing where the money went in these
  * dates (added up on the server, so every entry counts, not just those loaded). */
@@ -96,14 +111,14 @@ function MoneyHero({ summary, rangeLabel }) {
     const sorted = Object.entries(groups).sort((a, b) => b[1] - a[1]);
     const parts = sorted.slice(0, 5).map(([label, value], i) => ({ label, value, colour: OUT_COLOURS[i] }));
     const rest = sorted.slice(5).reduce((s, [, v]) => s + v, 0);
-    if (rest > 0) parts.push({ label: 'Everything else', value: rest, colour: '#a3a3a3' });
+    if (rest > 0) parts.push({ label: 'Everything else', value: rest, colour: REST_COLOUR });
     const out = parts.reduce((s, p) => s + p.value, 0);
     return (
-        <section className="item-in bg-card rounded-3xl p-6 grid grid-cols-[minmax(220px,auto)_1fr] gap-10 items-center">
+        <section className="item-in bg-card border border-border rounded-2xl p-6 grid grid-cols-[minmax(220px,auto)_1fr] gap-10 items-center">
             <div>
-                <p className="text-xs text-muted-foreground font-medium">Cash + GPay in hand</p>
-                <p className={cn('text-5xl font-bold tabular-nums tracking-tight mt-1', balanceClass(inHand))}>{rupee(inHand)}</p>
-                <p className="text-sm text-muted-foreground mt-1">Cash {rupee(summary.modes.cash.balance)} · GPay {rupee(summary.modes.gpay.balance)}</p>
+                <p className="text-[13px] text-muted-foreground font-medium">Cash + GPay in hand</p>
+                <p className={cn('text-4xl leading-[44px] font-bold tabular-nums tracking-[-0.02em] mt-0.5', balanceClass(inHand), inHand === 0 && 'text-muted-foreground')}>{rupee(inHand)}</p>
+                <p className="text-sm text-ink-2 mt-1 tabular-nums">Cash {rupee(summary.modes.cash.balance)} · GPay {rupee(summary.modes.gpay.balance)}</p>
             </div>
             <div className="min-w-0">
                 <div className="flex items-baseline justify-between mb-2">
@@ -116,9 +131,9 @@ function MoneyHero({ summary, rangeLabel }) {
                     </div>
                     <div className="flex flex-wrap gap-x-5 gap-y-1.5 mt-3">
                         {parts.map((p) => (
-                            <span key={p.label} className="flex items-center gap-1.5 text-xs">
+                            <span key={p.label} className="flex items-center gap-1.5 text-[13px]">
                                 <span className="w-2.5 h-2.5 rounded-full" style={{ background: p.colour }} aria-hidden="true" />
-                                <span className="text-muted-foreground">{p.label}</span> <b className="tabular-nums">{rupee(p.value)}</b>
+                                <span className="text-ink-2">{p.label}</span> <b className="tabular-nums font-semibold">{rupee(p.value)}</b>
                             </span>
                         ))}
                     </div>
@@ -128,12 +143,34 @@ function MoneyHero({ summary, rangeLabel }) {
     );
 }
 
+/** Money in: green with +. Money out: ink with a real minus sign (not red: going out is normal). */
+function EntryAmount({ p, className }) {
+    const cancelled = p.reversed || p.reversal_of;
+    return (
+        <span className={cn('font-semibold tabular-nums whitespace-nowrap', cancelled ? 'text-muted-foreground' : p.direction === 'in' ? 'text-success' : 'text-foreground', p.reversed && 'line-through', className)}>
+            {p.direction === 'in' ? '+' : '−'}{rupee(p.amount)}
+        </span>
+    );
+}
+
+/** One money figure in the Cash / GPay cards: grey when nothing moved. */
+function Figure({ value, tone, strong }) {
+    return (
+        <span className={cn('text-right tabular-nums', strong && 'font-bold text-[15px]', value === 0 ? 'text-muted-foreground' : tone)}>{rupee(value)}</span>
+    );
+}
+
+const ACTIONS = [
+    ['supplier', 'Pay supplier', Truck], ['expense', 'Expense', ReceiptIndianRupee],
+    ['owner', 'Owner money', Wallet], ['transfer', 'Transfer', ArrowLeftRight],
+];
+
 export default function Money() {
     const navigate = useNavigate();
     const [from, setFrom] = useState(monthStartISO());
     const [to, setTo] = useState(todayISO());
     const [mode, setMode] = useState('');
-    const { data: summary, isLoading } = useMoneySummary({ from, to });
+    const { data: summary, isLoading, isError, refetch } = useMoneySummary({ from, to });
     const list = usePayments({ from, to, mode });
     const payments = list.data?.pages.flat() ?? [];
     const cancel = useCancelPayment('Cancelled with a reversing entry');
@@ -147,31 +184,51 @@ export default function Money() {
     }, ['what', 'party', 'mode']);
     const askCancel = async (p) => (await askConfirm({ title: 'Cancel this entry?', message: 'A reversing entry will be added and the balance goes back. The original stays in history.', confirmText: 'Cancel entry' })) && cancel.mutate(p.id);
     const canCancel = (p) => p.ref_type === 'payment' && !p.reversed && !p.reversal_of;
+    const runAction = {
+        supplier: () => navigate('/payments/pay-supplier'), expense: () => navigate('/expenses/new'),
+        owner: () => setOwnerOpen(true), transfer: () => setTransferOpen(true),
+    };
+    const cancelButton = (p) => (
+        <button className="pressable h-9 px-2.5 -mr-2.5 rounded-lg text-[13px] text-destructive font-medium inline-flex items-center gap-1 hover:bg-destructive-soft"
+            aria-label={`Cancel ${what(p)} ${rupee(p.amount)}`} onClick={() => askCancel(p)}>
+            <X size={14} aria-hidden="true" /> Cancel
+        </button>
+    );
+    const cancelledBadge = (p) => (p.reversed ? <Badge className="ml-1.5 align-middle">Cancelled</Badge> : null);
 
     return (
         <div className="space-y-3 lg:space-y-4">
             <PageHeader title="Money" subtitle="Cash and GPay" />
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <Button variant="outline" onClick={() => navigate('/payments/pay-supplier')}><Truck className="w-4 h-4 mr-1" /> Pay supplier</Button>
-                <Button variant="outline" onClick={() => navigate('/expenses/new')}><ReceiptIndianRupee className="w-4 h-4 mr-1" /> Expense</Button>
-                <Button variant="outline" onClick={() => setOwnerOpen(true)}><Wallet className="w-4 h-4 mr-1" /> Owner money</Button>
-                <Button variant="outline" onClick={() => setTransferOpen(true)}><ArrowLeftRight className="w-4 h-4 mr-1" /> Transfer</Button>
+            <div className="grid grid-cols-4 gap-2">
+                {ACTIONS.map(([key, label, Icon]) => (
+                    <button key={key} type="button" onClick={runAction[key]}
+                        className="pressable flex flex-col lg:flex-row items-center justify-center gap-1.5 lg:gap-2 rounded-2xl lg:rounded-xl bg-card border border-border pt-3 pb-2.5 lg:py-0 lg:h-10 hover:border-primary/40 lg:hover:bg-muted">
+                        <span className="w-10 h-10 lg:w-auto lg:h-auto rounded-full bg-primary-soft lg:bg-transparent text-primary lg:text-ink-2 flex items-center justify-center">
+                            <Icon size={19} className="lg:w-4 lg:h-4" aria-hidden="true" />
+                        </span>
+                        <span className="text-xs lg:text-sm font-medium text-center leading-tight">{label}</span>
+                    </button>
+                ))}
             </div>
             {desktop && summary && <MoneyHero summary={summary} rangeLabel={rangeText(from, to)} />}
             <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Dates" />
             <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-5 lg:items-start">
-            <div className="space-y-4 lg:sticky lg:top-0">
-            {isLoading || !summary ? <Loading /> : (
+            <div className="space-y-3 lg:space-y-4 lg:sticky lg:top-0">
+            {isError && !summary ? <LoadError onRetry={refetch} text="Couldn't load Cash and GPay." /> : isLoading || !summary ? <Loading /> : (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                     {['cash', 'gpay'].map((m) => {
                         const s = summary.modes[m];
                         return (
-                            <Card key={m} title={MODE_LABEL[m]}>
-                                <div className="grid grid-cols-2 gap-y-1 text-sm">
-                                    <span className="text-muted-foreground">Opening</span><span className={cn('text-right tabular-nums', balanceClass(s.opening))}>{rupee(s.opening)}</span>
-                                    <span className="text-muted-foreground">Money in</span><span className="text-right tabular-nums text-green-700">+{rupee(s.in)}</span>
-                                    <span className="text-muted-foreground">Money out</span><span className="text-right tabular-nums text-red-700">-{rupee(s.out)}</span>
-                                    <span className="font-semibold pt-1 border-t border-border">Balance</span><span className={cn('text-right font-bold tabular-nums pt-1 border-t border-border', balanceClass(s.balance))}>{rupee(s.balance)}</span>
+                            <Card key={m} title={<span className="flex items-center gap-2">{m === 'cash' ? <Banknote size={18} className="text-ink-2" aria-hidden="true" /> : <Wallet size={18} className="text-ink-2" aria-hidden="true" />}{MODE_LABEL[m]}</span>}>
+                                <div className="grid grid-cols-2 gap-y-1.5 text-sm">
+                                    <span className="text-ink-2">Opening</span><Figure value={s.opening} tone={balanceClass(s.opening)} />
+                                    <span className="text-ink-2">Money in</span><Figure value={s.in} tone="text-success" />
+                                    <span className="text-ink-2">Money out</span><Figure value={s.out} />
+                                    <span className="font-semibold pt-2 mt-0.5 border-t border-border">Balance</span>
+                                    <span className="pt-2 mt-0.5 border-t border-border text-right">
+                                        <Figure value={s.balance} tone={balanceClass(s.balance)} strong />
+                                        {s.balance < 0 && <span className="block text-xs text-destructive">Below zero</span>}
+                                    </span>
                                 </div>
                             </Card>
                         );
@@ -180,15 +237,26 @@ export default function Money() {
             )}
             {summary?.days?.length > 0 && (
                 <Card title="By day">
-                    <div className="overflow-x-auto">
+                    <div className="-mx-4 lg:-mx-5 -mb-4 lg:-mb-5 overflow-x-auto">
                         <table className="w-full text-sm">
-                            <thead><tr className="text-muted-foreground text-xs"><th className="text-left font-medium py-1">Date</th><th className="text-right font-medium pl-2">Cash in</th><th className="text-right font-medium pl-2">Cash out</th><th className="text-right font-medium pl-2">GPay in</th><th className="text-right font-medium pl-2">GPay out</th></tr></thead>
+                            <thead className="bg-muted text-[13px] text-ink-2">
+                                <tr>
+                                    <th scope="col" className="h-9 pl-4 lg:pl-5 pr-2 text-left font-medium">Date</th>
+                                    <th scope="col" className="px-2 text-right font-medium whitespace-nowrap">Cash in</th>
+                                    <th scope="col" className="px-2 text-right font-medium whitespace-nowrap">Cash out</th>
+                                    <th scope="col" className="px-2 text-right font-medium whitespace-nowrap">GPay in</th>
+                                    <th scope="col" className="pl-2 pr-4 lg:pr-5 text-right font-medium whitespace-nowrap">GPay out</th>
+                                </tr>
+                            </thead>
                             <tbody>
                                 {summary.days.map((d) => (
-                                    <tr key={d.date} className="border-t border-border tabular-nums">
-                                        <td className="py-1.5 whitespace-nowrap">{shortDate(d.date).replace(/ \d{4}$/, '')}</td>
-                                        <td className="text-right pl-2 text-green-700">{rupee(d.cash.in)}</td><td className="text-right pl-2 text-red-700">{rupee(d.cash.out)}</td>
-                                        <td className="text-right pl-2 text-green-700">{rupee(d.gpay.in)}</td><td className="text-right pl-2 text-red-700">{rupee(d.gpay.out)}</td>
+                                    <tr key={d.date} className="h-10 border-t border-border tabular-nums">
+                                        <td className="pl-4 lg:pl-5 pr-2 whitespace-nowrap text-ink-2">{shortDate(d.date).replace(/ \d{4}$/, '')}</td>
+                                        {[[d.cash.in, true], [d.cash.out], [d.gpay.in, true], [d.gpay.out]].map(([v, isIn], i) => (
+                                            <td key={i} className={cn('px-2 text-right whitespace-nowrap', i === 3 && 'pr-4 lg:pr-5', !v ? 'text-placeholder' : isIn ? 'text-success' : 'text-foreground')}>
+                                                {v ? rupee(v) : '-'}
+                                            </td>
+                                        ))}
                                     </tr>
                                 ))}
                             </tbody>
@@ -198,41 +266,41 @@ export default function Money() {
             )}
             </div>
             <Card title="Entries" action={<div className="flex gap-1.5"><Chip active={!mode} onClick={() => setMode('')}>All</Chip><Chip active={mode === 'cash'} onClick={() => setMode('cash')}>Cash</Chip><Chip active={mode === 'gpay'} onClick={() => setMode('gpay')}>GPay</Chip></div>}>
-                {payments.length === 0 ? <Empty text="No entries in these dates." /> : desktop ? (
-                    <div className="-mx-4 -mb-4 overflow-x-auto">
+                {list.isError && !payments.length ? <LoadError onRetry={() => list.refetch()} text="Couldn't load the entries." />
+                    : list.isLoading ? <Loading rows={3} />
+                    : payments.length === 0 ? <Empty icon={Wallet} text="No entries in these dates." /> : desktop ? (
+                    <div className="-mx-5 -mb-5 overflow-x-auto">
                         <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-xs text-muted-foreground border-y border-border">
-                                <tr>{th('date', 'Date')}{th('what', 'What')}{th('party', 'Party')}{th('mode', 'Mode')}<th className="p-3 text-left font-medium">Note</th>{th('amount', 'Amount', true)}<th className="p-3 w-24"><span className="sr-only">Cancel</span></th></tr>
+                            <thead className="bg-muted text-[13px] text-ink-2">
+                                <tr>{th('date', 'Date')}{th('what', 'What')}{th('party', 'Party')}{th('mode', 'Mode')}<th scope="col" className="h-10 px-3 text-left font-medium">Note</th>{th('amount', 'Amount', true)}<th scope="col" className="px-3 w-28"><span className="sr-only">Cancel</span></th></tr>
                             </thead>
                             <tbody>
                                 {sorted.map((p) => (
-                                    <tr key={p.id} className={cn('item-in border-t border-border first:border-0 hover:bg-muted/40', (p.reversed || p.reversal_of) && 'opacity-60')}>
-                                        <td className="p-3 whitespace-nowrap">{shortDate(p.date)}</td>
-                                        <td className="p-3 font-medium whitespace-nowrap">{what(p)}{p.reversed ? ' (cancelled)' : ''}</td>
-                                        <td className="p-3 whitespace-nowrap">{p.party_name || '-'}</td>
-                                        <td className="p-3"><span className="text-xs font-medium px-2 py-0.5 rounded-full bg-secondary">{MODE_LABEL[p.mode]}</span></td>
-                                        <td className="p-3 text-muted-foreground max-w-[220px] truncate">{p.note || ''}</td>
-                                        <td className={cn('p-3 text-right font-semibold tabular-nums whitespace-nowrap', p.direction === 'in' ? 'text-green-700' : 'text-red-700')}>{p.direction === 'in' ? '+' : '-'}{rupee(p.amount)}</td>
-                                        <td className="p-3 text-right">{canCancel(p) && <button className="text-xs text-destructive font-medium inline-flex items-center gap-0.5" onClick={() => askCancel(p)}><X size={12} /> Cancel</button>}</td>
+                                    <tr key={p.id} className="item-in h-11 border-t border-border hover:bg-muted/60">
+                                        <td className="px-3 whitespace-nowrap text-ink-2">{shortDate(p.date)}</td>
+                                        <td className="px-3 font-medium whitespace-nowrap">{what(p)}{cancelledBadge(p)}</td>
+                                        <td className="px-3 whitespace-nowrap">{p.party_name || <span className="text-placeholder">-</span>}</td>
+                                        <td className="px-3"><Badge>{MODE_LABEL[p.mode]}</Badge></td>
+                                        <td className="px-3 text-muted-foreground max-w-[220px] truncate">{p.note || ''}</td>
+                                        <td className="px-3 text-right"><EntryAmount p={p} /></td>
+                                        <td className="px-3 text-right">{canCancel(p) && cancelButton(p)}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
                 ) : (
-                    <div className="divide-y divide-border">
+                    <div className="divide-y divide-border -my-1">
                         {payments.map((p) => (
-                            <div key={p.id} className={`py-2.5 flex justify-between gap-3 ${p.reversed || p.reversal_of ? 'opacity-60' : ''}`}>
+                            <div key={p.id} className="min-h-14 py-2.5 flex justify-between items-center gap-3">
                                 <div className="min-w-0">
-                                    <p className="font-medium truncate">{p.category || PURPOSE[p.purpose] || p.purpose}{p.party_name ? ` · ${p.party_name}` : ''}{p.reversed ? ' (cancelled)' : ''}</p>
-                                    <p className="text-xs text-muted-foreground truncate">{shortDate(p.date)} · {MODE_LABEL[p.mode]}{p.note ? ` · ${p.note}` : ''}</p>
+                                    <p className="text-[15px] font-medium truncate">{what(p)}{p.party_name ? ` · ${p.party_name}` : ''}</p>
+                                    <p className="text-[13px] text-muted-foreground truncate">{shortDate(p.date)} · {MODE_LABEL[p.mode]}{p.note ? ` · ${p.note}` : ''}</p>
+                                    {p.reversed && <Badge className="mt-1">Cancelled</Badge>}
                                 </div>
-                                <div className="text-right flex-shrink-0">
-                                    <p className={`font-semibold tabular-nums ${p.direction === 'in' ? 'text-green-700' : 'text-red-700'}`}>{p.direction === 'in' ? '+' : '-'}{rupee(p.amount)}</p>
-                                    {p.ref_type === 'payment' && !p.reversed && !p.reversal_of && (
-                                        <button className="text-xs text-destructive font-medium inline-flex items-center gap-0.5"
-                                            onClick={async () => (await askConfirm({ title: 'Cancel this entry?', message: 'A reversing entry will be added and the balance goes back. The original stays in history.', confirmText: 'Cancel entry' })) && cancel.mutate(p.id)}><X size={12} /> Cancel</button>
-                                    )}
+                                <div className="text-right flex-shrink-0 flex flex-col items-end">
+                                    <EntryAmount p={p} className="text-[15px]" />
+                                    {canCancel(p) && cancelButton(p)}
                                 </div>
                             </div>
                         ))}
@@ -240,7 +308,7 @@ export default function Money() {
                 )}
                 {list.hasNextPage && (
                     <div className="text-center mt-4">
-                        <Button variant="outline" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>Load more</Button>
+                        <Button variant="outline" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>Load more</Button>
                     </div>
                 )}
             </Card>

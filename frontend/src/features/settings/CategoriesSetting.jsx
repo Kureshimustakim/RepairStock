@@ -39,7 +39,7 @@ export function CategoriesSetting() {
             {form ? (
                 <div className="rounded-xl border border-border p-3 space-y-3">
                     <Field label={form.key ? 'Rename category' : 'New category'}>
-                        <Input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Speaker" className="h-10" autoFocus />
+                        <Input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Speaker" autoFocus />
                     </Field>
                     <div className="flex gap-4">{tick('has_mark', 'Has Mark', form.in_use)}{tick('has_quality', 'Has Quality', form.in_use)}</div>
                     {form.in_use && <p className="text-xs text-muted-foreground">Mark / Quality can't change while stock or prices use this category.</p>}

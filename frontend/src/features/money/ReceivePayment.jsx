@@ -41,8 +41,8 @@ export default function ReceivePayment({ type }) {
             <div className="max-w-md">
                 <PageHeader title="Payment saved" back />
                 <Card>
-                    <p className="text-lg"><b>{rupee(done.payment.amount)}</b> {isRetailer ? 'received from' : 'paid to'} <b>{done.party.name}</b> by {mode === 'gpay' ? 'GPay' : 'Cash'}.</p>
-                    <p className="text-sm text-muted-foreground mt-1">Balance: {rupee(done.balance_before)} → <b>{rupee(done.balance_after)}</b></p>
+                    <p className="text-lg leading-snug"><b className="tabular-nums">{rupee(done.payment.amount)}</b> {isRetailer ? 'received from' : 'paid to'} <b>{done.party.name}</b> by {mode === 'gpay' ? 'GPay' : 'Cash'}.</p>
+                    <p className="text-sm text-ink-2 mt-1.5 tabular-nums">Balance {rupee(done.balance_before)} → <b className="text-foreground">{rupee(done.balance_after)}</b></p>
                     <div className="grid gap-2 mt-4">
                         {isRetailer && (
                             <Button disabled={!done.party.mobile} onClick={() => openWhatsApp(done.party.mobile, accountMessage({
@@ -68,15 +68,20 @@ export default function ReceivePayment({ type }) {
                     <Field label="Amount">
                         <AmountInput value={amount} onChange={setAmount} autoFocus />
                         {party && party.balance > 0 && (
-                            <button type="button" className="text-xs text-primary font-medium mt-1" onClick={() => setAmount(String(party.balance / 100))}>Full balance {rupee(party.balance)}</button>
+                            <button type="button" className="pressable mt-2 h-8 px-3 rounded-full bg-primary-soft text-primary text-[13px] font-medium tabular-nums hover:bg-primary/15"
+                                onClick={() => setAmount(String(party.balance / 100))}>Full balance {rupee(party.balance)}</button>
                         )}
                     </Field>
                     <ModeToggle value={mode} onChange={setMode} />
-                    <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} className="h-10" /></Field>
+                    <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
                     <SaveBar>
                         <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate({ party_id: party.id, amount: paise, mode, note }); }}>
                             Save {paise > 0 ? rupee(paise) : ''}
                         </Button>
+                        {/* A turned-off Save says what is missing */}
+                        {!save.isPending && (!party || !(paise > 0)) && (
+                            <p className="text-[13px] text-muted-foreground text-center mt-2">{!party ? `Choose the ${isRetailer ? 'retailer' : 'supplier'} to save.` : 'Enter the amount to save.'}</p>
+                        )}
                     </SaveBar>
                 </div>
             </Card>

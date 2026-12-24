@@ -67,17 +67,19 @@ function Calendar({ month, setMonth, onPick, isSelected, inRange = () => false, 
     );
 }
 
-function Trigger({ text, placeholder, onOpen, onClear, className }) {
+/** pill: the round filter look (date range); otherwise the same box as a text input (forms). */
+function Trigger({ text, placeholder, onOpen, onClear, className, pill = false }) {
     return (
         <div className={cn('relative', className)}>
             <button type="button" onClick={onOpen}
-                className="w-full h-10 pl-10 pr-9 text-left rounded-full border border-border bg-card shadow-sm text-sm truncate hover:border-primary/50">
-                {text || <span className="text-[hsl(var(--placeholder))]">{placeholder}</span>}
+                className={cn('w-full h-11 lg:h-10 pl-10 pr-11 text-left border bg-card text-[15px] lg:text-sm truncate hover:bg-muted/60',
+                    pill ? 'rounded-full border-border' : 'rounded-xl border-input')}>
+                {text || <span className="text-placeholder">{placeholder}</span>}
             </button>
-            <CalendarDays size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
+            <CalendarDays size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-2 pointer-events-none" aria-hidden="true" />
             {text && onClear && (
-                <button type="button" aria-label="Clear date" onClick={onClear} className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground">
-                    <X size={16} />
+                <button type="button" aria-label="Clear date" onClick={onClear} className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full hover:bg-muted flex items-center justify-center text-ink-2">
+                    <X size={15} aria-hidden="true" />
                 </button>
             )}
         </div>
@@ -85,7 +87,7 @@ function Trigger({ text, placeholder, onOpen, onClear, className }) {
 }
 
 const Quick = ({ children, onClick }) => (
-    <button type="button" onClick={onClick} className="pressable px-3 h-8 rounded-full border border-border bg-card text-xs font-medium whitespace-nowrap hover:bg-muted">{children}</button>
+    <button type="button" onClick={onClick} className="pressable px-3.5 h-9 lg:h-8 rounded-full border border-border bg-card text-[13px] font-medium text-ink-2 whitespace-nowrap hover:bg-muted hover:text-foreground">{children}</button>
 );
 
 /** One date, picked on a calendar sheet. */
@@ -112,7 +114,7 @@ export function DateField({ value, onChange, title = 'Choose date', placeholder 
 }
 
 /** From - to dates on one calendar: first tap = from, second tap = to.
- * `icon`: show a square calendar button (espresso when dates are set)
+ * `icon`: show a round calendar button (light cobalt when dates are set)
  * instead of the full-width box; the caller shows the dates elsewhere. */
 export function DateRangeField({ from, to, onChange, title = 'Choose dates', placeholder = 'All dates', icon = false, className }) {
     const [open, setOpen] = useState(false);
@@ -133,12 +135,12 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
         <>
             {icon ? (
                 <button type="button" onClick={openSheet} aria-label={text ? `${title}: ${text}` : title} title={title}
-                    className={cn('pressable h-10 w-10 flex-shrink-0 rounded-full border-border bg-card shadow-sm lg:border-transparent border flex items-center justify-center',
-                        text ? 'bg-primary border-primary text-primary-foreground' : 'bg-white border-input text-foreground hover:border-primary/50', className)}>
-                    <CalendarDays size={19} />
+                    className={cn('pressable h-11 w-11 lg:h-10 lg:w-10 flex-shrink-0 rounded-full border flex items-center justify-center',
+                        text ? 'bg-primary-soft border-primary/40 text-primary' : 'bg-card border-border text-ink-2 hover:bg-muted', className)}>
+                    <CalendarDays size={19} aria-hidden="true" />
                 </button>
             ) : (
-                <Trigger text={text} placeholder={placeholder} onOpen={openSheet} onClear={() => onChange('', '')} className={className} />
+                <Trigger pill text={text} placeholder={placeholder} onOpen={openSheet} onClear={() => onChange('', '')} className={className} />
             )}
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-sm">
@@ -152,7 +154,7 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
                     <Calendar month={month} setMonth={setMonth} onPick={pick}
                         isSelected={(d) => d === draft.from || d === draft.to}
                         inRange={(d) => draft.from && draft.to && d > draft.from && d < draft.to} />
-                    <p className="text-xs text-muted-foreground text-center">
+                    <p className="text-[13px] text-muted-foreground text-center">
                         {!draft.from ? 'Tap the first day' : !draft.to ? 'Now tap the last day (or Apply for one day)' : `${niceDate(draft.from)} – ${niceDate(draft.to)}`}
                     </p>
                     <div className="grid grid-cols-2 gap-2">

@@ -28,14 +28,14 @@ export default function ConfirmDialog() {
             <DialogContent className="sm:max-w-sm">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        {danger && <AlertTriangle className="w-5 h-5 text-red-700 flex-shrink-0" aria-hidden="true" />}
+                        {danger && <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0" aria-hidden="true" />}
                         {opts?.title}
                     </DialogTitle>
                     {opts?.message && <DialogDescription className="whitespace-pre-line text-left">{opts.message}</DialogDescription>}
                 </DialogHeader>
                 <div className="grid grid-cols-2 gap-2 pt-2">
-                    <Button variant="outline" className="h-10" onClick={() => finish(false)}>{opts?.cancelText || 'Go back'}</Button>
-                    <Button className={cn('h-10', danger && 'bg-red-700 hover:bg-red-800 text-white')} onClick={() => finish(true)}>
+                    <Button variant="outline" onClick={() => finish(false)}>{opts?.cancelText || 'Go back'}</Button>
+                    <Button className={cn(danger && 'bg-destructive hover:bg-destructive/90 text-destructive-foreground')} onClick={() => finish(true)}>
                         {opts?.confirmText || 'Yes'}
                     </Button>
                 </div>

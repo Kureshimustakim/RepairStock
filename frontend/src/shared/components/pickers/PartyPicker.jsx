@@ -30,10 +30,10 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
                 {adding ? (
                     <div className="space-y-3">
                         <Field label={type === 'retailer' ? 'Shop name' : 'Name'}>
-                            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus className="h-10" />
+                            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus />
                         </Field>
                         <Field label="Mobile">
-                            <Input value={form.mobile} inputMode="tel" onChange={(e) => setForm({ ...form, mobile: e.target.value })} className="h-10" />
+                            <Input value={form.mobile} inputMode="tel" onChange={(e) => setForm({ ...form, mobile: e.target.value })} />
                         </Field>
                         <div className="flex gap-2">
                             <Button variant="outline" className="flex-1" onClick={() => setAdding(false)}>Back</Button>

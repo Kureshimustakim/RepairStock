@@ -34,7 +34,7 @@ function BoardCard({ r, onOpen }) {
                 </span>
                 <span className="text-xs font-medium tabular-nums whitespace-nowrap">{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : ''}</span>
             </div>
-            {r.note && r.status === 'in_repair' && <p className="text-[11px] text-amber-700 mt-1.5 truncate">Note: {r.note}</p>}
+            {r.note && r.status === 'in_repair' && <p className="text-[11px] text-warning mt-1.5 truncate">Note: {r.note}</p>}
         </button>
     );
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FileText, IndianRupee, MessageCircle, Pencil, Phone, Plus, Wallet, Wrench, X } from 'lucide-react';
+import { ChevronRight, FileText, IndianRupee, MessageCircle, Pencil, Phone, Plus, Wallet, Wrench, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Card, Loading, PageHeader } from '@/shared/components';
+import { Badge, Card, Loading, LoadError, PageHeader } from '@/shared/components';
 import { LEDGER_KIND, MODE_LABEL, rupee, shortDate } from '@/shared/lib/format';
 import { useShop } from '@/shared/api/queries';
 import { partyPath, usePartyLedger } from '@/features/parties/api';
@@ -13,6 +13,14 @@ import { askConfirm } from '@/shared/lib/confirm';
 import { cn } from '@/shared/lib/utils';
 
 const live = (l) => !l.reversal && !l.reversed;
+const OPENS = ['sale', 'purchase', 'repair'];
+
+/** Words instead of + / −: "Added" puts money on the account, "Paid" is a
+ * payment that takes it off, "Removed" is any other line that takes it off. */
+function lineWord(l) {
+    if (l.amount >= 0) return 'Added';
+    return l.kind === 'payment' && !l.reversal ? 'Paid' : 'Removed';
+}
 
 export default function PartyLedger({ type }) {
     const { id } = useParams();
@@ -24,6 +32,7 @@ export default function PartyLedger({ type }) {
     const ledger = usePartyLedger(type, id);
     const cancelPayment = useCancelPayment();
 
+    if (ledger.isError && !ledger.data) return <LoadError onRetry={() => ledger.refetch()} text="Couldn't load this ledger." />;
     if (ledger.isLoading || !ledger.data) return <Loading />;
     const first = ledger.data.pages[0];
     const party = first.party;
@@ -68,8 +77,8 @@ export default function PartyLedger({ type }) {
                 actions={<Button variant="outline" size="icon" aria-label="Edit" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /></Button>} />
 
             <Card>
-                <p className="text-sm text-muted-foreground">{isRetailer ? (party.balance >= 0 ? 'Owes you' : 'You owe (advance)') : (party.balance >= 0 ? 'You owe' : 'Advance paid')}</p>
-                <p className="text-3xl font-bold tabular-nums">{rupee(Math.abs(party.balance))}</p>
+                <p className="text-[13px] font-medium text-ink-2">{isRetailer ? (party.balance >= 0 ? 'Owes you' : 'You owe (advance)') : (party.balance >= 0 ? 'You owe' : 'Advance paid')}</p>
+                <p className={cn('text-[30px] leading-9 font-bold tabular-nums tracking-[-0.02em] mt-0.5', party.balance === 0 && 'text-muted-foreground', party.balance < 0 && 'text-success')}>{rupee(Math.abs(party.balance))}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
                     <Button onClick={() => navigate(`${isRetailer ? '/payments/receive' : '/payments/pay-supplier'}?party=${party.id}`)}>
                         <IndianRupee className="w-4 h-4 mr-1" /> {isRetailer ? 'Receive' : 'Pay'}
@@ -86,43 +95,58 @@ export default function PartyLedger({ type }) {
                 {smart.map(({ key, Icon, label, value, sub }) => (
                     <button key={key} onClick={() => setOnly(only === key ? '' : key)} aria-pressed={only === key}
                         className={cn('pressable flex items-center gap-3 p-3 rounded-2xl border text-left transition-colors',
-                            only === key ? 'bg-secondary border-primary/50 shadow-[inset_3px_0_0_hsl(var(--primary))]' : 'bg-card border-border hover:border-primary/40')}>
-                        <span className="w-10 h-10 rounded-xl bg-secondary text-primary flex items-center justify-center flex-shrink-0"><Icon size={19} /></span>
+                            only === key ? 'bg-primary-soft border-primary/40' : 'bg-card border-border hover:border-primary/40')}>
+                        <span className={cn('w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0', only === key ? 'bg-card text-primary' : 'bg-primary-soft text-primary')}><Icon size={19} aria-hidden="true" /></span>
                         <span className="min-w-0">
-                            <span className="block text-sm"><b className="text-lg tabular-nums mr-1">{value}</b>{label}</span>
-                            <span className="block text-xs text-muted-foreground truncate">{sub}</span>
+                            <span className="block text-sm"><b className="text-lg font-semibold tabular-nums mr-1">{value}</b>{label}</span>
+                            <span className="block text-[13px] text-muted-foreground truncate tabular-nums">{sub}</span>
                         </span>
                     </button>
                 ))}
             </div>
 
             <Card title={only ? `Ledger · only ${smart.find((x) => x.key === only)?.label.toLowerCase()}` : 'Ledger'}
-                action={only && <button onClick={() => setOnly('')} className="text-xs font-medium text-primary inline-flex items-center gap-0.5"><X size={12} /> Show all</button>}>
+                action={only && <button onClick={() => setOnly('')} className="-my-2 -mr-2 h-9 px-2.5 rounded-lg text-[13px] font-medium text-primary inline-flex items-center gap-1 hover:bg-primary-soft"><X size={14} aria-hidden="true" /> Show all</button>}>
                 {shown.length === 0 ? <p className="text-sm text-muted-foreground">No entries yet.</p> : (
-                    <div className="divide-y divide-border">
-                        {shown.map((l) => (
-                            <div key={l.id} className={`py-3 flex items-start justify-between gap-3 ${l.reversed || l.reversal ? 'opacity-60' : ''}`}>
-                                <button className="text-left min-w-0" onClick={() => openLine(l)}>
-                                    <p className="font-medium">{LEDGER_KIND[l.kind] || l.kind}{l.mode ? ` · ${MODE_LABEL[l.mode]}` : ''}{l.reversed ? ' (cancelled)' : ''}</p>
-                                    <p className="text-xs text-muted-foreground truncate">{shortDate(l.date)}{l.note ? ` · ${l.note}` : ''}</p>
-                                </button>
-                                <div className="text-right flex-shrink-0">
-                                    <p className={`font-semibold tabular-nums ${l.amount < 0 ? 'text-green-700' : ''}`}>{l.amount < 0 ? '-' : '+'}{rupee(Math.abs(l.amount))}</p>
-                                    <p className="text-xs text-muted-foreground tabular-nums">Bal {rupee(l.balance_after)}</p>
-                                    {l.ref_type === 'payment' && l.kind === 'payment' && !l.reversed && (
-                                        <button className="text-xs text-destructive font-medium inline-flex items-center gap-0.5 mt-1"
-                                            onClick={async () => (await askConfirm({ title: 'Cancel this payment?', message: 'A reversing entry will be added to the ledger and to Cash/GPay. The original stays in history.', confirmText: 'Cancel payment' })) && cancelPayment.mutate(l.ref_id)}>
-                                            <X size={12} /> Cancel
-                                        </button>
-                                    )}
+                    <div className="divide-y divide-border -my-1">
+                        {shown.map((l) => {
+                            const opens = OPENS.includes(l.ref_type);
+                            const crossed = l.reversed || l.reversal;
+                            const text = (
+                                <>
+                                    <span className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="text-[15px] font-medium">{LEDGER_KIND[l.kind] || l.kind}{l.mode ? ` · ${MODE_LABEL[l.mode]}` : ''}</span>
+                                        {l.reversed && <Badge>Cancelled</Badge>}
+                                        {opens && <ChevronRight size={15} className="text-muted-foreground" aria-hidden="true" />}
+                                    </span>
+                                    <span className="block text-[13px] text-muted-foreground truncate">{shortDate(l.date)}{l.note ? ` · ${l.note}` : ''}</span>
+                                </>
+                            );
+                            return (
+                                <div key={l.id} className="py-3 flex items-start justify-between gap-3">
+                                    {/* Only bills and repairs open something; payments are plain text */}
+                                    {opens ? <button className="text-left min-w-0 rounded-lg hover:text-primary" onClick={() => openLine(l)}>{text}</button> : <div className="min-w-0">{text}</div>}
+                                    <div className="text-right flex-shrink-0 flex flex-col items-end">
+                                        <p className={cn('text-[15px] font-semibold tabular-nums', crossed ? 'text-muted-foreground' : l.amount < 0 ? 'text-success' : 'text-foreground', l.reversed && 'line-through')}>
+                                            <span className="text-[13px] font-medium mr-1">{lineWord(l)}</span>{rupee(Math.abs(l.amount))}
+                                        </p>
+                                        <p className="text-[13px] text-muted-foreground tabular-nums">Balance {rupee(l.balance_after)}</p>
+                                        {l.ref_type === 'payment' && l.kind === 'payment' && !l.reversed && (
+                                            <button className="pressable h-9 px-2.5 -mr-2.5 rounded-lg text-[13px] text-destructive font-medium inline-flex items-center gap-1 hover:bg-destructive-soft"
+                                                aria-label={`Cancel payment ${rupee(Math.abs(l.amount))}`}
+                                                onClick={async () => (await askConfirm({ title: 'Cancel this payment?', message: 'A reversing entry will be added to the ledger and to Cash/GPay. The original stays in history.', confirmText: 'Cancel payment' })) && cancelPayment.mutate(l.ref_id)}>
+                                                <X size={14} aria-hidden="true" /> Cancel
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
                 {ledger.hasNextPage && (
                     <div className="text-center mt-4">
-                        <Button variant="outline" onClick={() => ledger.fetchNextPage()} disabled={ledger.isFetchingNextPage}>Load more</Button>
+                        <Button variant="outline" loading={ledger.isFetchingNextPage} onClick={() => ledger.fetchNextPage()} disabled={ledger.isFetchingNextPage}>Load more</Button>
                     </div>
                 )}
             </Card>

@@ -38,26 +38,26 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved }) 
             <DialogContent className="sm:max-w-md">
                 <DialogHeader><DialogTitle>{party ? 'Edit' : 'New'} {type}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                    <Field label={type === 'retailer' ? 'Shop name' : 'Name'}><Input value={f.name} onChange={set('name')} className="h-10" autoFocus /></Field>
-                    <Field label="Mobile"><Input value={f.mobile} onChange={set('mobile')} inputMode="tel" className="h-10" /></Field>
-                    <Field label="Address"><Input value={f.address} onChange={set('address')} className="h-10" /></Field>
+                    <Field label={type === 'retailer' ? 'Shop name' : 'Name'}><Input value={f.name} onChange={set('name')} autoFocus /></Field>
+                    <Field label="Mobile"><Input value={f.mobile} onChange={set('mobile')} inputMode="tel" /></Field>
+                    <Field label="Address"><Input value={f.address} onChange={set('address')} /></Field>
                     {!party && (
                         <Field label="Opening balance" hint={type === 'retailer' ? 'What this retailer already owes you.' : 'What you already owe this supplier.'}>
                             <AmountInput value={f.opening} onChange={(v) => setF({ ...f, opening: v })} />
                         </Field>
                     )}
-                    <Button loading={save.isPending} className="w-full h-10" disabled={!f.name.trim() || Number.isNaN(toPaise(f.opening)) || save.isPending} onClick={() => save.mutate(body())}>Save</Button>
+                    <Button loading={save.isPending} className="w-full" disabled={!f.name.trim() || Number.isNaN(toPaise(f.opening)) || save.isPending} onClick={() => save.mutate(body())}>Save</Button>
                     {party && (
                         <div className="border-t border-border pt-4 mt-2 space-y-3">
                             <Field label="Opening balance" hint="Entered wrong? Correct it here. The ledger keeps the old entry and adds a correction.">
                                 <div className="flex gap-2">
                                     <AmountInput value={fix} onChange={setFix} />
-                                    <Button loading={fixOpening.isPending} variant="outline" className="h-10" onClick={askFix}
+                                    <Button loading={fixOpening.isPending} variant="outline" onClick={askFix}
                                         disabled={Number.isNaN(fixPaise) || fixPaise === (party.opening_balance || 0) || fixOpening.isPending}>Correct</Button>
                                 </div>
                             </Field>
                             <div>
-                                <Button loading={setActive.isPending} variant="outline" className="w-full h-10" disabled={setActive.isPending || (!inactive && party.balance !== 0)}
+                                <Button loading={setActive.isPending} variant="outline" className="w-full" disabled={setActive.isPending || (!inactive && party.balance !== 0)}
                                     onClick={() => setActive.mutate()}>{inactive ? 'Make active again' : 'Make inactive'}</Button>
                                 <p className="text-xs text-muted-foreground mt-1">
                                     {!inactive && party.balance !== 0 ? 'The balance must be zero before making it inactive. ' : ''}
