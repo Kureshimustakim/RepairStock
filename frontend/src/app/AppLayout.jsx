@@ -76,7 +76,7 @@ export default function AppLayout({ children, onLogout }) {
 
     return (
         <MenuContext.Provider value={openMenu}>
-        <div className="flex h-dvh bg-background overflow-hidden">
+        <div className={cn('flex h-dvh overflow-hidden', location.pathname === '/' ? 'home-sky' : 'bg-background')}>
             <div className="flex-1 flex flex-col min-w-0">
                 <DesktopTopBar nav={TOP_NAV} isActive={isActive} shop={shop} quickActions={QUICK_ACTIONS} onPick={navigate} onLogout={onLogout} />
 

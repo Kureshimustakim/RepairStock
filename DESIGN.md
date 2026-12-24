@@ -222,11 +222,14 @@ Out"** (danger); plain numbers stay neutral. Colour is never the only signal.
 
 ## 9. Screen notes for Phase 3
 
-- **Home (phone):** keep the client's order exactly: brand line, shop name and date,
-  backup reminder, dark To collect card, quick actions, Low stock, Phones, Cash and
-  GPay. (No extra row of numbers at the top: client requirement.) Restyle only: exact
-  amounts, Low stock as one line when it is 0, Low / Out words.
-  Computer Home uses the same colours and status tokens as the phone.
+- **Home (phone, Samsung Health style):** same order as the client asked: shop name and date
+  (with logo and ⋮ menu), backup reminder, blue To collect card (with Receive and All
+  retailers), quick actions in one tile with soft coloured circles, then 2-column
+  tiles: Low stock (count + first three, Out / N left), Phones (three rings in the
+  status colours + Deliver ready), Cash and GPay (exact amount + share bar). The page
+  behind Home is a pastel sky (`.home-sky`) on the phone only; tiles are `.home-tile`.
+  (No extra row of numbers at the top: client requirement.)
+  Computer Home keeps its layout; the selected day and To collect bars are blue.
 - **Stock:** rows read "Company Model · Category"; count bubble with Low / Out words;
   same filter dialog in sentence case.
 - **Money:** the two balances (Cash, GPay) first as key number cards; the four actions

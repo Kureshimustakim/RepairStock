@@ -105,7 +105,7 @@ function WeekStrip({ week, todayISO }) {
                 return (
                     <div key={d.date} title={`${rupee(d.money_in)} in · ${d.received} received · ${d.delivered} delivered`}
                         className={cn('item-in rounded-2xl py-2.5 px-3 flex flex-col items-center gap-1 transition-colors border',
-                            on ? 'bg-foreground border-foreground text-white' : 'bg-card border-border', future && 'opacity-50')}>
+                            on ? 'hero-gradient border-transparent text-white' : 'bg-card border-border', future && 'opacity-50')}>
                         <span className={cn('text-xs font-medium', on ? 'text-white/70' : 'text-muted-foreground')}>{day.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
                         <Ring value={d.money_in} max={max} on={on}>{day.getDate()}</Ring>
                         {/* Seven small cells: the short ₹ form is allowed here, the exact amount is in the tooltip. */}
@@ -160,7 +160,7 @@ export default function DesktopHome({ data, shop, remindBackup, backupLabel, onB
                                     <span className="truncate text-ink-2 group-hover:text-foreground">{r.name}</span>
                                     <span className="font-medium tabular-nums">{rupee(r.balance)}</span>
                                 </span>
-                                <Bar value={r.balance} total={data.to_collect.retailers[0]?.balance} className="bg-foreground" />
+                                <Bar value={r.balance} total={data.to_collect.retailers[0]?.balance} className="bg-primary" />
                             </Link>
                         ))}
                         {retailers === 0 && <p className="text-sm text-muted-foreground">Nothing to collect.</p>}

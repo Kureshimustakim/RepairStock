@@ -1,52 +1,52 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ChevronRight, Download, IndianRupee, ReceiptIndianRupee, ShoppingCart, Smartphone, Wallet, Wrench } from 'lucide-react';
-import { BrandLine, Card, CountUp, Loading, LoadError, MenuButton, StockLevel } from '@/shared/components';
+import { CheckCircle2, ChevronRight, Download, IndianRupee, MoreVertical, ReceiptIndianRupee, ShoppingCart, Wrench } from 'lucide-react';
+import { CountUp, Loading, LoadError } from '@/shared/components';
 import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
 import { useHomeSummary } from '@/features/home/api';
-import { STATUS_DOT, rupee } from '@/shared/lib/format';
+import { rupee } from '@/shared/lib/format';
 import { BACKUP_REMIND_DAYS, backupText, useBackup, useBackupStatus, useShop } from '@/shared/api/queries';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
+import { Logo } from '@/features/settings/ShopProfileCard';
 import DesktopHome from '@/features/home/DesktopHome';
 
-// The four things done most often, one tap from Home.
+// The four things done most often, one tap from Home. Each has its own soft colour.
 const QUICK = [
-    { label: 'New repair', to: '/repairs/new', Icon: Wrench },
-    { label: 'New sale', to: '/sales/new', Icon: ShoppingCart },
-    { label: 'Receive', to: '/payments/receive', Icon: IndianRupee },
-    { label: 'Expense', to: '/expenses/new', Icon: ReceiptIndianRupee },
+    { label: 'New repair', to: '/repairs/new', Icon: Wrench, tone: 'bg-[#FDE7DC] text-[#B3471C]' },
+    { label: 'New sale', to: '/sales/new', Icon: ShoppingCart, tone: 'bg-[#EDE5FD] text-[#6A45C9]' },
+    { label: 'Receive', to: '/payments/receive', Icon: IndianRupee, tone: 'bg-[#DFE8FC] text-[#2F57C2]' },
+    { label: 'Expense', to: '/expenses/new', Icon: ReceiptIndianRupee, tone: 'bg-[#DFF3D7] text-[#2F7D1E]' },
 ];
 
-const PHONE_STATES = [['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready']];
+// Phone states with the same colours as the status badges elsewhere
+// (blue received, amber in repair, green ready). Outer ring first.
+const PHONE_STATES = [
+    ['received', 'Received', '#4271E3', '#DFE8FC'],
+    ['in_repair', 'In repair', '#B45309', '#FBE9D2'],
+    ['ready', 'Ready', '#15803D', '#DDF2D3'],
+];
 
-function CardLink({ to, children }) {
-    return (
-        <Link to={to} className="-my-2 -mr-2 h-9 px-2 rounded-lg text-[13px] font-medium text-primary inline-flex items-center gap-0.5 hover:bg-primary-soft">
-            {children} <ChevronRight size={15} aria-hidden="true" />
-        </Link>
-    );
-}
+const tile = 'item-in home-tile rounded-3xl';
 
-/** The one dark card: money to collect from retailers, exact. */
+/** The one colour card: money to collect from retailers, exact. */
 function CollectCard({ data, rows }) {
     return (
-        <section className="item-in hero-gradient text-primary-foreground rounded-2xl p-4 md:col-span-2 lg:col-span-1">
-            <div className="flex items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-[13px] font-medium text-white/75"><IndianRupee size={14} aria-hidden="true" /> To collect from retailers</p>
-                <Link to="/retailers" className="text-[13px] font-medium flex items-center gap-0.5 bg-white/15 rounded-full pl-3 pr-2 h-9 -my-1 hover:bg-white/25">
-                    All <ChevronRight size={15} aria-hidden="true" />
-                </Link>
-            </div>
-            <p className="mt-1.5 text-[30px] leading-9 font-bold tabular-nums tracking-[-0.02em]">
+        <section className="item-in hero-gradient text-primary-foreground rounded-3xl p-[18px]">
+            <p className="text-[15px] text-white/90">To collect from retailers</p>
+            <p className="mt-1 text-[32px] leading-10 font-bold tabular-nums tracking-[-0.02em]">
                 <CountUp value={data.total} format={rupee} step={100} />
             </p>
             <div className="mt-3 space-y-1.5">
                 {data.retailers.slice(0, rows).map((r) => (
-                    <Link key={r.id} to={`/retailers/${r.id}`} className="flex justify-between items-center gap-3 py-1.5 text-sm bg-white/10 rounded-xl px-3 hover:bg-white/20">
+                    <Link key={r.id} to={`/retailers/${r.id}`} className="flex justify-between items-center gap-3 h-[34px] px-3 text-sm bg-white/15 rounded-full hover:bg-white/25">
                         <span className="truncate">{r.name}</span><span className="tabular-nums font-semibold flex-shrink-0">{rupee(r.balance)}</span>
                     </Link>
                 ))}
-                {data.retailers.length === 0 && <p className="text-sm text-white/75">Nothing to collect.</p>}
+                {data.retailers.length === 0 && <p className="text-sm text-white/80">Nothing to collect.</p>}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+                <Link to="/payments/receive" className="pressable h-10 rounded-full bg-white/95 text-[#1E3F99] text-sm font-semibold flex items-center justify-center hover:bg-white">Receive</Link>
+                <Link to="/retailers" className="pressable h-10 rounded-full bg-white/20 text-sm font-semibold flex items-center justify-center hover:bg-white/30">All retailers</Link>
             </div>
         </section>
     );
@@ -54,44 +54,107 @@ function CollectCard({ data, rows }) {
 
 function QuickActions() {
     return (
-        <div className="item-in grid grid-cols-4 gap-2 md:col-span-2 lg:hidden">
-            {QUICK.map(({ label, to, Icon }) => (
-                <Link key={to} to={to} className="pressable flex flex-col items-center gap-1.5 rounded-2xl bg-card border border-border pt-3 pb-2.5 hover:border-primary/40">
-                    <span className="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center"><Icon size={19} aria-hidden="true" /></span>
-                    <span className="text-xs font-medium">{label}</span>
+        <nav aria-label="Quick actions" className={cn(tile, 'grid grid-cols-4 px-2 py-3.5')}>
+            {QUICK.map(({ label, to, Icon, tone }) => (
+                <Link key={to} to={to} className="pressable flex flex-col items-center gap-1.5 rounded-2xl py-1 text-xs font-medium">
+                    <span className={cn('w-11 h-11 rounded-full flex items-center justify-center', tone)}><Icon size={20} aria-hidden="true" /></span>
+                    {label}
                 </Link>
             ))}
+        </nav>
+    );
+}
+
+/** Tile heading: the name, with a small › to show the whole tile opens a page. */
+function TileTitle({ children }) {
+    return <span className="flex items-center justify-between text-[15px]">{children}<ChevronRight size={16} className="text-muted-foreground" aria-hidden="true" /></span>;
+}
+
+/** Low stock: how many parts to buy, and the first three. */
+function LowStockTile({ low }) {
+    return (
+        <Link to={low.count ? '/stock?low=1' : '/stock'} className={cn(tile, 'pressable p-4 min-h-[196px] flex flex-col')}>
+            <TileTitle>Low stock</TileTitle>
+            {low.count === 0 ? (
+                <>
+                    <CheckCircle2 size={34} className="mt-3 text-success" aria-hidden="true" />
+                    <span className="mt-2 text-[13px] text-muted-foreground">All parts are above their limit.</span>
+                </>
+            ) : (
+                <>
+                    <span className="mt-2 text-[34px] leading-10 font-bold tabular-nums"><CountUp value={low.count} /></span>
+                    <span className="text-[13px] text-muted-foreground">{low.count === 1 ? 'part to buy' : 'parts to buy'}</span>
+                    <span className="mt-auto pt-2 space-y-1 text-xs">
+                        {low.items.slice(0, 3).map((r) => (
+                            <span key={r.id} className="flex justify-between gap-2">
+                                <span className="truncate">{r.label}</span>
+                                <span className={cn('font-bold flex-shrink-0 tabular-nums', r.count <= 0 ? 'text-destructive' : 'text-warning')}>{r.count <= 0 ? 'Out' : `${r.count} left`}</span>
+                            </span>
+                        ))}
+                    </span>
+                </>
+            )}
+        </Link>
+    );
+}
+
+/** Three rings, one per phone state; each ring fills by its share of the open phones. */
+function PhoneRings({ repairs }) {
+    const total = PHONE_STATES.reduce((s, [key]) => s + (repairs[key] || 0), 0);
+    const label = PHONE_STATES.map(([key, name]) => `${repairs[key] || 0} ${name.toLowerCase()}`).join(', ');
+    return (
+        <svg width="72" height="72" viewBox="0 0 100 100" role="img" aria-label={label} className="flex-shrink-0">
+            <g transform="rotate(-90 50 50)" fill="none" strokeWidth="9" strokeLinecap="round">
+                {PHONE_STATES.map(([key, , colour, soft], i) => {
+                    const r = 42 - i * 12;
+                    const length = 2 * Math.PI * r;
+                    const share = total ? (repairs[key] || 0) / total : 0;
+                    return (
+                        <g key={key}>
+                            <circle cx="50" cy="50" r={r} stroke={soft} />
+                            {share > 0 && <circle className="ring-fill" cx="50" cy="50" r={r} stroke={colour} strokeDasharray={`${share * length} ${length}`} />}
+                        </g>
+                    );
+                })}
+            </g>
+        </svg>
+    );
+}
+
+function PhonesTile({ repairs }) {
+    return (
+        <div className={cn(tile, 'p-4 min-h-[196px] flex flex-col')}>
+            <Link to="/repairs" className="-m-1 p-1 rounded-xl hover:bg-white/60"><TileTitle>Phones</TileTitle></Link>
+            <div className="mt-2 flex items-center gap-2.5">
+                <PhoneRings repairs={repairs} />
+                <div className="min-w-0 space-y-0.5 text-xs">
+                    {PHONE_STATES.map(([key, name, colour]) => (
+                        <Link key={key} to={`/repairs?status=${key}`} className="flex items-baseline gap-1 whitespace-nowrap hover:underline">
+                            <b className="text-[17px] tabular-nums" style={{ color: colour }}><CountUp value={repairs[key] || 0} /></b>{name}
+                        </Link>
+                    ))}
+                </div>
+            </div>
+            <Link to="/repairs?status=ready" className="pressable mt-auto h-[34px] rounded-full bg-secondary text-[13px] font-semibold flex items-center justify-center hover:bg-[#DCDDE2]">Deliver ready</Link>
         </div>
     );
 }
 
-/** Low stock: one quiet line when nothing is low, otherwise the parts with Out / Low. */
-function LowStockCard({ low }) {
-    if (low.count === 0) {
-        return (
-            <Link to="/stock" className="item-in bg-card border border-border rounded-2xl px-4 min-h-14 flex items-center gap-3 hover:border-primary/40">
-                <span className="w-8 h-8 rounded-full bg-success-soft text-success flex items-center justify-center flex-shrink-0"><CheckCircle2 size={16} aria-hidden="true" /></span>
-                <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-semibold">Low stock</span>
-                    <span className="block text-[13px] text-muted-foreground">All parts are above their limit.</span>
-                </span>
-                <ChevronRight size={18} className="text-muted-foreground flex-shrink-0" aria-hidden="true" />
-            </Link>
-        );
-    }
+/** Cash or GPay balance, exact, with a bar for its share of the money in hand. */
+function MoneyTile({ label, note, value, share, colour }) {
     return (
-        <Card title={<span className="flex items-center gap-2"><AlertTriangle size={18} className="text-warning" aria-hidden="true" /> Low stock</span>}
-            action={<CardLink to="/stock?low=1">See all</CardLink>}>
-            <p className="text-[22px] leading-7 font-semibold tabular-nums"><CountUp value={low.count} /> <span className="text-sm font-normal text-muted-foreground">{low.count === 1 ? 'part' : 'parts'}</span></p>
-            <div className="mt-2 divide-y divide-border">
-                {low.items.map((r) => (
-                    <Link key={r.id} to="/stock?low=1" className="flex justify-between items-center gap-3 py-1.5 text-sm hover:text-primary">
-                        <span className="truncate">{r.label}</span>
-                        <StockLevel count={r.count} />
-                    </Link>
-                ))}
-            </div>
-        </Card>
+        <Link to="/money" className={cn(tile, 'pressable p-4 min-h-[142px] flex flex-col')}>
+            <TileTitle>{label}</TileTitle>
+            <span className={cn('mt-2 text-[24px] leading-8 font-bold tabular-nums truncate', value < 0 && 'text-destructive', value === 0 && 'text-muted-foreground')}>
+                <CountUp value={value} format={rupee} step={100} />
+            </span>
+            <span className={cn('text-xs', value < 0 ? 'text-destructive' : 'text-muted-foreground')}>{value < 0 ? 'Below zero' : note}</span>
+            <span className="mt-auto pt-3" aria-hidden="true">
+                <span className="block h-2 rounded-full bg-[#E6E8EB] overflow-hidden">
+                    <span className="bar-fill block h-full rounded-full" style={{ width: `${Math.round(share * 100)}%`, background: colour }} />
+                </span>
+            </span>
+        </Link>
     );
 }
 
@@ -113,63 +176,46 @@ export default function Home() {
         );
     }
 
+    // Share of the money in hand, for the two small bars (only when both are above zero).
+    const cash = Math.max(0, data?.money.cash || 0);
+    const gpay = Math.max(0, data?.money.gpay || 0);
+    const inHand = cash + gpay;
+
     return (
-        <div className="space-y-3">
-            <BrandLine>{openMenu && <MenuButton onClick={openMenu} />}</BrandLine>
-            <div className="min-w-0">
-                <h1 className="text-xl font-semibold tracking-[-0.01em] leading-tight truncate">{shop?.shop_name || 'Your shop'}</h1>
-                <p className="text-[13px] text-muted-foreground mt-0.5">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-            </div>
+        <div className="space-y-2.5">
+            <header className="flex items-center gap-2 min-h-12 pl-1">
+                <div className="flex-1 min-w-0">
+                    <h1 className="text-2xl font-bold tracking-[-0.01em] leading-tight truncate">{shop?.shop_name || 'Your shop'}</h1>
+                    <p className="text-[13px] text-ink-2">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                </div>
+                <Logo src={shop?.logo} name={shop?.shop_name} size="w-9 h-9 text-[13px]" />
+                {openMenu && (
+                    <button aria-label="Menu" onClick={openMenu} className="pressable w-9 h-9 -mr-1.5 flex items-center justify-center rounded-full hover:bg-white/60">
+                        <MoreVertical size={20} aria-hidden="true" />
+                    </button>
+                )}
+            </header>
             {remindBackup && (
-                <div role="status" className="fade-in flex items-center gap-2.5 rounded-2xl border border-warning/25 bg-warning-soft pl-3.5 pr-1.5 py-1.5">
+                <div role="status" className="fade-in flex items-center gap-2.5 rounded-full bg-warning-soft pl-4 pr-1.5 py-1.5">
                     <Download className="w-4 h-4 text-warning flex-shrink-0" aria-hidden="true" />
                     <p className="flex-1 min-w-0 text-sm font-medium text-warning truncate">{backupText(backup)}</p>
                     <button onClick={makeBackup} className="pressable h-9 px-3.5 rounded-full bg-card text-foreground text-[13px] font-semibold flex-shrink-0 hover:bg-muted">Back up</button>
                 </div>
             )}
             {failed ? <LoadError onRetry={refetch} /> : isLoading || !data ? <Loading /> : (
-                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                <>
                     {/* 1. Money to collect from retailers */}
                     <CollectCard data={data.to_collect} rows={3} />
                     <QuickActions />
 
-                    {/* 2. Low-stock parts */}
-                    <LowStockCard low={data.low_stock} />
-
-                    {/* 3. Phones waiting / ready */}
-                    <Card title={<span className="flex items-center gap-2"><Smartphone size={18} className="text-ink-2" aria-hidden="true" /> Phones</span>}
-                        action={<CardLink to="/repairs">Repairs</CardLink>}>
-                        <div className="grid grid-cols-3 gap-2 text-center">
-                            {PHONE_STATES.map(([key, label]) => (
-                                <Link key={key} to={`/repairs?status=${key}`} className="pressable rounded-xl bg-muted pt-2.5 pb-2 hover:bg-secondary/70">
-                                    <p className="text-[22px] leading-7 font-semibold tabular-nums"><CountUp value={data.repairs[key]} /></p>
-                                    <p className="text-xs text-ink-2 font-medium inline-flex items-center gap-1.5">
-                                        <span className={cn('w-1.5 h-1.5 rounded-full', STATUS_DOT[key])} aria-hidden="true" />{label}
-                                    </p>
-                                </Link>
-                            ))}
-                        </div>
-                    </Card>
-
-                    {/* 4. Cash and GPay balance, exact */}
-                    <Card className="lg:hidden" title={<span className="flex items-center gap-2"><Wallet size={18} className="text-ink-2" aria-hidden="true" /> Cash and GPay</span>}
-                        action={<CardLink to="/money">Details</CardLink>}>
-                        <div className="grid grid-cols-2 gap-2">
-                            {[['cash', 'Cash'], ['gpay', 'GPay']].map(([key, label]) => {
-                                const v = data.money[key];
-                                return (
-                                    <div key={key} className="rounded-xl bg-muted px-3 py-2.5">
-                                        <p className="text-xs text-ink-2 font-medium">{label}</p>
-                                        <p className={cn('text-[22px] leading-7 font-semibold tabular-nums', v < 0 && 'text-destructive', v === 0 && 'text-muted-foreground')}>
-                                            <CountUp value={v} format={rupee} step={100} />
-                                        </p>
-                                        {v < 0 && <p className="text-xs text-destructive">Below zero</p>}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </Card>
-                </div>
+                    {/* 2-4. Low stock, phones, cash and GPay as tiles */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                        <LowStockTile low={data.low_stock} />
+                        <PhonesTile repairs={data.repairs} />
+                        <MoneyTile label="Cash" note="in the drawer" value={data.money.cash} share={inHand ? cash / inHand : 0} colour="#3DB82A" />
+                        <MoneyTile label="GPay" note="in the bank" value={data.money.gpay} share={inHand ? gpay / inHand : 0} colour="#18A6C4" />
+                    </div>
+                </>
             )}
         </div>
     );

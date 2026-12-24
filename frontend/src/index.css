@@ -110,6 +110,17 @@
   background: linear-gradient(150deg, #3A64D4 0%, #4271E3 60%, #4A78E6 100%);
 }
 
+/* Phone Home only: soft pastel sky behind the tiles (like Samsung Health).
+   It sits on the app frame, so it stays still while the page scrolls. */
+.home-sky {
+  background: linear-gradient(180deg, #FCF1C2 0%, #EFF5D6 26%, #DDF2EC 58%, #D5EBF9 100%);
+}
+@media (min-width: 1024px) {
+  .home-sky { background: hsl(var(--background)); }
+}
+/* White tile that lets a little of the sky through. */
+.home-tile { background: rgba(255, 255, 255, 0.78); }
+
 /* ---------- Light animations (150-250 ms) ---------- */
 
 @keyframes rs-fade-up {
@@ -204,10 +215,15 @@ tr.item-in { animation-name: rs-fade-in; }
 }
 .dock-fan { animation: dock-fan 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 
+/* Home tiles: bars grow from the left and rings fade in, once, when Home opens. */
+@keyframes rs-grow { from { transform: scaleX(0); } }
+.bar-fill { transform-origin: left; animation: rs-grow 600ms var(--ease-out-soft) 120ms both; }
+.ring-fill { animation: rs-fade-in 500ms var(--ease-out-soft) 120ms both; }
+
 /* The phone's "reduce motion" setting: nothing slides, rises, zooms or
    loops; things still fade in briefly so a change is never a hard jump. */
 @media (prefers-reduced-motion: reduce) {
-  .page-enter, .item-in, .pop-in, .dock-fan, .fade-in {
+  .page-enter, .item-in, .pop-in, .dock-fan, .fade-in, .bar-fill, .ring-fill {
     animation-name: rs-fade-in !important;
     animation-duration: 150ms !important;
     animation-delay: 0ms !important;
