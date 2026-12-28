@@ -1,6 +1,6 @@
 # RepairStock build progress
 
-Spec: [RepairStock Plan.md](RepairStock%20Plan.md) (32 client items). Fresh start from `main` (ca23473) on 2026-12-03.
+Spec: [plan.md](plan.md) (32 client items). Fresh start from `main` (ca23473) on 2026-12-03.
 
 **How we work (user, 2026-12-03)**
 - Build all phases in one go, tick lines here as they are done, commit locally after each phase.
@@ -102,7 +102,7 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Service worker removed (old ones are unregistered on start)
 - [x] Duplicate Android back-button handler in index.js removed (backNav.js is the only one)
 - [x] Unused security helpers, dev cert script, local certs, empty uploads folder removed
-- Kept: backend/Dockerfile (not used by Render's python runtime, kept in case the service was set up as Docker)
+- Removed (2026-12-28): backend/Dockerfile and .dockerignore (Render runs Python directly), frontend/components.json, the two sample Android tests
 
 ### 4. UI/UX (done)
 - [x] One in-app "Are you sure?" dialog (lib/confirm.js + ConfirmDialog) replaces all browser pop-ups, incl. the minus-balance warning; Cancel dialogs explain "The original stays in history"
