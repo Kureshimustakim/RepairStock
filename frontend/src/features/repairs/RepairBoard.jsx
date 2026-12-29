@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { Store } from 'lucide-react';
-import { Avatar, ListBody, StatusBadge } from '@/shared/components';
+import { Avatar, ListBody, ListLoading, StatusBadge } from '@/shared/components';
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
 import { rupee, shortDate } from '@/shared/lib/format';
 import { lessMotion } from '@/shared/lib/motion';
@@ -73,7 +73,7 @@ function Column({ col, q, dragged, moved, lit, onOpen, onDrag, onDrop }) {
                 <span className="text-xs text-muted-foreground font-medium tabular-nums">{col.hint || (query.data ? rows.length : '')}</span>
             </header>
             <div ref={list} className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
-                <ListBody query={query} count={rows.length} rows={2} className="space-y-2"
+                <ListBody query={query} count={rows.length} className="space-y-2" loading={<ListLoading rows={3} box="divide-y-0 space-y-2" rowClass="h-[118px] lg:h-[118px] bg-card border border-border rounded-xl" />}
                     empty={<p className="text-xs text-muted-foreground text-center py-6">{col.status === 'delivered' ? 'Drop here to deliver' : 'Nothing here'}</p>}>
                     {rows.map((r) => <BoardCard key={r.id} r={r} onOpen={onOpen} onDrag={onDrag} dragged={dragged?.id === r.id} lit={lit === r.id} />)}
                 </ListBody>

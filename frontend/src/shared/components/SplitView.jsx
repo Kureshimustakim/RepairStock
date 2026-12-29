@@ -11,7 +11,7 @@ export function SplitView({ list, detail, emptyText = 'Choose one from the list'
     if (!desktop || (fullWidthWhenEmpty && !detail)) return detail || list;
     return (
         <div className="grid grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-6 items-start">
-            <div className="sticky top-0 max-h-[calc(100dvh-8rem)] overflow-y-auto overflow-x-hidden pr-1 -mr-1">{list}</div>
+            <div className="sticky top-0 max-h-[calc(100dvh-8rem)] overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] pr-1 -mr-1">{list}</div>
             {/* The back arrow is not needed here: the list is right beside it */}
             <div className="min-w-0 [&_button[aria-label='Back']]:hidden">
                 {detail || (

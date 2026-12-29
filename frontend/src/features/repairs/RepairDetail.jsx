@@ -5,7 +5,7 @@ import { Eye, MessageCircle, Pencil, Plus, Printer, Share2, Store, Trash2, Undo2
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Card, Field, Fold, Hint, Loading, LoadError, ModeToggle, PageHeader, SavedMark, StatusBadge } from '@/shared/components';
+import { AmountInput, Card, CardsLoading, Field, Fold, Hint, LineBoxes, LoadError, ModeToggle, PageHeader, SavedMark, StatusBadge } from '@/shared/components';
 import { PartPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
 import { STATUS_DOT, STATUS_LABEL, STATUS_STYLE, dateTime, paiseToInput, rupee, toPaise } from '@/shared/lib/format';
@@ -72,9 +72,10 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
 
     if (!r) {
         return (
-            <div className="max-w-3xl mx-auto lg:max-w-none">
-                <PageHeader title="Repair" back="/repairs" />
-                {isError ? <LoadError onRetry={refetch} text="Couldn't load this repair." /> : <Loading />}
+            <div className="max-w-3xl mx-auto lg:max-w-none space-y-3 lg:space-y-4">
+                <PageHeader title="Repair" subtitle={'\u00a0'} back="/repairs" />
+                {isError ? <LoadError onRetry={refetch} text="Couldn't load this repair." />
+                    : <CardsLoading cards={[['h-[86px]', <LineBoxes boxes={4} className="h-8 mt-2 w-8 mx-auto rounded-full" />], ['h-[109px] lg:h-[117px]', 1], ['h-[157px] lg:h-[165px]', 3], ['h-[98px] lg:h-[106px]', 1], ['', 3]]} />}
             </div>
         );
     }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { Loading, LoadError } from '@/shared/components/layout';
+import { LoadError } from '@/shared/components/layout';
+import { ListLoading } from '@/shared/components/loading';
 import { useSoftChange } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/utils';
 
@@ -24,8 +25,9 @@ function toFirstRow(list) {
  *
  * query: what the list's hook gives. count: how many rows there are.
  * empty: shown when there are none. total: of how many, for "50 of 84".
- * flush: the rows go to the edges of the card around them (a table). */
-export function ListBody({ query, id = '', count, empty = null, error, total, rows = 4, flush = false, className, children }) {
+ * loading: its shape while it loads. flush: the rows go to the edges of the card
+ * around them (a table). */
+export function ListBody({ query, id = '', count, empty = null, error, total, loading = <ListLoading />, flush = false, className, children }) {
     const waiting = !!query.isPlaceholderData;
     const [late, setLate] = useState(false);
     const box = useSoftChange(id, waiting);
@@ -45,7 +47,7 @@ export function ListBody({ query, id = '', count, empty = null, error, total, ro
 
     let body = children;
     if (query.isError && !count) body = <LoadError onRetry={() => query.refetch()} text={error} />;
-    else if (query.isLoading || (waiting && (late || !count))) body = <Loading rows={rows} className={flush && 'px-4 pb-4'} />;
+    else if (query.isLoading || (waiting && (late || !count))) body = loading;
     else if (!count) body = empty;
 
     return (

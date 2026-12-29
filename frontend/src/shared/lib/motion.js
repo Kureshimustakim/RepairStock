@@ -53,8 +53,13 @@ export function usePresence(open, ms = 200) {
         first.current = false;
         if (!el) return undefined;
         if (open) {
-            if (!fromStart) el.getBoundingClientRect(); // draws its closed look first, to move from
+            if (fromStart) el.style.transition = 'none';
+            else el.getBoundingClientRect(); // draws its closed look first, to move from
             el.setAttribute('data-open', '');
+            if (fromStart) {
+                el.getBoundingClientRect();
+                el.style.transition = '';
+            }
             return undefined;
         }
         el.removeAttribute('data-open');
@@ -106,7 +111,8 @@ export function useGlide() {
     }, []);
 }
 
-/** Cards and rows (class "item-in") rise in one after another, the rest fades. */
+/** Rows (class "item-in") rise in one after another. A card was there already, as a
+ * placeholder: it stays, and only what is in it fades in. */
 function arrive(nodes) {
     const parts = nodes.flatMap((node) => {
         if (node.matches('.item-in')) return [node];
@@ -114,10 +120,12 @@ function arrive(nodes) {
         return inside.length ? inside : [node];
     });
     parts.slice(0, 12).forEach((el, i) => {
+        const { backgroundColor, backgroundImage } = getComputedStyle(el);
+        const card = backgroundColor !== 'rgba(0, 0, 0, 0)' || backgroundImage !== 'none';
         // A table row that moves looks odd, so it only fades
-        const still = lessMotion() || el.tagName === 'TR';
-        el.animate?.([{ opacity: 0, transform: still ? 'none' : 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
-            { duration: 220, delay: still ? 0 : Math.min(i, 6) * 25, easing: EASE, fill: 'backwards' });
+        const still = card || lessMotion() || el.tagName === 'TR';
+        (card ? [...el.children] : [el]).forEach((part) => part.animate?.([{ opacity: 0, transform: still ? 'none' : 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 220, delay: still ? 0 : Math.min(i, 6) * 25, easing: EASE, fill: 'backwards' }));
     });
 }
 

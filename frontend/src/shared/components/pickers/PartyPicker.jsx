@@ -4,7 +4,7 @@ import { Plus, Store, Truck } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { Empty, Field, Hint, ListBody, SearchBox } from '@/shared/components';
+import { Empty, Field, Hint, ListBody, ListLoading, SearchBox } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { get, post } from '@/shared/api/client';
 import { rupee } from '@/shared/lib/format';
@@ -73,7 +73,7 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
                             </Button>
                         </div>
                         <div className="overflow-y-auto overscroll-contain -mx-2 flex-1 min-h-0 -mt-1">
-                            <ListBody query={query} count={parties.length} className="divide-y divide-border" error={`Couldn't load the ${label}s.`} empty={(
+                            <ListBody query={query} count={parties.length} className="divide-y divide-border" loading={<ListLoading box="" rowClass="px-3" />} error={`Couldn't load the ${label}s.`} empty={(
                                 <Empty icon={isRetailer ? Store : Truck} text={q ? `No ${label} matches "${q}".` : `No ${label}s yet.`}>
                                     <Button variant="outline" onClick={startNew}><Plus aria-hidden="true" /> New {label}</Button>
                                 </Empty>

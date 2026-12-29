@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Columns3, List, Plus, Store, Wrench } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Chip, ChipRow, Empty, ListBody, PageHeader, SearchBox, Segmented, StatusBadge, StickyTop, Tray } from '@/shared/components';
+import { Avatar, Chip, ChipRow, Empty, ListBody, ListLoading, PageHeader, SearchBox, Segmented, StatusBadge, StickyTop, Tray } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -19,6 +19,8 @@ const FILTERS = [
     ['returned', 'Returned', 'No phone was returned without repair.'],
     ['', 'All', 'No repairs yet.'],
 ];
+// Phone: one white card with thin lines between the rows. Computer: a card each.
+const LIST = 'max-lg:bg-card max-lg:border max-lg:border-border max-lg:rounded-2xl max-lg:divide-y max-lg:divide-border max-lg:overflow-hidden lg:grid lg:gap-2';
 const FILTER = 'flex items-center justify-center h-7 px-1 rounded-full text-[11.5px] font-medium whitespace-nowrap'; // seven on one line
 
 /** inSplit: shown beside the details on a computer (one column, chosen card lit).
@@ -64,13 +66,12 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
                     )}
                 </StickyTop>
 
-                <ListBody query={query} id={status} count={rows.length} empty={(
+                <ListBody query={query} id={status} count={rows.length} loading={<ListLoading initials box={cn(LIST, 'lg:divide-y-0')} rowClass="lg:h-[94px] lg:bg-card lg:border lg:border-border lg:rounded-2xl" />} empty={(
                     <Empty icon={Wrench} text={q ? 'No repair matches your search.' : (FILTERS.find(([key]) => key === status) || FILTERS[0])[2]}>
                         {!q && (status === 'open' || !status) && <Button onClick={newRepair}><Plus aria-hidden="true" /> New repair</Button>}
                     </Empty>
                 )}>
-                    {/* Phone: one white card with thin lines between the rows. Computer: a card each. */}
-                    <div className={cn('max-lg:bg-card max-lg:border max-lg:border-border max-lg:rounded-2xl max-lg:divide-y max-lg:divide-border max-lg:overflow-hidden lg:grid lg:gap-2', !inSplit && 'lg:grid-cols-2')}>
+                    <div className={cn(LIST, !inSplit && 'lg:grid-cols-2')}>
                         {rows.map((r) => (
                             // Keep the filter in the address so the list stays the same beside the details
                             <button key={r.id} onClick={() => navigate(`/repairs/${r.id}${params.toString() ? `?${params}` : ''}`, { replace: inSplit && !!selectedId })}

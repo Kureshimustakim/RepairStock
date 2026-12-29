@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowDownUp, Plus, Store, Truck } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Chip, ChipRow, Empty, ListBody, PageHeader, PickMenu, SearchBox, StickyTop } from '@/shared/components';
+import { Avatar, Chip, ChipRow, Empty, ListBody, ListLoading, PageHeader, PickMenu, SearchBox, StickyTop } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { rupee } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -53,7 +53,7 @@ export default function Parties({ type, selectedId, inSplit = false }) {
                     {isRetailer && <PickMenu label="Sort retailers" icon={ArrowDownUp} options={SORTS} value={sort} onChange={setSort} />}
                 </div>
             </StickyTop>
-            <ListBody query={query} id={show + sort} count={data.length} empty={(
+            <ListBody query={query} id={show + sort} count={data.length} loading={<ListLoading initials />} empty={(
                 <Empty icon={isRetailer ? Store : Truck}
                     text={q ? 'Nobody matches your search.' : show === 'inactive' ? `No inactive ${title.toLowerCase()}.` : show === 'due' ? 'Nobody has a balance.' : isRetailer ? 'No retailers yet. Add the shops that send you phones or buy parts.' : 'No suppliers yet. Add the shops you buy parts from.'}>
                     {!q && show === 'all' && <Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add {type}</Button>}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight, FileText, IndianRupee, MessageCircle, Pencil, Phone, Plus, ReceiptText, Wallet, Wrench, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Badge, Card, CountUp, Empty, EntrySheet, IconCircle, ListBody, Loading, LoadError, PageHeader, cardAction } from '@/shared/components';
+import { Badge, Card, CardsLoading, CountUp, Empty, EntrySheet, IconCircle, Line, ListBody, ListLines, LoadError, Loading, PageHeader, TableLines, cardAction } from '@/shared/components';
 import { LEDGER_KIND, MODE_LABEL, dateTime, rupee, shortDate } from '@/shared/lib/format';
 import { useSeen, useShop } from '@/shared/api/queries';
 import { partyPath, usePartyLedger } from '@/features/parties/api';
@@ -46,11 +46,13 @@ export default function PartyLedger({ type }) {
     const first = ledger.data?.pages[0];
     // Name and balance are there at once: the list just showed them
     const party = first?.party || (ledger.isError ? null : seen());
+    const entriesLoading = desktop ? <TableLines bare cols={5} /> : <ListLines box="-mx-4 -my-1" rowClass="h-[67px]" />;
     if (!party) {
         return (
-            <div className="max-w-3xl mx-auto lg:max-w-none">
-                <PageHeader title={isRetailer ? 'Retailer' : 'Supplier'} back={path} />
-                {ledger.isError ? <LoadError onRetry={() => ledger.refetch()} text="Couldn't load this ledger." /> : <Loading />}
+            <div className="max-w-3xl mx-auto lg:max-w-none space-y-3 lg:space-y-4">
+                <PageHeader title={isRetailer ? 'Retailer' : 'Supplier'} subtitle={'\u00a0'} back={path} />
+                {ledger.isError ? <LoadError onRetry={() => ledger.refetch()} text="Couldn't load this ledger." />
+                    : <CardsLoading hero="h-[146px] lg:h-[154px]" tiles={desktop && (isRetailer ? 3 : 2)} cards={[['', <><Line className="w-16 mt-1 mb-4" /><div className={desktop ? '-mx-5 -mb-5' : undefined}>{entriesLoading}</div></>]]} />}
             </div>
         );
     }
@@ -154,7 +156,8 @@ export default function PartyLedger({ type }) {
 
             <Card title={only ? `Ledger · only ${smartLabel}` : 'Ledger'}
                 action={only && <button type="button" onClick={() => setOnly('')} className={cardAction}><X size={14} aria-hidden="true" /> Show all</button>}>
-                <ListBody query={ledger} id={only} count={shown.length} rows={3} error="Couldn't load this ledger." flush={desktop} className={desktop && '-mx-5 -mb-5'}
+                <ListBody query={ledger} id={only} count={shown.length} error="Couldn't load this ledger." flush={desktop}
+                    loading={<Loading>{entriesLoading}</Loading>} className={desktop && '-mx-5 -mb-5'}
                     empty={only ? <p className="text-sm text-muted-foreground lg:px-5 lg:pb-5">No {smartLabel} here.</p>
                         : <Empty icon={ReceiptText} text={isRetailer ? 'No entries yet. Sales, repairs and payments of this retailer show here.' : 'No entries yet. Purchases and payments of this supplier show here.'} />}>
                     {desktop ? (

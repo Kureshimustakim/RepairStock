@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PackageX } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Card, Chip, ChipRow, Empty, ListBody } from '@/shared/components';
+import { Card, Chip, ChipRow, Empty, ListBody, ListLoading } from '@/shared/components';
 import { rupee, shortDate } from '@/shared/lib/format';
 import { useDamaged, useDamagedActions } from '@/features/stock/api';
 import { askConfirm } from '@/shared/lib/confirm';
@@ -21,7 +21,7 @@ export default function Damaged() {
             <ChipRow at={state} label="Damaged parts" className="max-lg:-mx-4 max-lg:px-4">
                 {Object.entries(STATE).map(([k, label]) => <Chip key={k} active={state === k} onClick={() => setState(k)}>{label}</Chip>)}
             </ChipRow>
-            <ListBody query={query} id={state} count={data.length} empty={<Empty icon={PackageX} text={NONE[state]} />}>
+            <ListBody query={query} id={state} count={data.length} loading={<ListLoading rows={5} rowClass={state === 'waiting' && 'h-28 lg:h-28 items-start pt-6'} />} empty={<Empty icon={PackageX} text={NONE[state]} />}>
                 <Card className="divide-y divide-border py-1">
                     {data.map((d) => (
                         <div key={d.id} className="py-3">

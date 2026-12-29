@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, ChevronRight, Download, IndianRupee, Smartphone, Wallet } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { BrandLine, Card, CardLink, CountUp, LoadError, MenuButton, StockLevel } from '@/shared/components';
+import { BrandLine, Card, CardLink, CountUp, Fold, LoadError, MenuButton, StockLevel } from '@/shared/components';
 import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
 import { useHomeSummary } from '@/features/home/api';
 import { STATUS_DOT, rupee } from '@/shared/lib/format';
@@ -96,13 +96,13 @@ export default function Home() {
                 <h1 className="text-xl font-semibold tracking-[-0.015em] leading-tight truncate">{shop?.shop_name || 'Your shop'}</h1>
                 <p className="text-[13px] text-muted-foreground mt-0.5">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
             </div>
-            {remindBackup && (
-                <div role="status" className="fade-in flex items-center gap-2.5 rounded-2xl border border-warning/25 bg-warning-soft pl-3.5 pr-1.5 py-1.5">
+            <Fold open={!!remindBackup}>
+                <div role="status" className="flex items-center gap-2.5 rounded-2xl border border-warning/25 bg-warning-soft pl-3.5 pr-1.5 py-1.5">
                     <Download className="w-4 h-4 text-warning flex-shrink-0" aria-hidden="true" />
                     <p className="flex-1 min-w-0 text-sm font-medium text-warning truncate">{backupText(backup)}</p>
                     <Button className="px-3.5 text-[13px] flex-shrink-0" onClick={makeBackup}>Back up</Button>
                 </div>
-            )}
+            </Fold>
             {failed ? <LoadError onRetry={refetch} /> : isLoading || !data ? <PhoneHomeLoading /> : (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {/* 1. Money to collect from retailers */}

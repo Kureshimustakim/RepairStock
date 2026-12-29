@@ -25,7 +25,7 @@ import WakingBanner from '@/shared/components/WakingBanner';
 import TopLoader from '@/shared/components/TopLoader';
 import { BrandMark } from '@/shared/components';
 import { useAndroidBack } from '@/shared/native/backNav';
-import { getErrorMessage } from '@/shared/lib/errors';
+import { NETWORK_MESSAGE, getErrorMessage } from '@/shared/lib/errors';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { axiosInstance, wakeServer } from '@/shared/api/client';
 import { checkSessionTimeout, getSecureToken, removeToken } from '@/shared/api/session';
@@ -37,7 +37,10 @@ const queryClient = new QueryClient({
         onError: (error) => {
             if (error?.response?.status === 401) return; // handled: back to login
             const message = getErrorMessage(error, 'Could not load. Please try again.');
-            toast.error(message, { id: `load-${message}` });
+            const say = () => toast.error(message, { id: `load-${message}` });
+            // No internet: a page that stands there with "Couldn't load" and Retry says it already
+            if (message === NETWORK_MESSAGE) setTimeout(() => document.querySelector('[data-load-error]') || say(), 100);
+            else say();
         },
     }),
     defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
@@ -64,6 +67,7 @@ function StartingUp({ slow }) {
                         <p className="mt-1 text-sm text-muted-foreground">The server was asleep. This can take up to a minute the first time today.</p>
                     </div>
                 ) : <span className="sr-only">Loading RepairStock…</span>}
+                <span aria-hidden="true" className="absolute opacity-0">₹</span>{/* loads the font file with the rupee sign early */}
             </div>
         </div>
     );

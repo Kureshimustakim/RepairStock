@@ -2,7 +2,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { MessageCircle, Printer, Share2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Badge, Card, Loading, LoadError, PageHeader, SavedMark } from '@/shared/components';
+import { Badge, Card, CardsLoading, LoadError, PageHeader, SavedMark, TableLoading } from '@/shared/components';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { MODE_LABEL, dateTime, rupee } from '@/shared/lib/format';
 import { useShop } from '@/shared/api/queries';
@@ -27,9 +27,9 @@ export default function BillView({ kind }) {
 
     if (!bill) {
         return (
-            <div className="max-w-3xl mx-auto lg:max-w-none">
-                <PageHeader title={isSale ? 'Bill' : 'Purchase'} back />
-                {isError ? <LoadError onRetry={refetch} text={`Couldn't load this ${isSale ? 'bill' : 'purchase'}.`} /> : <Loading />}
+            <div className="max-w-3xl mx-auto lg:max-w-none space-y-3 lg:space-y-4">
+                <PageHeader title={isSale ? 'Bill' : 'Purchase'} subtitle={'\u00a0'} back />
+                {isError ? <LoadError onRetry={refetch} text={`Couldn't load this ${isSale ? 'bill' : 'purchase'}.`} /> : desktop ? <TableLoading cols={4} right={3} rows={5} /> : <CardsLoading cards={[['', 7]]} />}
             </div>
         );
     }

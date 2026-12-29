@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { Field, Fold } from '@/shared/components';
+import { Field, Fold, Line, Loading } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { useShop } from '@/shared/api/queries';
 import { useSaveShopProfile } from '@/features/settings/api';
@@ -46,7 +46,7 @@ export function Logo({ src, name, size = 'w-16 h-16 text-xl' }) {
 
 /** Shop profile like a phone's account card: tap to see details, pen to edit. */
 export function ShopProfileCard() {
-    const { data: shop } = useShop();
+    const { data: shop, isLoading } = useShop();
     const [open, setOpen] = useState(false);
     const [f, setF] = useState(null); // the edit form; null = read-only
     const logoInput = useRef(null);
@@ -55,7 +55,16 @@ export function ShopProfileCard() {
         shop_name: f.shop_name, owner_name: f.owner_name, phone: f.phone, email: f.email, address: f.address,
         upi_id: f.upi_id, receipt_footer: f.receipt_footer, logo: f.logo,
     });
-    if (!shop) return null;
+    if (!shop) {
+        return isLoading && (
+            <Loading>
+                <div className="h-20 lg:h-[88px] rounded-2xl bg-card border border-border p-4 flex items-center justify-between">
+                    <span className="flex-1"><Line className="h-4 w-1/2" /><Line className="w-1/3 mt-2.5" /></span>
+                    <span className="skeleton w-12 h-12 lg:w-14 lg:h-14 rounded-full" />
+                </div>
+            </Loading>
+        );
+    }
 
     const missing = [!shop.phone && 'mobile number', !shop.upi_id && 'UPI ID'].filter(Boolean);
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });

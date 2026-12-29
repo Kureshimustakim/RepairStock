@@ -80,7 +80,7 @@ export default function ReceivePayment({ type }) {
                     <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
                     <SaveBar>
                         {/* A turned-off Save says what is missing */}
-                        <Hint>{!save.isPending && (!party ? `Choose the ${isRetailer ? 'retailer' : 'supplier'} to save.` : !(paise > 0) && 'Enter the amount to save.')}</Hint>
+                        <Hint>{!save.isPending && (!party && !params.get('party') ? `Choose the ${isRetailer ? 'retailer' : 'supplier'} to save.` : !(paise > 0) && 'Enter the amount to save.')}</Hint>
                         <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!party || !(paise > 0) || save.isPending} onClick={async () => { if (isRetailer || await confirmBalance(mode, paise)) save.mutate({ party_id: party.id, amount: paise, mode, note }); }}>
                             Save {paise > 0 ? rupee(paise) : ''}
                         </Button>

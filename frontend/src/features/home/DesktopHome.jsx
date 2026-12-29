@@ -4,7 +4,7 @@
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, Download, IndianRupee, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Bar, Card, CountUp, Ring, SplitBar, StockLevel } from '@/shared/components';
+import { Bar, Card, CountUp, Fold, Ring, SplitBar, StockLevel } from '@/shared/components';
 import { STATUS_DOT, rupee, rupeeShort } from '@/shared/lib/format';
 import { balanceClass } from '@/shared/lib/money';
 import TodaySales from '@/features/home/TodaySales';
@@ -104,13 +104,13 @@ export default function DesktopHome({ data, shop, salesShown, remindBackup, back
     const retailers = data.to_collect.retailers.length;
     return (
         <div className="space-y-5">
-            {remindBackup && (
-                <div role="status" className="fade-in flex items-center gap-3 rounded-2xl border border-warning/25 bg-warning-soft p-2.5 pl-5">
+            <Fold open={!!remindBackup}>
+                <div role="status" className="flex items-center gap-3 rounded-2xl border border-warning/25 bg-warning-soft p-2.5 pl-5">
                     <Download className="w-5 h-5 text-warning flex-shrink-0" aria-hidden="true" />
                     <p className="flex-1 text-sm text-warning"><b>{backupLabel}</b> Save a copy of your data so nothing is lost.</p>
                     <Button onClick={onBackup}>Back up</Button>
                 </div>
-            )}
+            </Fold>
             <Hero data={data} shop={shop} />
             <WeekStrip week={data.week} todayISO={data.date} />
 

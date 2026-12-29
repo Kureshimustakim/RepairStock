@@ -149,7 +149,7 @@ export function IconCircle({ icon: Icon, size = 18, className }) {
 /** In place of a screen or card whose data could not be loaded: says so and offers Retry. */
 export function LoadError({ onRetry, text = "Couldn't load this." }) {
     return (
-        <div role="alert" className="fade-in flex flex-col items-center text-center py-10 px-4">
+        <div role="alert" data-load-error="" className="fade-in flex flex-col items-center text-center py-10 px-4">
             <IconCircle icon={CloudOff} size={24} className="w-14 h-14 mb-3 bg-destructive-soft text-destructive" />
             <p className="text-[15px] font-medium">{text}</p>
             <p className="text-sm text-muted-foreground mt-0.5">Check the internet and try again.</p>
@@ -158,22 +158,14 @@ export function LoadError({ onRetry, text = "Couldn't load this." }) {
     );
 }
 
-/** Grey rows in the shape of a list while data loads; children: another shape. */
-export function Loading({ text = 'Loading...', rows = 4, className, children }) {
+/** Stands in while data loads. What it shows: the shapes in loading.jsx. */
+export function Loading({ children }) {
     const box = useRef(null);
     useArrival(box);
     return (
-        <div ref={box} role="status" aria-live="polite" className={cn('loading-late', !children && 'space-y-2.5 py-2', className)}>
-            <span className="sr-only">{text}</span>
-            {children || Array.from({ length: rows }, (_, i) => (
-                <div key={i} className="flex items-center gap-3 px-1 py-2">
-                    <div className="skeleton w-10 h-10 rounded-full flex-shrink-0" />
-                    <div className="flex-1 space-y-2">
-                        <div className="skeleton h-3.5" style={{ width: `${70 - i * 9}%` }} />
-                        <div className="skeleton h-3 w-1/3" />
-                    </div>
-                </div>
-            ))}
+        <div ref={box} role="status" aria-live="polite" className="loading-late">
+            <span className="sr-only">Loading...</span>
+            {children}
         </div>
     );
 }

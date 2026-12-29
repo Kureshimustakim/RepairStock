@@ -3,7 +3,7 @@ import { ArrowUpDown, Bell, ChevronRight, History, PackageX, PencilLine, Tag } f
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, ChooseButton, Field, Fold, Loading, LoadError, QtyStepper, Segmented } from '@/shared/components';
+import { AmountInput, ChooseButton, Field, Fold, ListLoading, LoadError, QtyStepper, Segmented } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { CompanyModelFields, PartyPicker, PriceFields, emptyPrice, priceBody, priceFromEntry, priceInvalid } from '@/shared/components/pickers';
 import { dateTime, rupee, toPaise } from '@/shared/lib/format';
@@ -128,7 +128,7 @@ export default function StockItem({ row, onClose }) {
                                         <Button loading={savePrice.isPending} className="h-10" disabled={priceInvalid(price) || savePrice.isPending} onClick={() => savePrice.mutate(bodies.price())}>Save price</Button>
                                     </div>
                                 </>
-                            ) : priceLoading ? <Loading rows={2} /> : priceFailed ? <LoadError onRetry={loadPrice} text="Couldn't load the price." /> : priceEntry ? (
+                            ) : priceLoading ? <ListLoading rows={2} box="rounded-xl border border-border" rowClass="px-3" /> : priceFailed ? <LoadError onRetry={loadPrice} text="Couldn't load the price." /> : priceEntry ? (
                                 <>
                                     <div className="rounded-xl border border-border divide-y divide-border text-sm">
                                         {[['Retailer', priceEntry.retailer], ['Direct customer', priceEntry.direct]].map(([label, side]) => (
@@ -205,7 +205,7 @@ export default function StockItem({ row, onClose }) {
                     )}
                     {view === 'history' && (
                         <div className="divide-y divide-border text-sm -mt-1">
-                            {part.history.isLoading ? <Loading rows={3} /> : part.history.isError ? <LoadError onRetry={part.history.refetch} text="Couldn't load the history." /> : history.length === 0 ? <p className="text-muted-foreground py-2">No history.</p> : history.map((h) => (
+                            {part.history.isLoading ? <ListLoading rows={3} box="" rowClass="px-0 h-[53px] lg:h-[53px]" /> : part.history.isError ? <LoadError onRetry={part.history.refetch} text="Couldn't load the history." /> : history.length === 0 ? <p className="text-muted-foreground py-2">No history.</p> : history.map((h) => (
                                 <div key={h.id} className="py-2 flex justify-between gap-3">
                                     <div className="min-w-0"><p className="font-medium">{REASON[h.reason] || h.reason}</p><p className="text-xs text-muted-foreground truncate">{dateTime(h.created_at)}{h.note ? ` · ${h.note}` : ''}</p></div>
                                     <div className="text-right flex-shrink-0"><p className={cn('font-semibold tabular-nums', h.qty > 0 ? 'text-success' : 'text-destructive')}>{h.qty > 0 ? `+${h.qty}` : `−${Math.abs(h.qty)}`}</p><p className="text-xs text-muted-foreground tabular-nums">Left {h.count_after}</p></div>

@@ -4,7 +4,7 @@ import { PackageSearch, Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { TickBox } from '@/shared/ui/checkbox';
-import { Chip, ChipRow, Empty, ListBody, QtyStepper, SearchBox } from '@/shared/components';
+import { Chip, ChipRow, Empty, ListBody, ListLoading, QtyStepper, SearchBox } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { cn } from '@/shared/lib/utils';
 import { get } from '@/shared/api/client';
@@ -82,7 +82,7 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
                             {meta?.part_types?.map((p) => <Chip key={p.key} active={partType === p.key} onClick={() => setPartType(p.key)}>{p.label}</Chip>)}
                         </ChipRow>
                         <div className="overflow-y-auto overscroll-contain flex-1 min-h-0 -mx-2">
-                            <ListBody query={query} id={partType} count={parts.length} className="divide-y divide-border" error="Couldn't load the parts." empty={(
+                            <ListBody query={query} id={partType} count={parts.length} className="divide-y divide-border" loading={<ListLoading box="" rowClass="px-3" />} error="Couldn't load the parts." empty={(
                                 <Empty icon={PackageSearch} text={inStockOnly ? 'No matching part in stock.' : 'No part matches.'}>
                                     {allowNew && <Button variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> New part</Button>}
                                 </Empty>

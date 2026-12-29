@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Boxes, CheckCircle2, ChevronRight, PackageX } from 'lucide-react';
-import { Bar, Card, Chip, ChipRow, DateRangeField, Empty, ListBody, PageHeader, StockLevel, cardAction } from '@/shared/components';
+import { Bar, Card, CardsLoading, Chip, ChipRow, DateRangeField, Empty, ListBody, PageHeader, StockLevel, cardAction } from '@/shared/components';
 import { monthName, rupee } from '@/shared/lib/format';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
 import { useExpenseReport, useLossReport, useLowStock, useOutstanding, useStockValue } from '@/features/reports/api';
@@ -42,12 +42,17 @@ const LINKS = ['ledgers', 'money'];
 
 function DateRange({ from, to, setFrom, setTo }) {
     return (
-        <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Report dates" />
+        <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Report dates" className="lg:w-72" />
     );
 }
 
-/** A report in whatever state it is: loading, not loaded, or the report itself. */
-const Report = ({ query, id, children }) => <ListBody query={query} id={id} count={query.data ? 1 : 0} error="Couldn't load this report.">{query.data && children(query.data)}</ListBody>;
+/** A report in whatever state it is: loading, not loaded, or the report itself. hero: it has one number on top. */
+const Report = ({ query, id, hero, children }) => (
+    <ListBody query={query} id={id} count={query.data ? 1 : 0} error="Couldn't load this report."
+        loading={<CardsLoading hero={hero} className="md:grid md:grid-cols-2 md:gap-3 md:space-y-0 lg:space-y-0" cards={[['', 5], ['', 5]]} />}>
+        {query.data && children(query.data)}
+    </ListBody>
+);
 
 function Outstanding() {
     const desktop = useIsDesktop();
@@ -71,7 +76,7 @@ function Outstanding() {
 function StockValue() {
     const query = useStockValue();
     return (
-        <Report query={query}>{(data) => (
+        <Report query={query} hero="h-[94px] md:col-span-2 lg:hidden">{(data) => (
         <div className="space-y-3">
             {/* The computer has this figure in the tiles above */}
             <Card hero className="lg:hidden"><p className="text-[13px] font-medium text-brand">Total stock value at cost price</p><p className="text-[32px] leading-10 font-bold tabular-nums tracking-[-0.025em] mt-0.5">{rupee(data.total)}</p></Card>

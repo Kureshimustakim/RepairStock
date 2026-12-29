@@ -301,10 +301,10 @@
   from { opacity: 1; }
   to { opacity: 0.45; }
 }
-.skeleton {
-  border-radius: 0.625rem;
-  background: hsl(var(--primary-soft));
-  animation: rs-pulse 900ms ease-in-out infinite alternate;
+@layer components {
+  .skeleton { border-radius: 0.625rem; background: hsl(var(--primary-soft)); }
+  .pulse, .skeleton { animation: rs-pulse 900ms ease-in-out infinite alternate; }
+  .pulse .skeleton { animation: none; } /* a whole row pulses as one */
 }
 
 /* The rows of a list while those of another filter are on their way (ListBody) */
@@ -374,7 +374,7 @@
   .pressable:active, .lift:hover { transform: none !important; }
   .slide-pill, .tray-pill, .kb-follow, .bar-fill, .ring-fill, .step-line, .tick-box path { transition-duration: 0ms !important; }
   .saved-mark, .saved-mark path { animation: none; }
-  .skeleton { animation: none; }
+  .skeleton, .pulse { animation: none; }
   .top-loader { animation: rs-loader-pulse 1.2s ease-in-out infinite alternate !important; transform: none !important; width: 100% !important; }
   html { scroll-behavior: auto; }
 }

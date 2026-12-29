@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Boxes, Download, LayoutList, Plus, SlidersHorizontal, Table2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { Chip, Empty, FilterPill, Fold, ListBody, PageHeader, SearchBox, Segmented, SelectField, StickyTop, StockLevel } from '@/shared/components';
+import { Chip, Empty, FilterPill, Fold, ListBody, ListLoading, PageHeader, SearchBox, Segmented, SelectField, StickyTop, StockLevel, TableLoading } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { NewPartForm } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
@@ -39,7 +39,7 @@ export default function Stock() {
     const { data: meta } = useMeta();
     const desktop = useIsDesktop();
     const [params, setParams] = useSearchParams();
-    const tab = params.get('tab') || 'stock';
+    const tab = params.get('tab') === 'damaged' ? 'damaged' : 'stock';
     const low = params.get('low') === '1';
     const [view, setViewState] = useState(() => localStorage.getItem(VIEW_KEY) || (isDesktopNow() ? 'table' : 'list'));
     const [q, setQ] = useState('');
@@ -151,7 +151,8 @@ export default function Stock() {
                         </StickyTop>
                     )}
 
-                    <ListBody query={query} id={[partType, company, low, sort.by, sort.desc, view].join()} count={rows.length} error="Couldn't load the stock." empty={(
+                    <ListBody query={query} id={[partType, company, low, sort.by, sort.desc, view].join()} count={rows.length} error="Couldn't load the stock."
+                        loading={view === 'list' ? <ListLoading /> : <TableLoading cols={8} right={3} rows={14} />} empty={(
                         <Empty icon={Boxes} text={low ? 'No part is below its low-stock limit.' : q || partType || company ? 'No part matches.' : 'No stock yet. Add parts here, or import a CSV file in Settings.'}>
                             {!low && !q && !partType && !company && <Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add part</Button>}
                         </Empty>

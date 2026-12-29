@@ -12,13 +12,14 @@ const ICONS = {
   error: <Mark><path d="M12 7.5v5.2" pathLength="1" /><path d="M12 16.3v.01" /></Mark>,
 }
 
-/** Short messages at the top. The colours come from the tokens (index.css). */
+/** Short messages at the top, on a computer under the top bar. The colours come from the tokens (index.css). */
 const Toaster = (props) => {
   const { dark } = useTheme()
   return (
     <Sonner
       theme={dark ? "dark" : "light"}
       className="toaster group"
+      offset={{ top: 80 }}
       icons={ICONS}
       toastOptions={{
         classNames: {

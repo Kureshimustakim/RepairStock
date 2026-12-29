@@ -2,15 +2,18 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, Card, Chip, DateField, Field, Hint, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
+import { AmountInput, Card, Chip, DateField, Field, Hint, LoadError, Loading, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { rupee, toPaise, todayISO } from '@/shared/lib/format';
 import { useMeta } from '@/shared/api/queries';
 import { useAddExpense } from '@/features/money/api';
 import { confirmBalance } from '@/shared/lib/money';
 
+// As long as the real ones, so the form does not move when those are here
+const PLACES = ['EMI', 'Electricity', 'Transport', 'Shop items', 'Tea and food', 'School fee', 'Others'];
+
 export default function AddExpense() {
     const navigate = useNavigate();
-    const { data: meta } = useMeta();
+    const { data: meta, isError, refetch } = useMeta();
     const [category, setCategory] = useState('');
     const [amount, setAmount] = useState('');
     const [mode, setMode] = useState('cash');
@@ -25,11 +28,15 @@ export default function AddExpense() {
             <Card>
                 <div className="space-y-3 lg:space-y-4">
                     <Field label="Category">
-                        <div className="flex flex-wrap gap-1.5">
-                            {meta?.expense_categories?.map((c) => (
-                                <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>
-                            ))}
-                        </div>
+                        {meta ? (
+                            <div className="flex flex-wrap gap-1.5">
+                                {meta.expense_categories.map((c) => (
+                                    <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>
+                                ))}
+                            </div>
+                        ) : isError ? <LoadError onRetry={refetch} text="Couldn't load the categories." /> : (
+                            <Loading><div className="flex flex-wrap gap-1.5" aria-hidden="true">{PLACES.map((c) => <span key={c} className="skeleton h-8 px-3.5 border border-transparent rounded-full text-[13px] font-medium text-transparent whitespace-nowrap">{c}</span>)}</div></Loading>
+                        )}
                     </Field>
                     <Field label="Amount"><AmountInput value={amount} onChange={setAmount} /></Field>
                     <ModeToggle value={mode} onChange={setMode} />

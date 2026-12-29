@@ -1,5 +1,6 @@
 // Small building blocks used on every screen.
 export * from './layout';
+export * from './loading';
 export * from './form';
 export * from './CountUp';
 export * from './charts';

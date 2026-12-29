@@ -1,5 +1,6 @@
 import { Download, X } from 'lucide-react';
 import { Bar } from '@/shared/components/charts';
+import { Fold } from '@/shared/components/Fold';
 import { downloadUpdate, installDownloaded, openUpdateLink, useAppUpdate, useUpdateProgress } from '@/shared/native/appUpdate';
 
 const TEXT = {
@@ -9,16 +10,21 @@ const TEXT = {
     error: 'Could not download. Check the internet and try again.',
 };
 
-/** "New version ready" card at the top of the phone app. Update downloads the
- * new app inside RepairStock (with %), then Android's Install screen opens. */
+/** "New version ready" card at the top of the phone app. It opens softly, because it
+ * comes a moment after the page. */
 export function UpdateBanner() {
     const { update, remindLater } = useAppUpdate();
+    return <Fold open={!!update}>{update && <UpdateCard update={update} remindLater={remindLater} />}</Fold>;
+}
+
+/** Update downloads the new app inside RepairStock (with %), then Android's Install
+ * screen opens. */
+function UpdateCard({ update, remindLater }) {
     const progress = useUpdateProgress();
-    if (!update) return null;
     const step = progress.build === update.build ? progress.step : 'idle';
     const btn = 'pressable h-8 px-4 rounded-full bg-brand text-brand-foreground text-xs font-semibold';
     return (
-        <div role="status" className="fade-in mb-4 rounded-2xl surface-hero p-3 flex items-start gap-3 lg:hidden">
+        <div role="status" className="mb-4 rounded-2xl surface-hero p-3 flex items-start gap-3 lg:hidden">
             <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0"><Download size={18} /></span>
             <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold">New version {update.version} is ready</p>

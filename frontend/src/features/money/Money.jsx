@@ -4,7 +4,7 @@ import { ArrowLeftRight, ChevronDown, ChevronRight, ReceiptIndianRupee, Truck, W
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Badge, Bar, Card, Chip, CountUp, DateRangeField, Empty, EntrySheet, Field, Fold, Hint, ListBody, ModeToggle, PageHeader, Segmented, cardAction, rangeText } from '@/shared/components';
+import { AmountInput, Badge, Bar, Card, Chip, CardsLoading, CountUp, DateRangeField, Empty, EntrySheet, Field, Fold, Hint, ListBody, ListLoading, ModeToggle, PageHeader, Segmented, TableLoading, cardAction, rangeText } from '@/shared/components';
 import { useSort } from '@/shared/hooks/useSort';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
@@ -260,7 +260,8 @@ export default function Money() {
         </div>
     );
     const entries = (
-        <ListBody query={list} id={from + to + mode} count={payments.length} rows={3} flush={desktop} error="Couldn't load the entries." empty={<Empty icon={Wallet} text="No entries in these dates." />}>
+        <ListBody query={list} id={from + to + mode} count={payments.length} flush={desktop} error="Couldn't load the entries."
+            loading={desktop ? <TableLoading bare cols={6} right={1} /> : <ListLoading box="-mx-4 -my-1" />} empty={<Empty icon={Wallet} text="No entries in these dates." />}>
             {desktop ? (
                 <table className="data-table in-card">
                     <thead>
@@ -275,9 +276,9 @@ export default function Money() {
                                     <button type="button" className="rounded" onClick={(e) => { e.stopPropagation(); openEntry(p); }}>{what(p)}</button>
                                     {p.reversed && <Badge className="ml-2 align-middle">Cancelled</Badge>}
                                 </td>
-                                <td className="whitespace-nowrap">{p.party_name || <span className="text-placeholder">-</span>}</td>
+                                <td className="max-w-0 w-2/5 truncate">{p.party_name || <span className="text-placeholder">-</span>}</td>
                                 <td><Badge>{MODE_LABEL[p.mode]}</Badge></td>
-                                <td className="text-muted-foreground max-w-0 w-full truncate">{p.note || ''}</td>
+                                <td className="text-muted-foreground max-w-0 w-3/5 truncate">{p.note || ''}</td>
                                 <td className="text-right"><EntryAmount p={p} /></td>
                             </tr>
                         ))}
@@ -321,7 +322,8 @@ export default function Money() {
             </div>
             {!desktop && dates}
 
-            <ListBody query={query} id={from + to} count={summary ? 1 : 0} rows={3} error="Couldn't load Cash and GPay." className="space-y-3">
+            <ListBody query={query} id={from + to} count={summary ? 1 : 0} error="Couldn't load Cash and GPay." className="space-y-3"
+                loading={desktop ? <CardsLoading className="grid gap-5 grid-cols-[minmax(340px,440px)_minmax(0,1fr)] lg:space-y-0" hero="h-[339px]" cards={[['', 7]]} /> : <CardsLoading hero="h-32" cards={[['h-[53px]', 0]]} />}>
                 {summary && desktop && <MoneyHero summary={summary} rangeLabel={rangeText(from, to) || 'All dates'} />}
                 {summary && !desktop && <PhoneBalances summary={summary} />}
                 {summary?.days?.length > 0 && !desktop && (

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FileText, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Badge, Chip, DateRangeField, Empty, FilterPill, Fold, ListBody, PageHeader, SearchBox, Segmented, StickyTop, rangeText } from '@/shared/components';
+import { Avatar, Badge, Chip, DateRangeField, Empty, FilterPill, Fold, ListBody, ListLoading, PageHeader, SearchBox, Segmented, StickyTop, TableLoading, rangeText } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { useSort } from '@/shared/hooks/useSort';
 import { useBillList, useBillTotals } from '@/features/bills/api';
@@ -69,7 +69,7 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                 </StickyTop>
             )}
 
-            <ListBody query={list} id={tab + status} count={data.length} total={totals?.count} empty={(
+            <ListBody query={list} id={tab + status} count={data.length} total={totals?.count} loading={table ? <TableLoading cols={isSale ? 6 : 7} right={3} rows={14} /> : <ListLoading initials />} empty={(
                 <Empty icon={FileText} text={filtered ? 'No bill matches.' : isSale ? 'No sales yet. A sale takes parts from stock and puts the amount on the retailer\'s account.' : 'No purchases yet. A purchase adds parts to stock and the amount to what you owe.'}>
                     {!filtered && <Button onClick={newBill}><Plus aria-hidden="true" /> {isSale ? 'New sale' : 'New purchase'}</Button>}
                 </Empty>

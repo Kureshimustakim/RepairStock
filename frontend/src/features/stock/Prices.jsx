@@ -3,7 +3,7 @@ import { Plus, Tags, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Chip, ChipRow, Empty, Field, Hint, ListBody, PageHeader, PickMenu, SearchBox, SelectField, StickyTop } from '@/shared/components';
+import { AmountInput, Chip, ChipRow, Empty, Field, Hint, ListBody, PageHeader, PickMenu, SearchBox, SelectField, StickyTop, TableLoading } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { useSort } from '@/shared/hooks/useSort';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
@@ -63,7 +63,7 @@ export default function Prices() {
                     </ChipRow>
                 )}
             </StickyTop>
-            <ListBody query={query} id={partType} count={data.length} error="Couldn't load the prices." empty={q || partType ? <Empty icon={Tags} text="No price matches." /> : (
+            <ListBody query={query} id={partType} count={data.length} error="Couldn't load the prices." loading={<TableLoading cols={desktop ? 9 : 3} right={desktop ? 6 : 2} rows={14} twoHeads={desktop} twoLines={!desktop} />} empty={q || partType ? <Empty icon={Tags} text="No price matches." /> : (
                 <Empty icon={Tags} text="No prices yet. Add the repair price for each model and quality.">
                     <Button onClick={newPrice}><Plus aria-hidden="true" /> Add price</Button>
                 </Empty>

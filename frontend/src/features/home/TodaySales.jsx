@@ -47,8 +47,8 @@ export default function TodaySales({ rows = 3, className }) {
                     </Link>
                 ))}
                 {!latest && !isError && <div className="h-10 flex items-center"><span className="skeleton block h-3.5 w-3/5" /></div>}
-                {latest && latest.length === 0 && <p className="py-2 text-sm text-muted-foreground">No sales yet today.</p>}
-                {isError && !latest && <p className="py-2 text-sm text-muted-foreground">Couldn't load today's sales.</p>}
+                {latest && latest.length === 0 && <p className="h-10 flex items-center text-sm text-muted-foreground">No sales yet today.</p>}
+                {isError && !latest && <p className="h-10 flex items-center text-sm text-muted-foreground">Couldn't load today's sales.</p>}
             </div>
 
             <div className="mt-auto pt-3">
