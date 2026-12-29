@@ -8,5 +8,5 @@ export function Fold({ open, children, className }) {
     const kept = useRef(null);
     if (open) kept.current = children;
     if (!here) return null;
-    return <div ref={ref} className="fold"><div className={className}>{open ? children : kept.current}</div></div>;
+    return <div ref={ref} className="fold"><div><div className={className}>{open ? children : kept.current}</div></div></div>;
 }

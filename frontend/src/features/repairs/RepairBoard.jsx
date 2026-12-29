@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { Store } from 'lucide-react';
-import { Avatar, Loading, StatusBadge } from '@/shared/components';
+import { Avatar, ListBody, StatusBadge } from '@/shared/components';
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
 import { rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -14,14 +15,16 @@ const COLUMNS = [
     { status: 'delivered', title: 'Delivered', limit: 15, hint: 'Latest 15' },
 ];
 const OPEN = ['received', 'in_repair', 'ready'];
+const BOARD = { queryKey: ['/repairs', 'board'] };
 
-function BoardCard({ r, onOpen }) {
+function BoardCard({ r, onOpen, onDrag, dragged }) {
     const open = OPEN.includes(r.status);
     return (
         <button draggable={open} onClick={() => onOpen(r.id)}
-            onDragStart={(e) => { e.dataTransfer.setData('text/plain', JSON.stringify({ id: r.id, status: r.status })); e.dataTransfer.effectAllowed = 'move'; }}
+            onDragStart={(e) => { e.dataTransfer.setData('text/plain', r.id); e.dataTransfer.effectAllowed = 'move'; setTimeout(() => onDrag(r)); }}
+            onDragEnd={() => onDrag(null)}
             className={cn('item-in lift w-full text-left bg-card border border-border rounded-xl p-3 hover:border-input',
-                open && 'cursor-grab active:cursor-grabbing')}>
+                open && 'cursor-grab active:cursor-grabbing', dragged && 'opacity-40')}>
             <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-sm">#{r.token}</span>
                 <span className="text-xs text-muted-foreground">{shortDate(r.created_at)}</span>
@@ -41,21 +44,27 @@ function BoardCard({ r, onOpen }) {
     );
 }
 
-function Column({ col, q, onOpen, onDrop }) {
+/** moved: a card that was just dropped. It is already shown in its new column. */
+function Column({ col, q, dragged, moved, onOpen, onDrag, onDrop }) {
     const [over, setOver] = useState(false);
-    const { data = [], isLoading } = useBoardColumn({ status: col.status, q, limit: col.limit });
+    const query = useBoardColumn({ status: col.status, q, limit: col.limit });
+    const rows = (query.data || []).filter((r) => r.id !== moved?.id);
+    if (moved?.status === col.status) rows.unshift(moved);
+    const takes = dragged && dragged.status !== col.status;
     return (
-        <section onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
-            onDrop={(e) => { e.preventDefault(); setOver(false); try { onDrop(JSON.parse(e.dataTransfer.getData('text/plain')), col.status); } catch { /* not a card */ } }}
-            className={cn('flex flex-col min-h-0 rounded-2xl border-2 transition-colors', over ? 'border-brand bg-brand-soft' : 'border-transparent bg-muted')}>
+        <section onDragOver={(e) => { if (takes) { e.preventDefault(); setOver(true); } }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }}
+            onDrop={(e) => { e.preventDefault(); setOver(false); if (takes) onDrop(dragged, col.status); }}
+            className={cn('flex flex-col min-h-0 rounded-2xl border-2 transition-colors', over && takes ? 'border-brand bg-brand-soft' : takes ? 'border-dashed border-input bg-muted' : 'border-transparent bg-muted')}>
             <header className="flex items-center justify-between px-3 pt-3 pb-2">
                 <StatusBadge status={col.status} label={col.title} />
-                <span className="text-xs text-muted-foreground font-medium">{col.hint || data.length}</span>
+                <span className="text-xs text-muted-foreground font-medium tabular-nums">{col.hint || (query.data ? rows.length : '')}</span>
             </header>
-            <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-2">
-                {isLoading ? <Loading rows={2} /> : data.length === 0
-                    ? <p className="text-xs text-muted-foreground text-center py-6">{col.status === 'delivered' ? 'Drop here to deliver' : 'Nothing here'}</p>
-                    : data.map((r) => <BoardCard key={r.id} r={r} onOpen={onOpen} />)}
+            <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
+                <ListBody query={query} count={rows.length} rows={2} className="space-y-2"
+                    empty={<p className="text-xs text-muted-foreground text-center py-6">{col.status === 'delivered' ? 'Drop here to deliver' : 'Nothing here'}</p>}>
+                    {rows.map((r) => <BoardCard key={r.id} r={r} onOpen={onOpen} onDrag={onDrag} dragged={dragged?.id === r.id} />)}
+                </ListBody>
             </div>
         </section>
     );
@@ -64,19 +73,30 @@ function Column({ col, q, onOpen, onDrop }) {
 /** Computer only: open repairs as columns. Drag a card to change its status;
  * dropping on Delivered opens the repair with the Deliver box (amount needed). */
 export default function RepairBoard({ q }) {
+    const qc = useQueryClient();
     const [openId, setOpenId] = useState(null);
     const [deliverId, setDeliverId] = useState(null);
+    const [dragged, setDragged] = useState(null);
+    const [moved, setMoved] = useState(null);
     const move = useMoveRepair();
+
+    // The dropped card stays in its new column until the saved lists are here
+    const reading = useIsFetching(BOARD);
+    const saved = move.isSuccess && moved;
+    useEffect(() => { if (saved && !qc.isFetching(BOARD)) setMoved(null); }, [saved, reading, qc]);
+
     const drop = (card, to) => {
-        if (card.status === to || !OPEN.includes(card.status)) return;
+        setDragged(null);
+        if (!OPEN.includes(card.status)) return;
         if (to === 'delivered') { setDeliverId(card.id); setOpenId(card.id); return; }
-        move.mutate({ id: card.id, status: to });
+        setMoved({ ...card, status: to });
+        move.mutate({ id: card.id, status: to }, { onError: () => setMoved(null) });
     };
     const close = () => { setOpenId(null); setDeliverId(null); };
     return (
         <>
-            <div className="grid grid-cols-4 gap-3 h-[calc(100dvh-17rem)] min-h-[420px]">
-                {COLUMNS.map((col) => <Column key={col.status} col={col} q={q} onOpen={setOpenId} onDrop={drop} />)}
+            <div className="grid grid-cols-4 gap-3 h-[calc(100dvh-14.5rem)] min-h-[420px]">
+                {COLUMNS.map((col) => <Column key={col.status} col={col} q={q} dragged={dragged} moved={moved} onOpen={setOpenId} onDrag={setDragged} onDrop={drop} />)}
             </div>
             <Sheet open={!!openId} onOpenChange={(v) => !v && close()}>
                 <SheetContent aria-describedby={undefined} className="w-[min(720px,92vw)] sm:max-w-none overflow-y-auto bg-background p-6 pt-12 [&_button[aria-label='Back']]:hidden">

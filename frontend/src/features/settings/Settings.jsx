@@ -91,7 +91,7 @@ export default function Settings({ onLogout }) {
     }
 
     return (
-        <div className="max-w-3xl space-y-3">
+        <div className="max-w-3xl mx-auto space-y-3">
             <PageHeader title="Settings" />
             <ShopProfileCard />
             <div className="item-in rounded-2xl bg-card border border-border overflow-hidden">

@@ -6,7 +6,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Keyboard, LogOut, Plus, Settings } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
-import { BrandMark, IconCircle, Menu, Tray } from '@/shared/components';
+import { BrandMark, IconCircle, Menu, Tray, menuRow } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { GlobalSearch } from './GlobalSearch';
 
@@ -29,7 +29,6 @@ function initialsOf(name) {
 
 const PILL = 'flex items-center justify-center gap-1 h-9 px-3.5 rounded-full text-sm font-medium whitespace-nowrap';
 const PAGE = cn(PILL, 'transition-colors text-ink-2 hover:text-foreground active:text-foreground');
-const ROW = 'w-full flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium text-left transition-colors';
 
 export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLogout }) {
     const navigate = useNavigate();
@@ -99,7 +98,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                         <Menu open={moreOpen} setOpen={setMoreOpen} align="left" className="w-48"
                             button={<button type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={!!moreOpen} className={cn(PAGE, 'w-full')}>{moreLabel}</button>}>
                             {extra.map(({ name, href, Icon }) => (
-                                <Link key={href} to={href} replace className={cn(ROW, isActive(pathname, href) ? 'bg-brand-soft' : 'hover:bg-muted')}>
+                                <Link key={href} to={href} replace className={cn(menuRow, isActive(pathname, href) ? 'bg-brand-soft' : 'hover:bg-muted')}>
                                     <Icon size={16} aria-hidden="true" /> {name}
                                 </Link>
                             ))}
@@ -119,7 +118,7 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                         </button>
                     )}>
                     {quickActions.map(({ name, href, Icon }) => (
-                        <button key={href} type="button" onClick={() => { setNewOpen(false); onPick(href); }} className={cn(ROW, 'px-2.5 hover:bg-muted')}>
+                        <button key={href} type="button" onClick={() => { setNewOpen(false); onPick(href); }} className={cn(menuRow, 'px-2.5 hover:bg-muted')}>
                             <IconCircle icon={Icon} size={15} className="w-7 h-7" />
                             {name}
                         </button>
@@ -140,11 +139,11 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                         <p className="font-semibold text-sm truncate">{shop?.shop_name || 'RepairStock'}</p>
                         <p className="text-xs text-muted-foreground truncate">{shop?.owner_name || 'Owner'}</p>
                     </div>
-                    <Link to="/settings" replace className={cn(ROW, 'hover:bg-muted')}><Settings size={16} aria-hidden="true" /> Settings</Link>
-                    <button type="button" onClick={() => { setShopOpen(false); setHelp(true); }} className={cn(ROW, 'hover:bg-muted')}>
+                    <Link to="/settings" replace className={cn(menuRow, 'hover:bg-muted')}><Settings size={16} aria-hidden="true" /> Settings</Link>
+                    <button type="button" onClick={() => { setShopOpen(false); setHelp(true); }} className={cn(menuRow, 'hover:bg-muted')}>
                         <Keyboard size={16} aria-hidden="true" /> Keyboard shortcuts <kbd className="ml-auto font-sans text-[11px] font-medium border border-border rounded-md px-1.5 bg-muted">?</kbd>
                     </button>
-                    <button type="button" onClick={onLogout} className={cn(ROW, 'text-destructive hover:bg-destructive-soft')}><LogOut size={16} aria-hidden="true" /> Logout</button>
+                    <button type="button" onClick={onLogout} className={cn(menuRow, 'text-destructive hover:bg-destructive-soft')}><LogOut size={16} aria-hidden="true" /> Logout</button>
                 </Menu>
             </div>
 

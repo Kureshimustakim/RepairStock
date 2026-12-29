@@ -5,11 +5,12 @@ import { Eye, MessageCircle, Pencil, Plus, Printer, Share2, Store, Trash2, Undo2
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Card, Field, Fold, Loading, ModeToggle, PageHeader, StatusBadge } from '@/shared/components';
+import { AmountInput, Card, Field, Fold, Hint, Loading, LoadError, ModeToggle, PageHeader, SavedMark, StatusBadge } from '@/shared/components';
 import { PartPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
 import { STATUS_DOT, STATUS_LABEL, STATUS_STYLE, dateTime, paiseToInput, rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
+import { useSoftChange } from '@/shared/lib/motion';
 import { useShop } from '@/shared/api/queries';
 import { fetchParty } from '@/features/parties/api';
 import { fetchRepairPassword, useRepair, useRepairActions } from '@/features/repairs/api';
@@ -37,7 +38,8 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
     const id = idProp || params0.id;
     const [params] = useSearchParams();
     const { data: shop } = useShop();
-    const { data: r, isLoading } = useRepair(id);
+    const { data: r, isError, refetch } = useRepair(id);
+    const [soon, setSoon] = useState({}); // what was just changed: shown at once, until the saved repair is here
     const [picker, setPicker] = useState(false);
     const [note, setNote] = useState(null);
     const [estimateText, setEstimateText] = useState(null);
@@ -55,6 +57,9 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
     });
 
     useEffect(() => setZeroAsked(false), [finalText, deliverOpen]);
+    useEffect(() => setSoon({}), [r]);
+    const open = !!r && OPEN.includes(r.status);
+    const box = useSoftChange(open ? 'open' : r?.status, !r); // after Deliver, Undo or Return other cards show
 
     // Dropped on "Delivered" on the board: ask for the amount right away
     useEffect(() => {
@@ -65,9 +70,30 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
         }
     }, [startDeliver, r?.id]); // once per repair, not on every refresh
 
-    if (isLoading || !r) return <Loading />;
-    const open = OPEN.includes(r.status);
+    if (!r) {
+        return (
+            <div className="max-w-3xl mx-auto lg:max-w-none">
+                <PageHeader title="Repair" back="/repairs" />
+                {isError ? <LoadError onRetry={refetch} text="Couldn't load this repair." /> : <Loading />}
+            </div>
+        );
+    }
     const isRetailer = r.customer_type === 'retailer';
+    const { status, estimate, note: savedNote } = { ...r, ...soon };
+    // If it could not be saved, what was typed comes back to the box
+    const change = (what, giveBack) => {
+        setSoon((s) => ({ ...s, ...what }));
+        update.mutate(what, { onError: () => { setSoon({}); giveBack?.(); } });
+    };
+    const saveEstimate = () => {
+        const typed = estimateText;
+        change({ estimate: toPaise(typed) }, () => setEstimateText(typed));
+        setEstimateText(null);
+    };
+    const saveNote = () => {
+        change({ note: note || '' }, () => setNote(note));
+        setNote(null);
+    };
 
     const openDeliver = () => {
         setFinalText(r.suggested_amount ? paiseToInput(r.suggested_amount) : '');
@@ -97,16 +123,22 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
     };
 
     return (
-        <div className="max-w-3xl space-y-3 lg:space-y-4">
+        <div ref={box} className="max-w-3xl mx-auto lg:max-w-none space-y-3 lg:space-y-4">
             <PageHeader title={`Token #${r.token}`} subtitle={`${r.phone_model} · ${r.problem}`} back="/repairs"
-                actions={<StatusBadge status={r.status} label={r.status_label} />} />
+                actions={<StatusBadge status={status} />} />
 
-            <RepairProgress status={r.status} />
+            <RepairProgress status={status} />
 
             {params.get('new') && open && (
                 <Card className="border-brand/50 bg-brand-soft">
-                    <p className="text-[15px] font-medium mb-3">Token #{r.token} is ready. Send it to the customer:</p>
-                    <div className="grid gap-2 sm:grid-cols-3">
+                    <div className="flex items-center gap-3 mb-3.5">
+                        <SavedMark />
+                        <div>
+                            <p className="text-[15px] font-semibold">Token #{r.token} is saved</p>
+                            <p className="text-[13px] text-ink-2">Send it to the customer.</p>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <Button onClick={() => openWhatsApp(r.customer_phone, tokenMessage(r, shop))} disabled={!r.customer_phone}>
                             <MessageCircle aria-hidden="true" /> Send token
                         </Button>
@@ -126,22 +158,21 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
                         <span>Received {dateTime(r.created_at)}</span>
                         {estimateText === null && (
-                            <span className="flex items-center gap-1">· Estimate <span className="text-foreground font-semibold">{r.estimate ? rupee(r.estimate) : 'not given'}</span>
-                                {open && <button aria-label="Edit estimate" onClick={() => setEstimateText(r.estimate ? paiseToInput(r.estimate) : '')} className="p-1 -m-1 text-brand-ink hover:text-foreground"><Pencil size={13} /></button>}
+                            <span className="flex items-center gap-1">· Estimate <span className="text-foreground font-semibold">{estimate ? rupee(estimate) : 'not given'}</span>
+                                {open && <button aria-label="Edit estimate" onClick={() => setEstimateText(estimate ? paiseToInput(estimate) : '')} className="p-1.5 -m-1.5 text-brand-ink hover:text-foreground active:opacity-60"><Pencil size={13} /></button>}
                             </span>
                         )}
                         {r.has_password && (
                             <span className="flex items-center gap-1">· Password
-                                {password ? <span className="font-mono text-foreground font-semibold">{password}</span> : <button onClick={showPassword} className="text-brand-ink font-medium flex items-center gap-1 hover:text-foreground"><Eye size={13} aria-hidden="true" /> Show</button>}
+                                {password ? <span className="font-mono text-foreground font-semibold">{password}</span> : <button onClick={showPassword} className="p-1.5 -m-1.5 text-brand-ink font-medium flex items-center gap-1 hover:text-foreground active:opacity-60"><Eye size={13} aria-hidden="true" /> Show</button>}
                             </span>
                         )}
                     </p>
                     <Fold open={estimateText !== null}>
                         <div className="flex gap-2 pt-1">
                             <AmountInput value={estimateText ?? ''} onChange={setEstimateText} />
-                            <Button variant="outline" disabled={Number.isNaN(toPaise(estimateText))}
-                                onClick={() => { update.mutate({ estimate: toPaise(estimateText) }); setEstimateText(null); }}>Save</Button>
-                            <Button variant="ghost" onClick={() => setEstimateText(null)}>Cancel</Button>
+                            <Button variant="outline" className="h-10" disabled={Number.isNaN(toPaise(estimateText))} onClick={saveEstimate}>Save</Button>
+                            <Button variant="ghost" className="h-10" onClick={() => setEstimateText(null)}>Cancel</Button>
                         </div>
                     </Fold>
                 </div>
@@ -151,23 +182,24 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                 <Card title="Status">
                     <div className="grid grid-cols-3 gap-2">
                         {['received', 'in_repair', 'ready'].map((s) => (
-                            <button key={s} onClick={() => update.mutate({ status: s })} disabled={update.isPending}
-                                aria-pressed={r.status === s}
+                            <button key={s} onClick={() => { if (s !== status) change({ status: s }); }} disabled={update.isPending}
+                                aria-pressed={status === s}
                                 className={cn('pressable h-9 rounded-xl border text-[13px] font-medium inline-flex items-center justify-center gap-1.5',
-                                    r.status === s ? cn(STATUS_STYLE[s], 'border-transparent font-semibold') : 'border-border text-ink-2 hover:bg-muted active:bg-muted')}>
-                                <span aria-hidden="true" className={cn('w-1.5 h-1.5 rounded-full', r.status === s ? STATUS_DOT[s] : 'bg-input')} />{STATUS_LABEL[s]}
+                                    status === s ? cn(STATUS_STYLE[s], 'border-transparent font-semibold') : 'border-border text-ink-2 hover:bg-muted active:bg-muted')}>
+                                <span aria-hidden="true" className={cn('w-1.5 h-1.5 rounded-full transition-colors', status === s ? STATUS_DOT[s] : 'bg-input')} />{STATUS_LABEL[s]}
                             </button>
                         ))}
                     </div>
                     <div className="flex gap-2 mt-3">
-                        <Input value={note ?? r.note ?? ''} onChange={(e) => setNote(e.target.value)} placeholder="Note (e.g. waiting for part)" aria-label="Note" />
-                        <Button variant="outline" disabled={note === null} onClick={() => { update.mutate({ note: note || '' }); setNote(null); }}>Save</Button>
+                        <Input value={note ?? savedNote ?? ''} onChange={(e) => setNote(e.target.value)} placeholder="Note (e.g. waiting for part)" aria-label="Note" />
+                        <Button variant="outline" className="h-10" disabled={note === null || update.isPending} onClick={saveNote}>Save</Button>
                     </div>
-                    {r.status === 'ready' && (
-                        <Button className="w-full mt-3" onClick={() => openWhatsApp(r.customer_phone, readyMessage(r, shop))} disabled={!r.customer_phone}>
+                    {/* Only once Ready is really saved */}
+                    <Fold open={r.status === 'ready'} className="pt-3">
+                        <Button className="w-full h-10" onClick={() => openWhatsApp(r.customer_phone, readyMessage(r, shop))} disabled={!r.customer_phone}>
                             <MessageCircle aria-hidden="true" /> Send ready message
                         </Button>
-                    )}
+                    </Fold>
                 </Card>
             )}
 
@@ -198,7 +230,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
             )}
 
             {open ? (
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <Button className="h-11 text-[15px]" onClick={openDeliver}>Deliver</Button>
                     <Button loading={returnPhone.isPending} variant="outline" className="h-11" disabled={returnPhone.isPending}
                         onClick={async () => (await askConfirm({ title: 'Return without repair?', message: 'No charge. The parts used go back to stock.', confirmText: 'Return phone' })) && returnPhone.mutate()}>
@@ -247,7 +279,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                         ].filter(Boolean).join(' · ') || 'Type the amount for this repair.'}>
                             <AmountInput value={finalText} onChange={setFinalText} />
                         </Field>
-                        {r.price_missing && <p className="text-xs text-warning">Some parts have no price in the price list. Add them in Prices.</p>}
+                        {r.price_missing && <p className="text-[13px] text-warning">Some parts have no price in the price list. Add them in Prices.</p>}
                         {isRetailer ? (
                             <Field label="Paid now" hint="The rest goes to the retailer's account.">
                                 <AmountInput value={paid} onChange={setPaid} />
@@ -256,10 +288,10 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                             <p className="text-sm">Customer pays <b className="text-lg">{Number.isNaN(finalAmount) ? '-' : rupee(finalAmount)}</b>
                                 <span className="block text-xs text-muted-foreground">For a discount, lower the final amount.</span></p>
                         )}
-                        {paidAmount > 0 && <ModeToggle value={mode} onChange={setMode} />}
-                        {deliverError && <p className="text-xs text-destructive">{deliverError}</p>}
-                        {zeroAsked && <p className="text-sm text-warning bg-warning-soft rounded-lg p-2">The final amount is ₹0, so nothing is charged for this repair. Tap again if that is right.</p>}
-                        <Button loading={deliver.isPending} className="w-full" disabled={deliver.isPending || !!deliverError}
+                        <Fold open={paidAmount > 0}><ModeToggle value={mode} onChange={setMode} /></Fold>
+                        <Hint tone="error">{deliverError}</Hint>
+                        <Hint tone="warning">{zeroAsked && 'The final amount is ₹0, so nothing is charged for this repair. Tap again if that is right.'}</Hint>
+                        <Button loading={deliver.isPending} className="w-full h-10" disabled={deliver.isPending || !!deliverError}
                             onClick={() => (finalAmount === 0 && !zeroAsked ? setZeroAsked(true) : deliver.mutate({ final_amount: finalAmount, paid_now: paidAmount, mode }))}>
                             {zeroAsked ? 'Yes, deliver for ₹0' : 'Confirm delivery'}
                         </Button>

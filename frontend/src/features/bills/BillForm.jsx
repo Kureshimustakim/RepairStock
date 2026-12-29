@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, ChooseButton, Card, Chip, Field, ModeToggle, PageHeader, QtyStepper, SaveBar } from '@/shared/components';
+import { AmountInput, ChooseButton, Card, Chip, Field, Fold, Hint, ModeToggle, PageHeader, QtyStepper, SaveBar } from '@/shared/components';
 import { PartPicker, PartyPicker } from '@/shared/components/pickers';
 import { paiseToInput, partyName, rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
@@ -57,10 +57,17 @@ export default function BillForm({ kind }) {
     const setLine = (i, k, v) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
     const { total, paidPaise, valid } = billSums({ lines, paid, party, isSale });
 
+    // What is still missing or wrong, top to bottom of the form
+    const missing = valid ? '' : !party ? `Choose the ${partyType} to save.`
+        : !lines.length ? 'Add the parts to save.'
+            : lines.some((l) => !(Number(l.qty) > 0)) ? 'Enter how many pieces of each part.'
+                : lines.some((l) => priceMissing(l) || Number.isNaN(toPaise(l.price))) ? `Enter the ${isSale ? 'rate' : 'cost'} of every part.`
+                    : isSale && lines.some((l) => Number(l.qty) > l.row.count) ? 'A part has more pieces than you have in stock.' : 'Check the amount paid now.';
+
     const save = useSaveBill(kind, (b) => navigate(`/${isSale ? 'sales' : 'purchases'}/${b.id}?new=1`, { replace: true }));
 
     return (
-        <div className="max-w-3xl lg:max-w-none">
+        <div className="max-w-3xl mx-auto lg:max-w-none">
             <PageHeader title={isSale ? 'New sale' : 'New purchase'} subtitle={isSale ? 'Parts sold to a retailer' : 'Parts bought from a supplier'} back />
             {/* Computer: party and parts on the left, total and Save always visible on the right */}
             <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:items-start">
@@ -89,7 +96,7 @@ export default function BillForm({ kind }) {
                                     <AmountInput value={l.price} onChange={(v) => setLine(i, 'price', v)} aria-label={isSale ? 'Rate' : 'Cost per piece'} placeholder={isSale ? 'Rate' : 'Cost / piece'} />
                                     <span className="font-medium tabular-nums w-20 lg:w-24 text-right">{rupee((Number(l.qty) || 0) * (toPaise(l.price) || 0))}</span>
                                 </div>
-                                {priceMissing(l) && <p className="text-xs text-destructive mt-1">{isSale ? 'Enter the rate (no price in the price list)' : 'Enter the cost per piece'}</p>}
+                                <Hint tone="error">{priceMissing(l) && (isSale ? 'Enter the rate (no price in the price list)' : 'Enter the cost per piece')}</Hint>
                             </div>
                         ))}
                     </div>
@@ -104,10 +111,11 @@ export default function BillForm({ kind }) {
                     <AmountInput value={paid} onChange={setPaid} />
                     {total > 0 && <Chip className="mt-2" active={paidPaise === total} onClick={() => setPaid(paiseToInput(total))}>Paid in full</Chip>}
                 </Field>
-                {paidPaise > 0 && <div className="mt-3"><ModeToggle value={mode} onChange={setMode} /></div>}
-                {paidPaise > total && <p className="text-sm text-destructive mt-2">Paid now is more than the total.</p>}
+                <Fold open={paidPaise > 0} className="pt-3"><ModeToggle value={mode} onChange={setMode} /></Fold>
+                <Hint tone="error">{paidPaise > total && 'Paid now is more than the total.'}</Hint>
             </Card>
             <SaveBar onPage className="lg:static lg:mx-0 lg:p-0 lg:bg-none">
+                <Hint>{!save.isPending && missing}</Hint>
                 <Button loading={save.isPending} className="w-full h-11 text-[15px]" disabled={!valid || save.isPending} onClick={async () => { if (isSale || await confirmBalance(mode, paidPaise)) save.mutate(billBody({ isSale, party, lines, paidPaise, mode, billRef })); }}>Save {isSale ? 'bill' : 'purchase'}{total > 0 ? ` · ${rupee(total)}` : ''}</Button>
             </SaveBar>
             </div>

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, ChevronRight, Download, IndianRupee, Smartphone, Wallet } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { BrandLine, Card, CardLink, CountUp, Loading, LoadError, MenuButton, StockLevel } from '@/shared/components';
+import { BrandLine, Card, CardLink, CountUp, LoadError, MenuButton, StockLevel } from '@/shared/components';
 import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
 import { useHomeSummary } from '@/features/home/api';
 import { STATUS_DOT, rupee } from '@/shared/lib/format';
@@ -9,7 +9,8 @@ import { BACKUP_REMIND_DAYS, backupText, useBackup, useBackupStatus, useShop } f
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
 import DesktopHome from '@/features/home/DesktopHome';
-import TodaySales from '@/features/home/TodaySales';
+import { ComputerHomeLoading, PhoneHomeLoading } from '@/features/home/HomeLoading';
+import TodaySales, { useTodaySales } from '@/features/home/TodaySales';
 
 const PHONE_STATES = [['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready']];
 
@@ -75,14 +76,16 @@ export default function Home() {
     const { data: backup } = useBackupStatus();
     const makeBackup = useBackup();
     const desktop = useIsDesktop();
+    const salesShown = desktop ? 5 : 3;
+    useTodaySales(salesShown);
     const openMenu = useOpenMenu();
     const remindBackup = backup?.has_data && (backup.days === null || backup.days >= BACKUP_REMIND_DAYS);
     const failed = isError && !data;
 
     if (desktop) {
         if (failed) return <LoadError onRetry={refetch} />;
-        return isLoading || !data ? <Loading /> : (
-            <DesktopHome data={data} shop={shop} remindBackup={remindBackup} backupLabel={backupText(backup)} onBackup={makeBackup} />
+        return isLoading || !data ? <ComputerHomeLoading /> : (
+            <DesktopHome data={data} shop={shop} salesShown={salesShown} remindBackup={remindBackup} backupLabel={backupText(backup)} onBackup={makeBackup} />
         );
     }
 
@@ -100,12 +103,12 @@ export default function Home() {
                     <Button className="px-3.5 text-[13px] flex-shrink-0" onClick={makeBackup}>Back up</Button>
                 </div>
             )}
-            {failed ? <LoadError onRetry={refetch} /> : isLoading || !data ? <Loading /> : (
+            {failed ? <LoadError onRetry={refetch} /> : isLoading || !data ? <PhoneHomeLoading /> : (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {/* 1. Money to collect from retailers */}
                     <CollectCard data={data.to_collect} rows={3} />
                     {/* 2. Today's sales (New repair, Receive and Expense are on the + button) */}
-                    <TodaySales />
+                    <TodaySales rows={salesShown} />
 
                     {/* 3. Low-stock parts */}
                     <LowStockCard low={data.low_stock} />

@@ -4,7 +4,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { get, post, put } from '@/shared/api/client';
-import { usePagedList, useSave } from '@/shared/api/queries';
+import { keepRows, usePagedList, useSave } from '@/shared/api/queries';
 
 export const LEDGER_PAGE = 100;
 
@@ -24,6 +24,7 @@ export function useParties(type, { q, show }) {
     const path = partyPath(type);
     return useQuery({
         queryKey: [path, q, show],
+        placeholderData: keepRows([path]),
         queryFn: () => get(path, { q, with_balance: show === 'due', inactive: show === 'inactive', last_entry: type === 'retailer' }),
     });
 }

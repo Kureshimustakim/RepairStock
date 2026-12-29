@@ -3,10 +3,11 @@ import { ArrowUpDown, Bell, ChevronRight, History, PackageX, PencilLine, Tag } f
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, ChooseButton, Chip, Field, QtyStepper } from '@/shared/components';
+import { AmountInput, ChooseButton, Field, Fold, Loading, LoadError, QtyStepper, Segmented } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { CompanyModelFields, PartyPicker, PriceFields, emptyPrice, priceBody, priceFromEntry, priceInvalid } from '@/shared/components/pickers';
 import { dateTime, rupee, toPaise } from '@/shared/lib/format';
+import { useSoftChange } from '@/shared/lib/motion';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
 import { useStockPart, useStockPartActions } from '@/features/stock/api';
 
@@ -39,7 +40,8 @@ export default function StockItem({ row, onClose }) {
     const part = useStockPart(row?.id);
     const current = part.current.data;
     const history = part.history.data || [];
-    const { data: priceEntry, isLoading: priceLoading } = part.priceEntry;
+    const { data: priceEntry, isLoading: priceLoading, isError: priceFailed, refetch: loadPrice } = part.priceEntry;
+    const box = useSoftChange(view + !!price);
     const r = current || row;
     const { savePrice, saveName, saveLow, adjust, damage } = useStockPartActions(row?.id, {
         onPriceSaved: () => setPrice(null),
@@ -89,7 +91,7 @@ export default function StockItem({ row, onClose }) {
                         {priceEntry ? (
                             <span className="flex-1 min-w-0 truncate">Retailer <b className="font-semibold tabular-nums">{rupee(priceEntry.retailer.part + priceEntry.retailer.fitting)}</b>
                                 <span className="text-muted-foreground"> · </span>Direct <b className="font-semibold tabular-nums">{rupee(priceEntry.direct.part + priceEntry.direct.fitting)}</b></span>
-                        ) : <span className={cn('flex-1', priceLoading ? 'text-muted-foreground' : 'text-warning font-medium')}>{priceLoading ? 'Loading price…' : 'No selling price yet'}</span>}
+                        ) : <span className={cn('flex-1', priceLoading || priceFailed ? 'text-muted-foreground' : 'text-warning font-medium')}>{priceLoading ? 'Loading price…' : priceFailed ? "Couldn't load the price" : 'No selling price yet'}</span>}
                         <ChevronRight size={15} className="text-muted-foreground flex-shrink-0" aria-hidden="true" />
                     </button>
 
@@ -104,6 +106,7 @@ export default function StockItem({ row, onClose }) {
                         ))}
                     </div>
 
+                    <div ref={box}>
                     {view === 'info' && (
                         <div className="space-y-2">
                             <div className="flex items-center justify-between gap-3">
@@ -111,7 +114,7 @@ export default function StockItem({ row, onClose }) {
                                 <QtyStepper value={low} onChange={setLow} onBelowMin={() => setLow('0')} />
                             </div>
                             <p className="text-xs text-muted-foreground">Shows in Low stock when the count is at or below this. 0 = no warning.</p>
-                            <Button loading={saveLow.isPending} className="w-full" onClick={() => saveLow.mutate(Number(low || 0))} disabled={saveLow.isPending || String(r.low_limit || 0) === String(Number(low || 0))}>Save limit</Button>
+                            <Button loading={saveLow.isPending} className="w-full h-10" onClick={() => saveLow.mutate(Number(low || 0))} disabled={saveLow.isPending || String(r.low_limit || 0) === String(Number(low || 0))}>Save limit</Button>
                         </div>
                     )}
                     {view === 'price' && (
@@ -121,11 +124,11 @@ export default function StockItem({ row, onClose }) {
                                 <>
                                     <PriceFields value={price} onChange={setPrice} />
                                     <div className="grid grid-cols-2 gap-2">
-                                        <Button variant="outline" onClick={() => setPrice(null)}>Cancel</Button>
-                                        <Button loading={savePrice.isPending} disabled={priceInvalid(price) || savePrice.isPending} onClick={() => savePrice.mutate(bodies.price())}>Save price</Button>
+                                        <Button variant="outline" className="h-10" onClick={() => setPrice(null)}>Cancel</Button>
+                                        <Button loading={savePrice.isPending} className="h-10" disabled={priceInvalid(price) || savePrice.isPending} onClick={() => savePrice.mutate(bodies.price())}>Save price</Button>
                                     </div>
                                 </>
-                            ) : priceLoading ? <p className="text-sm text-muted-foreground">Loading...</p> : priceEntry ? (
+                            ) : priceLoading ? <Loading rows={2} /> : priceFailed ? <LoadError onRetry={loadPrice} text="Couldn't load the price." /> : priceEntry ? (
                                 <>
                                     <div className="rounded-xl border border-border divide-y divide-border text-sm">
                                         {[['Retailer', priceEntry.retailer], ['Direct customer', priceEntry.direct]].map(([label, side]) => (
@@ -162,53 +165,47 @@ export default function StockItem({ row, onClose }) {
                                 </Field>
                             )}
                             <p className="text-xs text-muted-foreground">Category stays {partTypeLabel(meta, r.part_type)}. Old bills and repairs keep the old name. The count, cost and history stay with this part.</p>
-                            <Button loading={saveName.isPending} className="w-full" disabled={!name.company.trim() || !name.model.trim()} onClick={() => saveName.mutate(bodies.name())}>Save name</Button>
+                            <Button loading={saveName.isPending} className="w-full h-10" disabled={!name.company.trim() || !name.model.trim()} onClick={() => saveName.mutate(bodies.name())}>Save name</Button>
                         </div>
                     )}
                     {view === 'adjust' && (
                         <div className="space-y-2.5">
-                            <div className="grid grid-cols-2 gap-1.5">
-                                <Chip active={adj.sign === 1} onClick={() => setAdj({ ...adj, sign: 1 })}>+ Add found pieces</Chip>
-                                <Chip active={adj.sign === -1} onClick={() => setAdj({ ...adj, sign: -1 })}>− Remove pieces</Chip>
-                            </div>
+                            <Segmented label="Add or remove pieces" value={adj.sign} onChange={(sign) => setAdj({ ...adj, sign })} options={[[1, '+ Add found pieces'], [-1, '− Remove pieces']]} />
                             <div className="flex items-center justify-between gap-3">
                                 <span className="text-sm">Pieces</span>
                                 <QtyStepper value={adj.qty} onChange={(v) => setAdj({ ...adj, qty: v })} max={adj.sign === -1 ? r.count : undefined} />
                             </div>
-                            {adj.sign === 1 && r.count === 0 && (
+                            <Fold open={adj.sign === 1 && r.count === 0}>
                                 <Field label="Cost per piece" hint="Empty: the last purchase cost.">
                                     <AmountInput value={adj.cost || ''} onChange={(v) => setAdj({ ...adj, cost: v })} />
                                 </Field>
-                            )}
+                            </Fold>
                             <Input value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} placeholder="Reason (e.g. counted the shelf)" aria-label="Reason" />
                             <p className="text-xs text-muted-foreground">Stock becomes {r.count + adj.sign * (Number(adj.qty) || 0)}. Purchases and sales change stock by themselves.</p>
-                            <Button loading={adjust.isPending} className="w-full"
+                            <Button loading={adjust.isPending} className="w-full h-10"
                                 disabled={!(Number(adj.qty) > 0) || (adj.sign === -1 && Number(adj.qty) > r.count) || adjust.isPending} onClick={() => adjust.mutate(bodies.adjust())}>Save correction</Button>
                         </div>
                     )}
                     {view === 'damaged' && (
                         <div className="space-y-2.5">
-                            <div className="grid grid-cols-2 gap-1.5">
-                                <Chip active={dmg.state === 'loss'} onClick={() => setDmg({ ...dmg, state: 'loss' })}>Loss</Chip>
-                                <Chip active={dmg.state === 'waiting'} onClick={() => setDmg({ ...dmg, state: 'waiting' })}>Supplier will replace</Chip>
-                            </div>
+                            <Segmented label="What happens with it" value={dmg.state} onChange={(state) => setDmg({ ...dmg, state })} options={[['loss', 'Loss'], ['waiting', 'Supplier will replace']]} />
                             <div className="flex items-center justify-between gap-3">
                                 <span className="text-sm">Pieces</span>
                                 <QtyStepper value={dmg.qty} onChange={(v) => setDmg({ ...dmg, qty: v })} max={r.count} />
                             </div>
                             <Input value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} placeholder="Reason (e.g. broke while fitting)" aria-label="Reason" />
-                            {dmg.state === 'waiting' && (
+                            <Fold open={dmg.state === 'waiting'}>
                                 <Field label="Supplier who will replace it">
                                     <ChooseButton value={supplier?.name} placeholder="Choose supplier" onClick={() => setPicker(true)} />
                                 </Field>
-                            )}
+                            </Fold>
                             <p className="text-xs text-muted-foreground">The pieces leave stock now{dmg.state === 'waiting' ? ' and come back when the replacement is received.' : ' and count as a loss.'}</p>
-                            <Button loading={damage.isPending} className="w-full" disabled={!(Number(dmg.qty) > 0) || Number(dmg.qty) > r.count || (dmg.state === 'waiting' && !supplier) || damage.isPending} onClick={() => damage.mutate(bodies.damage())}>Save damaged</Button>
+                            <Button loading={damage.isPending} className="w-full h-10" disabled={!(Number(dmg.qty) > 0) || Number(dmg.qty) > r.count || (dmg.state === 'waiting' && !supplier) || damage.isPending} onClick={() => damage.mutate(bodies.damage())}>Save damaged</Button>
                         </div>
                     )}
                     {view === 'history' && (
                         <div className="divide-y divide-border text-sm -mt-1">
-                            {history.length === 0 ? <p className="text-muted-foreground py-2">No history.</p> : history.map((h) => (
+                            {part.history.isLoading ? <Loading rows={3} /> : part.history.isError ? <LoadError onRetry={part.history.refetch} text="Couldn't load the history." /> : history.length === 0 ? <p className="text-muted-foreground py-2">No history.</p> : history.map((h) => (
                                 <div key={h.id} className="py-2 flex justify-between gap-3">
                                     <div className="min-w-0"><p className="font-medium">{REASON[h.reason] || h.reason}</p><p className="text-xs text-muted-foreground truncate">{dateTime(h.created_at)}{h.note ? ` · ${h.note}` : ''}</p></div>
                                     <div className="text-right flex-shrink-0"><p className={cn('font-semibold tabular-nums', h.qty > 0 ? 'text-success' : 'text-destructive')}>{h.qty > 0 ? `+${h.qty}` : `−${Math.abs(h.qty)}`}</p><p className="text-xs text-muted-foreground tabular-nums">Left {h.count_after}</p></div>
@@ -216,6 +213,7 @@ export default function StockItem({ row, onClose }) {
                             ))}
                         </div>
                     )}
+                    </div>
                     <PartyPicker open={picker} onOpenChange={setPicker} type="supplier" onPick={setSupplier} />
                 </DialogContent>
             )}

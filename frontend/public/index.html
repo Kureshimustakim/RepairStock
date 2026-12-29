@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#F4F5F8" />
     <script>
         // Light or dark (chosen in Settings) before anything is drawn, so a dark
@@ -15,6 +15,12 @@
                 document.querySelector('meta[name="theme-color"]').content = '#0B0E15';
             }
         } catch (e) { /* storage is blocked: the light look */ }
+        // A file of the app did not arrive (no internet): say so. Once the app
+        // runs, it has replaced this message.
+        addEventListener('error', function () {
+            var message = document.getElementById('no-app');
+            if (message) message.hidden = false;
+        }, true);
     </script>
     <!-- The shop's private app: keep it out of Google and other search engines -->
     <meta name="robots" content="noindex, nofollow" />
@@ -40,7 +46,19 @@
 
 <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <div id="root">
+        <!-- Until the app itself has loaded. StartingUp in src/app/App.jsx goes on with the same picture. -->
+        <div class="fixed inset-0 flex items-center justify-center">
+            <span class="w-16 h-16 rounded-full bg-hero ring-1 ring-inset ring-white/10 flex items-center justify-center">
+                <svg width="46%" height="46%" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,4 28,27 4,27" class="fill-brand" /></svg>
+            </span>
+            <div id="no-app" role="alert" hidden class="absolute inset-x-0 top-[calc(50%+3.25rem)] px-6 text-center">
+                <p class="font-semibold">RepairStock could not load</p>
+                <p class="mt-1 text-sm text-muted-foreground">Check the internet connection, then try again.</p>
+                <button type="button" onclick="location.reload()" class="mt-4 h-10 px-5 rounded-xl bg-primary text-primary-foreground text-sm font-medium">Try again</button>
+            </div>
+        </div>
+    </div>
 </body>
 
 </html>

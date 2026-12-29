@@ -10,13 +10,14 @@ import { Button } from '@/shared/ui/button';
 
 /** The one header of a screen: back arrow (detail screens) or the page menu
  * button (phone, main screens), title, subtitle and actions on the right.
- * back: true, or the page to go to when this one was opened directly. */
+ * back: true, or the page to go to when this one was opened directly. On a
+ * phone the header with the arrow stays at the top while the page scrolls. */
 export function PageHeader({ title, subtitle, back, actions }) {
     const navigate = useNavigate();
     const location = useLocation();
     const openMenu = useOpenMenu();
     return (
-        <div className="flex items-center justify-between gap-3 mb-4 min-h-10">
+        <div className={cn('flex items-center justify-between gap-3 mb-4 min-h-10', back && 'max-lg:stick-top max-lg:-mx-4 max-lg:-mt-4 max-lg:mb-2 max-lg:px-4 max-lg:pt-3 max-lg:pb-2')}>
             <div className="flex items-center gap-1.5 min-w-0">
                 {back && (
                     <button
@@ -45,6 +46,17 @@ export function BrandMark({ className }) {
     return (
         <span aria-hidden="true" className={cn('w-9 h-9 rounded-full bg-hero ring-1 ring-inset ring-white/10 flex items-center justify-center flex-shrink-0', className)}>
             <svg width="46%" height="46%" viewBox="0 0 32 32"><polygon points="16,4 28,27 4,27" className="fill-brand" /></svg>
+        </span>
+    );
+}
+
+/** Saved: a green circle whose tick draws itself. */
+export function SavedMark({ className }) {
+    return (
+        <span aria-hidden="true" className={cn('saved-mark w-11 h-11 rounded-full bg-success-soft text-success flex items-center justify-center flex-shrink-0', className)}>
+            <svg viewBox="0 0 24 24" className="w-[55%] h-[55%]" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />
+            </svg>
         </span>
     );
 }
@@ -146,14 +158,14 @@ export function LoadError({ onRetry, text = "Couldn't load this." }) {
     );
 }
 
-/** Grey rows in the shape of a list while data loads. */
-export function Loading({ text = 'Loading...', rows = 4 }) {
+/** Grey rows in the shape of a list while data loads; children: another shape. */
+export function Loading({ text = 'Loading...', rows = 4, className, children }) {
     const box = useRef(null);
     useArrival(box);
     return (
-        <div ref={box} role="status" aria-live="polite" className="space-y-2.5 py-2 loading-late">
+        <div ref={box} role="status" aria-live="polite" className={cn('loading-late', !children && 'space-y-2.5 py-2', className)}>
             <span className="sr-only">{text}</span>
-            {Array.from({ length: rows }, (_, i) => (
+            {children || Array.from({ length: rows }, (_, i) => (
                 <div key={i} className="flex items-center gap-3 px-1 py-2">
                     <div className="skeleton w-10 h-10 rounded-full flex-shrink-0" />
                     <div className="flex-1 space-y-2">
@@ -187,21 +199,26 @@ export function Avatar({ name = '', icon: Icon, className }) {
     );
 }
 
-/** Search and filters that stay at the top while the list scrolls. */
+/** Search and filters that stay at the top while the list scrolls. It brings its own
+ * space above and below (so no margins of the page around it). On a computer it is
+ * 60px high: tables under it stop there (--head-top). */
 export function StickyTop({ children, className }) {
     return (
-        <div className={cn('sticky top-0 z-20 -mx-4 px-4 pt-2 pb-3 bg-background lg:-mx-8 lg:px-8', className)}>
+        <div className={cn('stick-top -mx-4 px-4 !-mt-2 pt-2 !-mb-3 pb-3 lg:-mx-8 lg:px-8', className)}>
             {children}
         </div>
     );
 }
 
 /** Keeps the Save button in reach at the bottom of long forms, on a solid
- * fade so the fields never show through. `onPage` when it sits outside a card. */
-export function SaveBar({ children, onPage = false, className }) {
+ * fade so the fields never show through. In a card; `onPage` when it sits
+ * outside one, `inPopup` in a dialog. */
+export function SaveBar({ children, onPage = false, inPopup = false, className }) {
     return (
         <div className={cn('kb-follow sticky bottom-0 z-20 pt-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-80% to-transparent',
-            onPage ? '-mx-4 px-4 from-background' : '-mx-3.5 px-3.5 lg:-mx-4 lg:px-4 from-card', className)}>
+            // In a dialog: as wide as it is and down to its edge, so it takes back the space around the form
+            inPopup ? '-mx-5 px-5 -bottom-[calc(1.25rem+env(safe-area-inset-bottom))] -mb-[calc(1.25rem+env(safe-area-inset-bottom))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:-bottom-6 sm:-mb-6 sm:pb-6 from-popover'
+                : onPage ? '-mx-4 px-4 from-background' : '-mx-3.5 px-3.5 lg:-mx-4 lg:px-4 from-card', className)}>
             {children}
         </div>
     );

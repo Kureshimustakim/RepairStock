@@ -1,6 +1,9 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Minus, Plus, Search, X } from 'lucide-react';
 import { Input, fieldLook } from '@/shared/ui/input';
+import { Fold } from '@/shared/components/Fold';
+import { toPaise } from '@/shared/lib/format';
+import { lessMotion } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/utils';
 
 export function Field({ label, hint, children, className }) {
@@ -10,6 +13,22 @@ export function Field({ label, hint, children, className }) {
             {children}
             {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
         </label>
+    );
+}
+
+/** A line that says what is missing or wrong. It folds in and out, so nothing
+ * around it jumps. Above a Save button it leaves the button where it is.
+ * tone: quiet (still missing), error, warning (asks to look twice). */
+const HINT = {
+    quiet: 'pb-2 text-[13px] text-muted-foreground text-center',
+    error: 'pt-1.5 text-[13px] text-destructive',
+    warning: 'p-2.5 text-sm text-warning bg-warning-soft rounded-xl',
+};
+export function Hint({ children, tone = 'quiet', className }) {
+    return (
+        <Fold open={!!children}>
+            <p role={tone === 'quiet' ? undefined : 'alert'} className={cn(HINT[tone], className)}>{children}</p>
+        </Fold>
     );
 }
 
@@ -55,6 +74,7 @@ export function ModeToggle({ value, onChange }) {
 
 /** Rupee input; the value given back is the text, convert with toPaise. */
 export function AmountInput({ value, onChange, placeholder = '0', className, ...props }) {
+    const wrong = Number.isNaN(toPaise(value)); // e.g. 12.3.4
     return (
         <div className="relative w-full">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true">₹</span>
@@ -63,6 +83,7 @@ export function AmountInput({ value, onChange, placeholder = '0', className, ...
                 value={value}
                 onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ''))}
                 placeholder={placeholder}
+                aria-invalid={wrong || undefined}
                 className={cn('pl-7 tabular-nums', className)}
                 {...props}
             />
@@ -121,6 +142,39 @@ export function Chip({ active, onClick, children, className }) {
             {children}
         </button>
     );
+}
+
+/** Filter chips on one line. When not all of them fit, the line slides sideways,
+ * fades at the side where more are waiting, and brings the chosen one into view.
+ * A computer has the room for a second line instead. at: which one is chosen. */
+export function ChipRow({ at, label, className, children }) {
+    const box = useRef(null);
+    const moved = useRef(false);
+
+    // Where more is waiting: again after every change, as chips can come later
+    const edges = () => {
+        const el = box.current;
+        el.toggleAttribute('data-before', el.scrollLeft > 4);
+        el.toggleAttribute('data-after', el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
+    };
+    useLayoutEffect(edges);
+    useLayoutEffect(() => {
+        const watch = new ResizeObserver(edges);
+        watch.observe(box.current);
+        return () => watch.disconnect();
+    }, []);
+
+    useLayoutEffect(() => {
+        const el = box.current;
+        const on = el.querySelector('[aria-pressed="true"]');
+        const smooth = moved.current && !lessMotion();
+        moved.current = true;
+        if (on && el.scrollWidth > el.clientWidth) {
+            el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+        }
+    }, [at]);
+
+    return <div ref={box} role="group" aria-label={label} onScroll={edges} className={cn('chip-row relative flex gap-1.5 overflow-x-auto lg:flex-wrap lg:overflow-visible -my-1 py-1', className)}>{children}</div>;
 }
 
 /** A filter that is on, shown under the search box; a tap takes it off. */

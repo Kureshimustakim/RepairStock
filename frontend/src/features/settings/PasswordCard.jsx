@@ -9,7 +9,7 @@ export function PasswordCard() {
     const save = useChangePassword(() => setF({ current_password: '', new_password: '' }));
     return (
         <div>
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="Current password"><Input type="password" value={f.current_password} onChange={(e) => setF({ ...f, current_password: e.target.value })} autoComplete="current-password" /></Field>
                 <Field label="New password" hint="At least 8 characters with upper and lower case, a number and a symbol."><Input type="password" value={f.new_password} onChange={(e) => setF({ ...f, new_password: e.target.value })} autoComplete="new-password" /></Field>
             </div>

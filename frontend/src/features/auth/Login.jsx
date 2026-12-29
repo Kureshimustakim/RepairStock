@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import AuthLayout from '@/features/auth/AuthLayout';
 import { Fold } from '@/shared/components';
@@ -63,7 +62,6 @@ export default function Login({ setUser }) {
             else if (!err.response) message = 'Cannot reach the server. It may be starting up, please try again in a moment.';
             else message = getErrorMessage(err, 'Login failed');
             setError(message);
-            toast.error(message);
             if (!err.response) recheck();
         } finally {
             setLoading(false);

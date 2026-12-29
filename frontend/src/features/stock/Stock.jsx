@@ -3,11 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Boxes, Download, LayoutList, Plus, SlidersHorizontal, Table2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { Chip, Empty, FilterPill, Loading, LoadError, PageHeader, SearchBox, Segmented, SelectField, StickyTop, StockLevel } from '@/shared/components';
+import { Chip, Empty, FilterPill, Fold, ListBody, PageHeader, SearchBox, Segmented, SelectField, StickyTop, StockLevel } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { NewPartForm } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
-import { isDesktopNow } from '@/shared/hooks/useMedia';
+import { isDesktopNow, useIsDesktop } from '@/shared/hooks/useMedia';
 import { useStockList } from '@/features/stock/api';
 import { rupee, todayISO } from '@/shared/lib/format';
 import { saveCsvText } from '@/shared/native/files';
@@ -37,6 +37,7 @@ const filterLabel = 'block text-[13px] font-medium text-ink-2 mb-2';
 /** Stock as a List (one line per item) or a Table (Excel-like columns). */
 export default function Stock() {
     const { data: meta } = useMeta();
+    const desktop = useIsDesktop();
     const [params, setParams] = useSearchParams();
     const tab = params.get('tab') || 'stock';
     const low = params.get('low') === '1';
@@ -49,7 +50,8 @@ export default function Stock() {
     const [adding, setAdding] = useState(false);
     const [filterOpen, setFilterOpen] = useState(false);
     const dq = useDebounced(q);
-    const { data = [], isLoading, isError, refetch } = useStockList({ q: dq, partType, company, low, enabled: tab === 'stock' });
+    const query = useStockList({ q: dq, partType, company, low, enabled: tab === 'stock' });
+    const data = useMemo(() => query.data || [], [query.data]);
 
     const setView = (v) => { localStorage.setItem(VIEW_KEY, v); setViewState(v); };
     const order = useMemo(() => Object.fromEntries((meta?.part_types || []).map((p, i) => [p.key, i])), [meta]);
@@ -113,45 +115,48 @@ export default function Stock() {
     const hasMark = rows.some((r) => r.mark);
     const hasQuality = rows.some((r) => r.quality);
 
+    const pills = (
+        <Fold open={activeFilters.length > 0} className={cn('flex gap-1.5 overflow-x-auto', !desktop && 'pt-2')}>
+            {activeFilters.map((f) => <FilterPill key={f.key} label={f.label} onClear={f.clear} />)}
+        </Fold>
+    );
+
     return (
-        <div className="space-y-3">
-            <PageHeader title="Stock" subtitle={tab === 'stock' ? `${totalCount} ${totalCount === 1 ? 'piece' : 'pieces'} · ${rupee(totalValue)} at cost` : 'Damaged parts'}
+        <div className="space-y-3 lg:[--head-top:60px]">
+            <PageHeader title="Stock" subtitle={tab !== 'stock' ? 'Damaged parts' : query.data ? `${totalCount} ${totalCount === 1 ? 'piece' : 'pieces'} · ${rupee(totalValue)} at cost` : '\u00a0'}
                 actions={tab === 'stock' && <Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Part</Button>} />
-            <div className="flex items-center justify-between gap-2">
-                <StockTabs active={tab} />
-                {tab === 'stock' && (
-                    <div className="hidden lg:flex flex-1 min-w-0 items-center gap-2 mx-2">
-                        <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Search model, mark, quality" /></div>
-                        {filterButton}
-                    </div>
-                )}
-                {tab === 'stock' && (
-                    <div className="hidden lg:flex items-center gap-2 flex-shrink-0">
-                        <Segmented tabs iconOnly label="List or table" value={view} onChange={setView} options={[['list', 'List view', LayoutList], ['table', 'Table view', Table2]]} />
-                        <Button size="icon" variant="outline" aria-label="Export CSV" title="Export CSV" onClick={exportCsv} disabled={!rows.length} className="h-10 w-10"><Download aria-hidden="true" /></Button>
-                    </div>
-                )}
-            </div>
+            {desktop ? (
+                <StickyTop className="flex items-center gap-3">
+                    <StockTabs active={tab} />
+                    {tab === 'stock' && (
+                        <>
+                            <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Search model, mark, quality" /></div>
+                            {filterButton}
+                            <Segmented tabs iconOnly label="List or table" value={view} onChange={setView} options={[['list', 'List view', LayoutList], ['table', 'Table view', Table2]]} />
+                            <Button size="icon" variant="outline" aria-label="Export CSV" title="Export CSV" onClick={exportCsv} disabled={!rows.length} className="h-10 w-10 flex-shrink-0"><Download aria-hidden="true" /></Button>
+                        </>
+                    )}
+                </StickyTop>
+            ) : <StockTabs active={tab} />}
 
             {tab === 'damaged' ? <Damaged /> : (
                 <>
-                    <StickyTop className="space-y-2 -mb-1 lg:static lg:p-0 lg:m-0 lg:bg-transparent lg:empty:hidden">
-                        <div className="flex gap-2 lg:hidden">
-                            <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Search parts" /></div>
-                            {filterButton}
-                        </div>
-                        {activeFilters.length > 0 && (
-                            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-                                {activeFilters.map((f) => <FilterPill key={f.key} label={f.label} onClear={f.clear} />)}
+                    {desktop ? pills : (
+                        <StickyTop className="!mt-1">
+                            <div className="flex gap-2">
+                                <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Search parts" /></div>
+                                {filterButton}
                             </div>
-                        )}
-                    </StickyTop>
+                            {pills}
+                        </StickyTop>
+                    )}
 
-                    {isError && !data.length ? <LoadError onRetry={refetch} text="Couldn't load the stock." /> : isLoading ? <Loading /> : rows.length === 0 ? (
+                    <ListBody query={query} id={[partType, company, low, sort.by, sort.desc, view].join()} count={rows.length} error="Couldn't load the stock." empty={(
                         <Empty icon={Boxes} text={low ? 'No part is below its low-stock limit.' : q || partType || company ? 'No part matches.' : 'No stock yet. Add parts here, or import a CSV file in Settings.'}>
                             {!low && !q && !partType && !company && <Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add part</Button>}
                         </Empty>
-                    ) : view === 'list' ? (
+                    )}>
+                    {view === 'list' ? (
                         <div className="bg-card border border-border rounded-2xl divide-y divide-border overflow-hidden">
                             {rows.map((row) => (
                                 <button key={row.id} onClick={() => setSelected(row)} className="item-in w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-muted active:bg-muted transition-colors">
@@ -170,7 +175,7 @@ export default function Stock() {
                             ))}
                         </div>
                     ) : (
-                        <div className="bg-card border border-border rounded-2xl overflow-x-auto">
+                        <div className="bg-card border border-border rounded-2xl max-lg:overflow-x-auto lg:overflow-clip">
                             <table className="data-table min-w-[680px]">
                                 <thead>
                                     <tr>
@@ -180,7 +185,7 @@ export default function Stock() {
                                 </thead>
                                 <tbody>
                                     {rows.map((row) => (
-                                        <tr key={row.id} onClick={() => setSelected(row)} className="item-in transition-colors hover:bg-muted/60 cursor-pointer">
+                                        <tr key={row.id} onClick={() => setSelected(row)} className="item-in transition-colors hover:bg-muted active:bg-muted cursor-pointer">
                                             <td className="whitespace-nowrap text-ink-2">{partTypeLabel(meta, row.part_type)}</td>
                                             <td className="whitespace-nowrap">{row.company || <span className="text-placeholder">-</span>}</td>
                                             <td className="whitespace-nowrap font-medium">
@@ -206,6 +211,7 @@ export default function Stock() {
                             </table>
                         </div>
                     )}
+                    </ListBody>
                 </>
             )}
 
@@ -252,8 +258,8 @@ export default function Stock() {
                         </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 pt-1">
-                        <Button variant="outline" onClick={clearAll}>Clear all</Button>
-                        <Button onClick={() => setFilterOpen(false)}>Show {rows.length} {rows.length === 1 ? 'part' : 'parts'}</Button>
+                        <Button variant="outline" className="h-10" onClick={clearAll}>Clear all</Button>
+                        <Button className="h-10 tabular-nums" onClick={() => setFilterOpen(false)}>Show {rows.length} {rows.length === 1 ? 'part' : 'parts'}</Button>
                     </div>
                 </DialogContent>
             </Dialog>

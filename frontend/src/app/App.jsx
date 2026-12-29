@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
 
 import Login from '@/features/auth/Login';
 import AppLayout from '@/app/AppLayout';
@@ -24,6 +23,7 @@ import WhatsAppChooser from '@/shared/components/WhatsAppChooser';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import WakingBanner from '@/shared/components/WakingBanner';
 import TopLoader from '@/shared/components/TopLoader';
+import { BrandMark } from '@/shared/components';
 import { useAndroidBack } from '@/shared/native/backNav';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
@@ -48,13 +48,22 @@ function BackButton() {
     return null;
 }
 
+/** Goes on with the picture of public/index.html: the mark, at the same place.
+ * When it takes longer: a moving line, then the reason. */
 function StartingUp({ slow }) {
     return (
-        <div className="flex items-center justify-center min-h-dvh bg-background px-6">
-            <div className="text-center max-w-xs">
-                <Loader2 className="w-12 h-12 animate-spin text-brand-ink mx-auto mb-4" />
-                <p className="text-lg font-bold text-foreground">{slow ? 'Starting up...' : 'Loading RepairStock...'}</p>
-                {slow && <p className="text-sm text-muted-foreground mt-2">The server was asleep. This can take up to a minute the first time today.</p>}
+        <div className="fixed inset-0 flex items-center justify-center">
+            <BrandMark className="w-16 h-16" />
+            <div role="status" className="loading-late absolute inset-x-0 top-[calc(50%+3.25rem)] px-6 text-center">
+                <span aria-hidden="true" className="block w-24 h-1 mx-auto rounded-full bg-primary-soft overflow-hidden">
+                    <span className="top-loader block h-full w-1/3 rounded-full bg-brand" />
+                </span>
+                {slow ? (
+                    <div className="fade-in mt-5 max-w-xs mx-auto">
+                        <p className="font-semibold">Starting up…</p>
+                        <p className="mt-1 text-sm text-muted-foreground">The server was asleep. This can take up to a minute the first time today.</p>
+                    </div>
+                ) : <span className="sr-only">Loading RepairStock…</span>}
             </div>
         </div>
     );

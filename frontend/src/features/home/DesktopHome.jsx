@@ -98,7 +98,7 @@ function WeekStrip({ week, todayISO }) {
     );
 }
 
-export default function DesktopHome({ data, shop, remindBackup, backupLabel, onBackup }) {
+export default function DesktopHome({ data, shop, salesShown, remindBackup, backupLabel, onBackup }) {
     const phones = data.repairs.received + data.repairs.in_repair + data.repairs.ready;
     const money = data.money.cash + data.money.gpay;
     const retailers = data.to_collect.retailers.length;
@@ -129,7 +129,7 @@ export default function DesktopHome({ data, shop, remindBackup, backupLabel, onB
                         ))}
                     </div>
                 </Panel>
-                <TodaySales rows={5} className="flex-1" />
+                <TodaySales rows={salesShown} className="flex-1" />
                 </div>
 
                 <Panel title="To collect" note={`${retailers >= 5 ? '5+' : retailers} ${retailers === 1 ? 'retailer' : 'retailers'}`} to="/retailers">

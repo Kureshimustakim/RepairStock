@@ -109,7 +109,18 @@
 
   html {
     background: hsl(var(--background));
+    overscroll-behavior: none; /* pulling down never reloads the page (a half-filled form) */
   }
+  main { overscroll-behavior: contain; }
+
+  /* A tap answers at once, and holding a finger on a button never marks its text.
+     Text that is only shown (names, numbers, messages) can still be copied. */
+  a, button, label, [role="button"] { touch-action: manipulation; }
+  @media (pointer: coarse) {
+    a, button, [role="button"] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  }
+  /* A side panel that a swipe closes: the browser only scrolls it up and down */
+  .swipe-right, .swipe-right * { touch-action: pan-y; }
 
   body {
     @apply antialiased font-sans;
@@ -165,6 +176,13 @@
     box-shadow: 0 14px 30px -12px hsl(223 60% 6% / 0.6), inset 0 0 0 1px hsl(0 0% 100% / 0.07);
   }
 
+  /* What stays at the top while the page scrolls under it: search and filters, and
+     on a phone the title with the back arrow. A thin line shows as soon as
+     something is under it (browsers that can tell; the others show no line). */
+  .stick-top { position: sticky; top: 0; z-index: 20; background: hsl(var(--background)); container-type: scroll-state; }
+  .stick-top::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: hsl(var(--border)); opacity: 0; transition: opacity 160ms ease; }
+  @container scroll-state(stuck: top) { .stick-top::after { opacity: 1; } }
+
   /* Every table looks the same: grey head, thin lines, the same space
      (:where keeps these weak, so a class on one cell still wins) */
   .data-table { width: 100%; font-size: 14px; line-height: 20px; }
@@ -172,8 +190,19 @@
   .data-table :where(thead) { color: hsl(var(--ink-2)); font-size: 13px; }
   .data-table :where(th) { height: 40px; padding: 0 12px; font-weight: 500; text-align: left; white-space: nowrap; }
   .data-table :where(td) { height: 44px; padding: 0 12px; }
+  .data-table :where(th, td):first-child { padding-left: 16px; }
+  .data-table :where(th, td):last-child { padding-right: 16px; }
   .data-table :where(tbody tr, tfoot tr) { border-top: 1px solid hsl(var(--border)); }
   .data-table :where(tfoot) { font-weight: 600; }
+  /* Computer: the head stays in view in a long table. --head-top: what already
+     stands at the top of the page. */
+  @media (min-width: 1024px) {
+    .data-table :where(thead th) { position: sticky; top: var(--head-top, 0px); z-index: 1; background: hsl(var(--muted)); box-shadow: 0 1px hsl(var(--border)); }
+    .data-table :where(thead tr + tr th) { top: calc(var(--head-top, 0px) + 40px); }
+    /* In a card with a title: in line with it */
+    .data-table.in-card :where(th, td):first-child { padding-left: 20px; }
+    .data-table.in-card :where(th, td):last-child { padding-right: 20px; }
+  }
 }
 
 /* Toasts in the app's own colours (sonner reads these names) */
@@ -239,8 +268,9 @@
 
 /* Things that open and leave again (usePresence in shared/lib/motion.js): they
    leave the way they came, a little faster. */
-.fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms var(--ease-out-soft), opacity 130ms ease; }
-.fold[data-open] { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 260ms var(--ease-out-soft), opacity 200ms ease 30ms; }
+.fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms var(--ease-out-soft), margin-top 220ms var(--ease-out-soft), opacity 130ms ease; }
+.fold:not([data-open]) { margin-top: 0 !important; } /* the space above it folds too */
+.fold[data-open] { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 260ms var(--ease-out-soft), margin-top 260ms var(--ease-out-soft), opacity 200ms ease 30ms; }
 .fold > div { min-height: 0; min-width: 0; overflow: clip; overflow-clip-margin: 4px; }
 
 .menu-pop { opacity: 0; transform: translateY(-6px) scale(0.97); pointer-events: none; transition: opacity 120ms ease, transform 120ms ease; }
@@ -253,10 +283,17 @@
 .drop-down[data-open] { transform: none; }
 
 /* Desktop hover: cards that open something lift a little */
-@media (hover: hover) and (pointer: fine) {
-  .lift { transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
-  .lift:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -14px hsl(223 45% 12% / 0.35); }
+@layer components {
+  @media (hover: hover) and (pointer: fine) {
+    .lift { transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 160ms ease; }
+    .lift:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -14px hsl(223 45% 12% / 0.35); }
+  }
 }
+
+/* Filter chips that slide sideways fade where more are waiting (ChipRow) */
+.chip-row { --before: 0px; --after: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
+.chip-row[data-before] { --before: 36px; }
+.chip-row[data-after] { --after: 36px; }
 
 /* Loading placeholders: a calm pulse (only opacity moves, so it stays
    smooth on a slow phone) */
@@ -270,7 +307,11 @@
   animation: rs-pulse 900ms ease-in-out infinite alternate;
 }
 
-/* Bottom sheets and the Save bar slide with the keyboard (see shared/lib/keyboard.js) */
+/* The rows of a list while those of another filter are on their way (ListBody) */
+.list-body { transition: opacity 160ms ease; }
+.list-body[aria-busy] { opacity: 0.5; transition: opacity 200ms ease 140ms; }
+
+/* Bottom sheets and the Save bar slide with the keyboard (see shared/native/keyboard.js) */
 @media (max-width: 639px) {
   .kb-follow {
     translate: 0 var(--kb-shift, 0px);
@@ -288,6 +329,14 @@
 /* Checkbox: the tick draws itself in */
 .tick-box path { stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; transition: stroke-dashoffset 180ms var(--ease-out-soft); }
 .tick-box[data-on] path { stroke-dashoffset: 0; }
+
+/* Saved (SavedMark, and the green message at the top): the circle comes up, then the tick is drawn */
+@keyframes rs-draw { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
+.saved-mark { animation: rs-pop 260ms var(--ease-out-soft) 80ms backwards; }
+.saved-mark path { stroke-dasharray: 1 1.2; animation: rs-draw 320ms var(--ease-out-soft) 240ms backwards; }
+
+/* A repair's steps: the line runs on to the next one */
+.step-line { transform-origin: left; transition: transform 340ms var(--ease-out-soft); }
 
 /* The pill behind the chosen one in a switch, a tray or the bottom bar glides over */
 .slide-pill { transition: transform 260ms var(--ease-out-soft), opacity 200ms ease; }
@@ -323,7 +372,8 @@
     --tw-exit-translate-x: 0 !important; --tw-exit-translate-y: 0 !important; --tw-exit-scale: 1 !important;
   }
   .pressable:active, .lift:hover { transform: none !important; }
-  .slide-pill, .tray-pill, .kb-follow, .bar-fill, .ring-fill { transition-duration: 0ms !important; }
+  .slide-pill, .tray-pill, .kb-follow, .bar-fill, .ring-fill, .step-line, .tick-box path { transition-duration: 0ms !important; }
+  .saved-mark, .saved-mark path { animation: none; }
   .skeleton { animation: none; }
   .top-loader { animation: rs-loader-pulse 1.2s ease-in-out infinite alternate !important; transform: none !important; width: 100% !important; }
   html { scroll-behavior: auto; }

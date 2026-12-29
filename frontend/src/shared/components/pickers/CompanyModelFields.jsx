@@ -34,5 +34,3 @@ export function CompanyModelFields({ company, model, onChange, disabled = false,
         </div>
     );
 }
-
-// ---------- selling price boxes (retailer / direct, part + fitting) ----------

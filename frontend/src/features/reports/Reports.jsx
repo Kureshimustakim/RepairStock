@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
-import { Bar, Card, Chip, DateRangeField, Empty, Loading, PageHeader, StockLevel, cardAction } from '@/shared/components';
+import { Boxes, CheckCircle2, ChevronRight, PackageX } from 'lucide-react';
+import { Bar, Card, Chip, ChipRow, DateRangeField, Empty, ListBody, PageHeader, StockLevel, cardAction } from '@/shared/components';
 import { monthName, rupee } from '@/shared/lib/format';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
 import { useExpenseReport, useLossReport, useLowStock, useOutstanding, useStockValue } from '@/features/reports/api';
@@ -46,10 +46,12 @@ function DateRange({ from, to, setFrom, setTo }) {
     );
 }
 
+/** A report in whatever state it is: loading, not loaded, or the report itself. */
+const Report = ({ query, id, children }) => <ListBody query={query} id={id} count={query.data ? 1 : 0} error="Couldn't load this report.">{query.data && children(query.data)}</ListBody>;
+
 function Outstanding() {
     const desktop = useIsDesktop();
-    const { data, isLoading } = useOutstanding();
-    if (isLoading || !data) return <Loading />;
+    const query = useOutstanding();
     const list = (rows, path) => rows.length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : rows.map((r) => (
         <Link key={r.id} to={`${path}/${r.id}`} className="block py-2.5 border-b border-border last:border-0 transition-opacity hover:opacity-70 active:opacity-60">
             <span className="flex justify-between gap-3 text-[15px] lg:text-sm"><span className="truncate">{r.name}</span><span className="font-medium tabular-nums">{rupee(r.balance)}</span></span>
@@ -57,21 +59,23 @@ function Outstanding() {
         </Link>
     ));
     return (
-        <div className="grid gap-4 md:grid-cols-2">
+        <Report query={query}>{(data) => (
+        <div className="grid grid-cols-1 gap-3 lg:gap-4 md:grid-cols-2 items-start">
             <Card title={`Retailers owe you · ${rupee(data.retailers_total)}`}>{list(data.retailers, '/retailers')}</Card>
             <Card title={`You owe suppliers · ${rupee(data.suppliers_total)}`}>{list(data.suppliers, '/suppliers')}</Card>
         </div>
+        )}</Report>
     );
 }
 
 function StockValue() {
-    const { data, isLoading } = useStockValue();
-    if (isLoading || !data) return <Loading />;
+    const query = useStockValue();
     return (
+        <Report query={query}>{(data) => (
         <div className="space-y-3">
             {/* The computer has this figure in the tiles above */}
             <Card hero className="lg:hidden"><p className="text-[13px] font-medium text-brand">Total stock value at cost price</p><p className="text-[32px] leading-10 font-bold tabular-nums tracking-[-0.025em] mt-0.5">{rupee(data.total)}</p></Card>
-            {data.part_types.length === 0 ? <Empty text="No stock." /> : <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{data.part_types.map((pt) => (
+            {data.part_types.length === 0 ? <Empty icon={Boxes} text="No stock yet." /> : <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-start">{data.part_types.map((pt) => (
                 <Card key={pt.part_type} title={<span className="tabular-nums">{pt.label} · {rupee(pt.value)}</span>} action={<span className="text-[13px] text-muted-foreground tabular-nums">{pt.count} pcs</span>}>
                     {pt.marks.map((m) => (
                         <div key={m.mark} className="flex justify-between text-sm py-1.5 border-b border-border last:border-0">
@@ -82,6 +86,7 @@ function StockValue() {
                 </Card>
             ))}</div>}
         </div>
+        )}</Report>
     );
 }
 
@@ -89,15 +94,16 @@ function Loss() {
     const { data: meta } = useMeta();
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
-    const { data, isLoading } = useLossReport(from, to);
-    if (isLoading || !data) return <Loading />;
-    const months = [...new Set(data.rows.map((r) => r.month))];
+    const query = useLossReport(from, to);
+    const months = [...new Set((query.data?.rows || []).map((r) => r.month))];
     return (
         <div className="space-y-3">
             <DateRange from={from} to={to} setFrom={setFrom} setTo={setTo} />
+            <Report query={query} id={from + to}>{(data) => (
+            <div className="space-y-3">
             <Card><p className="text-[13px] font-medium text-ink-2">Total loss at cost</p><p className="text-[26px] leading-8 font-bold tabular-nums tracking-[-0.02em] mt-0.5">{rupee(data.total_amount)} <span className="text-base font-medium tracking-normal text-muted-foreground">· {data.total_qty} pcs</span></p>
                 {data.waiting.length > 0 && <Link to="/stock?tab=damaged" className="inline-block mt-1 text-sm text-brand-ink font-medium hover:underline">{data.waiting.length} waiting for replacement (not a loss yet)</Link>}</Card>
-            {months.length === 0 ? <Empty text="No loss in these dates." /> : <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{months.map((m) => (
+            {months.length === 0 ? <Empty icon={PackageX} text={from || to ? 'No loss in these dates.' : 'No loss yet. Damaged parts that nobody replaces are counted here.'} /> : <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-start">{months.map((m) => (
                 <Card key={m} title={monthName(m)}>
                     {data.rows.filter((r) => r.month === m).map((r) => (
                         <div key={`${r.part_type}${r.mark}${r.quality}`} className="flex justify-between text-sm py-1.5 border-b border-border last:border-0">
@@ -107,6 +113,8 @@ function Loss() {
                     ))}
                 </Card>
             ))}</div>}
+            </div>
+            )}</Report>
         </div>
     );
 }
@@ -115,12 +123,12 @@ function Expenses() {
     const desktop = useIsDesktop();
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
-    const { data, isLoading } = useExpenseReport(from, to);
-    if (isLoading || !data) return <Loading />;
-    const cats = Object.entries(data.categories).sort((a, b) => b[1] - a[1]);
+    const query = useExpenseReport(from, to);
+    const cats = Object.entries(query.data?.categories || {}).sort((a, b) => b[1] - a[1]);
     return (
         <div className="space-y-3">
             <DateRange from={from} to={to} setFrom={setFrom} setTo={setTo} />
+            <Report query={query} id={from + to}>{(data) => (
             <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
             <Card title={`All categories · ${rupee(data.total)}`}>
                 {cats.map(([c, v]) => (
@@ -141,14 +149,16 @@ function Expenses() {
             ))}
             </div>
             </div>
+            )}</Report>
         </div>
     );
 }
 
 function LowStock() {
-    const { data = [], isLoading } = useLowStock();
-    if (isLoading) return <Loading />;
-    return data.length === 0 ? <Empty text="No part is below its limit." /> : (
+    const query = useLowStock();
+    const data = query.data || [];
+    return (
+        <ListBody query={query} count={data.length} error="Couldn't load this report." empty={<Empty icon={CheckCircle2} text="All parts are above their limit." />}>
         <Card>
             {data.map((r) => (
                 <div key={r.id} className="flex justify-between items-center gap-3 py-2 text-sm border-b border-border last:border-0">
@@ -160,6 +170,7 @@ function LowStock() {
                 </div>
             ))}
         </Card>
+        </ListBody>
     );
 }
 
@@ -173,11 +184,11 @@ export default function Reports() {
         else setTab(key);
     };
     return (
-        <div className="space-y-4">
+        <div className="space-y-3 lg:space-y-4">
             <PageHeader title="Reports" />
             {desktop && <Tiles tab={tab} pick={pick} />}
             {/* Reports on this page are chips; Ledgers and Cash and GPay open other screens, so they look like links */}
-            <div className="flex gap-1.5 overflow-x-auto pb-1 items-center">
+            <ChipRow at={tab} label="Reports" className="items-center max-lg:-mx-4 max-lg:px-4">
                 {TABS.filter(([k]) => !LINKS.includes(k)).map(([k, label]) => <Chip key={k} active={tab === k} onClick={() => pick(k)}>{label}</Chip>)}
                 <span className="w-px h-5 bg-border mx-1 flex-shrink-0" aria-hidden="true" />
                 {TABS.filter(([k]) => LINKS.includes(k)).map(([k, label]) => (
@@ -186,7 +197,7 @@ export default function Reports() {
                         {label} <ChevronRight size={15} aria-hidden="true" />
                     </button>
                 ))}
-            </div>
+            </ChipRow>
             {tab === 'outstanding' && <Outstanding />}
             {tab === 'stock-value' && <StockValue />}
             {tab === 'loss' && <Loss />}

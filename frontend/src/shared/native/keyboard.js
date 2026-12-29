@@ -9,8 +9,9 @@ import { Keyboard } from '@capacitor/keyboard';
  * were (--kb-shift) and then slide to their new place together with the
  * keyboard. While the keyboard is open the root has the class "kb-open".
  *
- * In a phone browser the keyboard may cover the page instead: --kb is the
- * part it covers, and bottom sheets sit above it. */
+ * In a phone browser the page gets shorter too (Android, asked for in
+ * index.html), or the keyboard covers it (iPhone): --kb is the part it covers,
+ * and bottom sheets sit above it. */
 export function setupKeyboard() {
     const root = document.documentElement;
     root.style.setProperty('--kb', '0px');
@@ -44,19 +45,30 @@ export function setupKeyboard() {
         return;
     }
 
-    if (window.visualViewport) {
-        const vv = window.visualViewport;
-        const update = () => root.style.setProperty('--kb', `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`);
-        vv.addEventListener('resize', update);
-        vv.addEventListener('scroll', update);
-    }
+    const vv = window.visualViewport;
+    let tallest = window.innerHeight; // without a keyboard
+    let width = window.innerWidth;
+    const update = () => {
+        if (window.innerWidth !== width) { width = window.innerWidth; tallest = 0; } // turned the phone
+        tallest = Math.max(tallest, window.innerHeight);
+        const zoomed = !vv || vv.scale > 1.01;
+        const covered = zoomed ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+        root.style.setProperty('--kb', `${covered}px`);
+        root.classList.toggle('kb-open', isField(document.activeElement) && tallest - window.innerHeight + covered > 150);
+    };
+    window.addEventListener('resize', update);
+    vv?.addEventListener('resize', update);
+    vv?.addEventListener('scroll', update);
+    document.addEventListener('focusout', () => setTimeout(update, 50));
     document.addEventListener('focusin', (e) => {
-        if (e.target.matches?.('input, textarea')) setTimeout(scrollFocused, 300);
+        if (isField(e.target)) setTimeout(scrollFocused, 300);
     });
 }
+
+const isField = (el) => !!el?.matches?.('input, textarea');
 
 /** Scroll the field being typed in into view, only as far as needed. */
 function scrollFocused() {
     const el = document.activeElement;
-    if (el?.matches?.('input, textarea')) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (isField(el)) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }

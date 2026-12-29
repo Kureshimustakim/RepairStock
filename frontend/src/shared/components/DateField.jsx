@@ -100,8 +100,8 @@ export function DateField({ value, onChange, title = 'Choose date', placeholder 
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
                     <div className="flex gap-1.5">
-                        <Chip onClick={() => pick(todayIso())}>Today</Chip>
-                        <Chip onClick={() => pick(addDays(todayIso(), -1))}>Yesterday</Chip>
+                        <Chip active={value === todayIso()} onClick={() => pick(todayIso())}>Today</Chip>
+                        <Chip active={value === addDays(todayIso(), -1)} onClick={() => pick(addDays(todayIso(), -1))}>Yesterday</Chip>
                     </div>
                     <Calendar month={month} setMonth={setMonth} onPick={pick} isSelected={(d) => d === value} max={max} />
                 </DialogContent>
@@ -127,7 +127,12 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
         else if (day < draft.from) setDraft({ from: day, to: draft.from });
         else setDraft({ from: draft.from, to: day });
     };
+    const yesterday = addDays(today, -1);
     const lastMonthEnd = addDays(iso(ty, tm, 1), -1); // the day before the 1st of this month
+    const quick = [
+        ['Today', today, today], ['Yesterday', yesterday, yesterday], ['This month', iso(ty, tm, 1), today],
+        ['Last month', iso(...parts(lastMonthEnd).slice(0, 2), 1), lastMonthEnd],
+    ];
     return (
         <>
             {icon ? (
@@ -142,11 +147,10 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
-                    <div className="flex gap-1.5 overflow-x-auto pb-1">
-                        <Chip onClick={() => apply(today, today)}>Today</Chip>
-                        <Chip onClick={() => { const y = addDays(today, -1); apply(y, y); }}>Yesterday</Chip>
-                        <Chip onClick={() => apply(iso(ty, tm, 1), today)}>This month</Chip>
-                        <Chip onClick={() => apply(iso(...parts(lastMonthEnd).slice(0, 2), 1), lastMonthEnd)}>Last month</Chip>
+                    <div className="grid grid-cols-4 gap-1.5">
+                        {quick.map(([label, f, t]) => (
+                            <Chip key={label} active={from === f && to === t} onClick={() => apply(f, t)} className="px-0">{label}</Chip>
+                        ))}
                     </div>
                     <Calendar month={month} setMonth={setMonth} onPick={pick}
                         isSelected={(d) => d === draft.from || d === draft.to}

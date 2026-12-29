@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { get, isAlreadySaved, newSaveScope, post, withSaveScope } from '@/shared/api/client';
@@ -70,14 +70,37 @@ export function useBackup() {
     };
 }
 
+/** placeholderData for a list with filters: while the rows of a new filter load, the
+ * ones from before stay (ListBody shows them paler) instead of an empty screen.
+ * Only within the same list: never the sales among the purchases. */
+export const keepRows = (queryKey) => (rows, before) => (before?.queryKey[0] === queryKey[0] ? rows : undefined);
+
+/** What a list has already loaded about one item. A page opened from that list
+ * shows it at once (placeholderData), until its own answer is in. */
+export function useSeen(path, id) {
+    const qc = useQueryClient();
+    return useCallback(() => {
+        let row;
+        let newest = 0;
+        qc.getQueryCache().findAll({ queryKey: [path] }).forEach(({ state: { data, dataUpdatedAt } }) => {
+            const rows = data?.pages ? data.pages.flat() : data;
+            const found = Array.isArray(rows) && dataUpdatedAt > newest && rows.find((x) => x?.id === id);
+            if (found) { row = found; newest = dataUpdatedAt; }
+        });
+        return row;
+    }, [qc, path, id]);
+}
+
 /**
  * A list read page by page ("Load more"): the usual infinite query, with
  * the skip/limit paging filled in. linesOf picks the rows out of one page
- * (for answers that carry more than a plain list).
+ * (for answers that carry more than a plain list). filters: it has filters or a
+ * search, see keepRows.
  */
-export function usePagedList({ queryKey, path, params = {}, pageSize, linesOf = (page) => page, enabled = true }) {
+export function usePagedList({ queryKey, path, params = {}, pageSize, linesOf = (page) => page, filters = false, enabled = true }) {
     return useInfiniteQuery({
         queryKey,
+        placeholderData: filters ? keepRows(queryKey) : undefined,
         queryFn: ({ pageParam = 0 }) => get(path, { ...params, skip: pageParam, limit: pageSize }),
         getNextPageParam: (last, all) => (linesOf(last).length === pageSize ? all.length * pageSize : undefined),
         initialPageParam: 0,

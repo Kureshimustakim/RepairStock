@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Store, Truck } from 'lucide-react';
+import { ArrowDownUp, Plus, Store, Truck } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Chip, Empty, Loading, LoadError, PageHeader, SearchBox, StickyTop } from '@/shared/components';
+import { Avatar, Chip, ChipRow, Empty, ListBody, PageHeader, PickMenu, SearchBox, StickyTop } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { rupee } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -11,7 +11,7 @@ import { partyPath, useParties } from '@/features/parties/api';
 
 // Retailers: the order of the list, remembered on this phone
 const SORT_KEY = 'retailers-sort';
-const SORTS = [['recent', 'Most recent'], ['name', 'A–Z'], ['balance', 'Highest balance']];
+const SORTS = [['recent', 'Most recent', 'Recent'], ['name', 'A–Z'], ['balance', 'Highest balance', 'Balance']];
 const savedSort = () => {
     const v = localStorage.getItem(SORT_KEY);
     return SORTS.some(([key]) => key === v) ? v : 'recent';
@@ -22,11 +22,11 @@ export default function Parties({ type, selectedId, inSplit = false }) {
     const navigate = useNavigate();
     const [q, setQ] = useState('');
     const [show, setShow] = useState('all'); // all, due, inactive
-    const onlyDue = show === 'due';
     const [adding, setAdding] = useState(false);
     const dq = useDebounced(q);
     const path = partyPath(type);
-    const { data = [], isLoading, isError, refetch } = useParties(type, { q: dq, show });
+    const query = useParties(type, { q: dq, show });
+    const data = useMemo(() => query.data || [], [query.data]);
     const total = data.reduce((sum, p) => sum + p.balance, 0);
     const isRetailer = type === 'retailer';
     const title = isRetailer ? 'Retailers' : 'Suppliers';
@@ -39,27 +39,26 @@ export default function Parties({ type, selectedId, inSplit = false }) {
     }, [data, isRetailer, sort]);
 
     return (
-        <div>
-            <PageHeader title={title} subtitle={`${type === 'retailer' ? 'To collect' : 'To pay'}: ${rupee(total)}`}
+        <div className="space-y-3">
+            <PageHeader title={title} subtitle={query.data ? `${isRetailer ? 'To collect' : 'To pay'}: ${rupee(total)}` : '\u00a0'}
                 actions={<Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add</Button>} />
-            <StickyTop className="space-y-3 mb-1">
+            <StickyTop className="space-y-3">
                 <SearchBox value={q} onChange={setQ} placeholder={isRetailer ? 'Search shop, owner or mobile' : `Search ${title.toLowerCase()}`} />
-                <div className="flex gap-1.5">
-                    <Chip active={show === 'all'} onClick={() => setShow('all')}>All</Chip>
-                    <Chip active={onlyDue} onClick={() => setShow('due')}>With balance</Chip>
-                    <Chip active={show === 'inactive'} onClick={() => setShow('inactive')}>Inactive</Chip>
+                <div className="flex items-center gap-2">
+                    <ChipRow at={show} label="Show" className="flex-1 min-w-0 max-lg:-ml-4 max-lg:pl-4">
+                        <Chip active={show === 'all'} onClick={() => setShow('all')}>All</Chip>
+                        <Chip active={show === 'due'} onClick={() => setShow('due')}>With balance</Chip>
+                        <Chip active={show === 'inactive'} onClick={() => setShow('inactive')}>Inactive</Chip>
+                    </ChipRow>
+                    {isRetailer && <PickMenu label="Sort retailers" icon={ArrowDownUp} options={SORTS} value={sort} onChange={setSort} />}
                 </div>
-                {isRetailer && (
-                    <div className="flex items-center gap-1.5" role="group" aria-label="Sort retailers">
-                        <span className="text-[13px] text-muted-foreground mr-0.5">Sort</span>
-                        {SORTS.map(([key, label]) => <Chip key={key} active={sort === key} onClick={() => setSort(key)}>{label}</Chip>)}
-                    </div>
-                )}
             </StickyTop>
-            {isError && !data.length ? <LoadError onRetry={refetch} /> : isLoading ? <Loading /> : data.length === 0 ? <Empty icon={type === 'retailer' ? Store : Truck}
-                text={q ? 'Nobody matches your search.' : show === 'inactive' ? `No inactive ${title.toLowerCase()}.` : show === 'due' ? 'Nobody has a balance.' : `No ${title.toLowerCase()} yet.`}>
-                {!q && show === 'all' && <Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add {type}</Button>}
-            </Empty> : (
+            <ListBody query={query} id={show + sort} count={data.length} empty={(
+                <Empty icon={isRetailer ? Store : Truck}
+                    text={q ? 'Nobody matches your search.' : show === 'inactive' ? `No inactive ${title.toLowerCase()}.` : show === 'due' ? 'Nobody has a balance.' : isRetailer ? 'No retailers yet. Add the shops that send you phones or buy parts.' : 'No suppliers yet. Add the shops you buy parts from.'}>
+                    {!q && show === 'all' && <Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add {type}</Button>}
+                </Empty>
+            )}>
                 <div className="bg-card border border-border rounded-2xl divide-y divide-border">
                     {rows.map((p) => (
                         <button key={p.id} onClick={() => navigate(`${path}/${p.id}`, { replace: inSplit && !!selectedId })} aria-current={p.id === selectedId ? 'true' : undefined}
@@ -85,7 +84,7 @@ export default function Parties({ type, selectedId, inSplit = false }) {
                         </button>
                     ))}
                 </div>
-            )}
+            </ListBody>
             <PartyForm open={adding} onOpenChange={setAdding} type={type} onSaved={(p) => navigate(`${path}/${p.id}`)} />
         </div>
     );

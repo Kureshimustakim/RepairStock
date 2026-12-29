@@ -3,12 +3,13 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { del, get, post, put } from '@/shared/api/client';
-import { useSave } from '@/shared/api/queries';
+import { keepRows, useSave } from '@/shared/api/queries';
 
 /** The whole stock list (filtered on the server, sorted on the page). */
 export const useStockList = ({ q, partType, company, low, enabled = true }) => useQuery({
     queryKey: ['/catalog/stock', q, partType, company, low],
     queryFn: () => get('/catalog/stock', { q, part_type: partType, company, low, limit: 2000 }),
+    placeholderData: keepRows(['/catalog/stock']),
     enabled,
 });
 
@@ -37,6 +38,7 @@ export function useStockPartActions(id, { onPriceSaved, onSaved, onAdjusted } = 
 export const usePrices = ({ q, partType }) => useQuery({
     queryKey: ['/catalog/prices', q, partType],
     queryFn: () => get('/catalog/prices', { q, part_type: partType }),
+    placeholderData: keepRows(['/catalog/prices']),
 });
 
 export function usePriceActions({ onDone } = {}) {
@@ -47,7 +49,7 @@ export function usePriceActions({ onDone } = {}) {
 }
 
 /** state: 'waiting' (for the supplier) or the other damaged lists. */
-export const useDamaged = (state) => useQuery({ queryKey: ['/damaged', state], queryFn: () => get('/damaged', { state }) });
+export const useDamaged = (state) => useQuery({ queryKey: ['/damaged', state], queryFn: () => get('/damaged', { state }), placeholderData: keepRows(['/damaged']) });
 
 export function useDamagedActions() {
     return {

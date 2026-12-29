@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { PackageSearch, Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { TickBox } from '@/shared/ui/checkbox';
-import { Chip, Empty, Loading, QtyStepper, SearchBox } from '@/shared/components';
+import { Chip, ChipRow, Empty, ListBody, QtyStepper, SearchBox } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { cn } from '@/shared/lib/utils';
 import { get } from '@/shared/api/client';
@@ -28,7 +28,7 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
     const [adding, setAdding] = useState(false);
     const [picked, setPicked] = useState({}); // id -> { row, qty } (multi)
     const pickedList = Object.values(picked);
-    const close = () => { onOpenChange(false); setAdding(false); setPicked({}); };
+    const close = () => onOpenChange(false);
     const toggle = (row) => setPicked((p) => {
         const next = { ...p };
         if (next[row.id]) delete next[row.id]; else next[row.id] = { row, qty: '1' };
@@ -41,53 +41,65 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
         close();
     };
     const dq = useDebounced(q);
-    const { data = [], isLoading } = useQuery({
-        queryKey: ['/catalog/stock', 'picker', dq, partType, inStockOnly, priceFor],
+    const query = useQuery({
+        queryKey: ['/catalog/stock', 'picker', inStockOnly, priceFor, dq, partType],
         queryFn: () => get('/catalog/stock', { q: dq, part_type: partType, in_stock: inStockOnly, limit: 200, ...(priceFor ? { price_for: priceFor } : {}) }),
+        // While another search loads the rows stay, but never those with the price for another kind of customer
+        placeholderData: (rows, before) => (before?.queryKey[2] === inStockOnly && before.queryKey[3] === priceFor ? rows : undefined),
         enabled: open,
     });
+    const parts = query.data || [];
+
+    // It always opens with the list and nothing ticked
+    const [wasOpen, setWasOpen] = useState(open);
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) { setAdding(false); setPicked({}); }
+    }
 
     return (
         <Dialog open={open} onOpenChange={(v) => { if (v) onOpenChange(v); else close(); }}>
-            <DialogContent className="sm:max-w-lg flex flex-col">
+            <DialogContent tall={!adding} className="sm:max-w-lg flex flex-col">
                 <DialogHeader><DialogTitle>{adding ? 'New part' : title}</DialogTitle></DialogHeader>
                 {adding ? (
-                    <div className="overflow-y-auto"><NewPartForm initialModel={q} onCancel={() => setAdding(false)} onSaved={(row) => {
-                        setAdding(false);
-                        if (multi) setPicked((p) => ({ ...p, [row.id]: { row, qty: '1' } }));
+                    <NewPartForm initialModel={q} onCancel={() => setAdding(false)} onSaved={(row) => {
+                        if (multi) { setAdding(false); setPicked((p) => ({ ...p, [row.id]: { row, qty: '1' } })); }
                         else { onPick(row); onOpenChange(false); }
-                    }} /></div>
+                    }} />
                 ) : (
                     <>
                         {/* Search and + New on one row */}
                         <div className="flex items-center gap-2">
-                            <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Model, mark or quality (e.g. y200 oled)" autoFocus /></div>
+                            <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Model, mark or quality" autoFocus /></div>
                             {allowNew && (
                                 <Button variant="outline" className="h-10 rounded-full px-3.5 flex-shrink-0" onClick={() => setAdding(true)}>
                                     <Plus aria-hidden="true" /> New
                                 </Button>
                             )}
                         </div>
-                        <div className="flex gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1 -mt-1">
+                        <ChipRow at={partType} label="Category" className="-mx-5 px-5 sm:-mx-6 sm:px-6 -mt-2">
                             <Chip active={!partType} onClick={() => setPartType('')}>All</Chip>
                             {meta?.part_types?.map((p) => <Chip key={p.key} active={partType === p.key} onClick={() => setPartType(p.key)}>{p.label}</Chip>)}
-                        </div>
-                        <div className="overflow-y-auto flex-1 min-h-[160px] -mx-1 px-1 divide-y divide-border">
-                            {isLoading ? <Loading /> : data.length === 0 ? (
-                                <Empty text={inStockOnly ? 'No matching part in stock' : 'No matching part'} />
-                            ) : data.map((row) => {
+                        </ChipRow>
+                        <div className="overflow-y-auto overscroll-contain flex-1 min-h-0 -mx-2">
+                            <ListBody query={query} id={partType} count={parts.length} className="divide-y divide-border" error="Couldn't load the parts." empty={(
+                                <Empty icon={PackageSearch} text={inStockOnly ? 'No matching part in stock.' : 'No part matches.'}>
+                                    {allowNew && <Button variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> New part</Button>}
+                                </Empty>
+                            )}>
+                            {parts.map((row) => {
                                 const isTaken = multi && taken.includes(row.id);
                                 const sel = picked[row.id];
                                 return (
                                     <div key={row.id} role="button" tabIndex={isTaken ? -1 : 0} aria-pressed={multi ? !!sel : undefined} aria-disabled={isTaken || undefined}
                                         onClick={() => { if (isTaken) return; if (multi) toggle(row); else { onPick(row); onOpenChange(false); } }}
                                         onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}
-                                        className={cn('w-full flex items-center justify-between gap-2 py-3 px-2.5 transition-colors text-left select-none',
+                                        className={cn('w-full flex items-center justify-between gap-2 py-3 px-3 transition-colors text-left select-none',
                                             isTaken ? 'opacity-50' : sel ? 'bg-brand-soft cursor-pointer' : 'hover:bg-muted active:bg-muted cursor-pointer')}>
                                         <span className="flex items-center gap-2.5 min-w-0">
                                             {multi && <TickBox on={!!sel || isTaken} />}
                                             <span className="min-w-0">
-                                                <span className="block text-sm font-medium truncate">{row.label}</span>
+                                                <span className="text-sm font-medium line-clamp-2">{row.label}</span>
                                                 {isTaken ? <span className="text-xs text-muted-foreground">Added</span> : priceFor ? (
                                                     <span className={`text-xs ${row.price ? 'text-muted-foreground' : 'text-warning'}`}>
                                                         {row.price ? `Price ${rupee(row.price)}` : 'No price set (add in Prices)'}
@@ -104,6 +116,7 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
                                     </div>
                                 );
                             })}
+                            </ListBody>
                         </div>
                         {multi && (
                             <Button className="h-11 text-[15px]" disabled={pickedList.length === 0} onClick={addPicked}>

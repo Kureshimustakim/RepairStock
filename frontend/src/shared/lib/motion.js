@@ -1,6 +1,6 @@
 /* When things may move, and the few movements that need code. How they look is
  * in index.css. */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 /** The phone's or computer's own "reduce motion" setting. */
 export const lessMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -63,6 +63,47 @@ export function usePresence(open, ms = 200) {
     }, [open, here, ms]);
 
     return { here, ref };
+}
+
+/** For what a tab, a filter or a step changes: when `id` is another one, the new
+ * content comes up softly. Gives the ref for its box. `wait`: not here yet. */
+export function useSoftChange(id, wait = false) {
+    const ref = useRef(null);
+    const shown = useRef(id);
+    useLayoutEffect(() => {
+        if (wait || shown.current === id) return;
+        shown.current = id;
+        ref.current?.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 170, easing: 'ease-out' });
+    }, [id, wait]);
+    return ref;
+}
+
+/** A pop-up that gets taller or shorter while it is open (another step, rows that
+ * arrive) glides to its new height instead of jumping. Gives the ref for it. */
+export function useGlide() {
+    const box = useRef({});
+    useLayoutEffect(() => {
+        const { el, height, moving } = box.current;
+        if (!el) return;
+        const from = moving?.playState === 'running' ? el.offsetHeight : height;
+        moving?.cancel();
+        const to = el.offsetHeight;
+        box.current.height = to;
+        if (Math.abs(to - from) < 4 || lessMotion()) return;
+        const size = (h) => ({ height: `${h}px`, overflow: 'hidden' });
+        box.current.moving = el.animate([size(from), size(to)], { duration: 220, easing: EASE });
+    });
+    return useCallback((el) => {
+        box.current.watch?.disconnect();
+        box.current = {};
+        if (!el) return;
+        // Other changes (the keyboard, a turned phone) are just taken over
+        const watch = new ResizeObserver(() => {
+            if (box.current.moving?.playState !== 'running') box.current.height = el.offsetHeight;
+        });
+        watch.observe(el);
+        box.current = { el, watch, height: el.offsetHeight };
+    }, []);
 }
 
 /** Cards and rows (class "item-in") rise in one after another, the rest fades. */

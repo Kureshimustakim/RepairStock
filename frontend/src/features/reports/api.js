@@ -1,10 +1,12 @@
 /** Reports: every server call the reports screen makes (each read only). */
 import { useQuery } from '@tanstack/react-query';
 import { get } from '@/shared/api/client';
+import { keepRows } from '@/shared/api/queries';
 
 const useReport = (name, params) => useQuery({
     queryKey: params ? [`/reports/${name}`, params.from, params.to] : [`/reports/${name}`],
     queryFn: () => get(`/reports/${name}`, params ? { date_from: params.from, date_to: params.to } : undefined),
+    placeholderData: keepRows([`/reports/${name}`]),
 });
 
 export const useOutstanding = () => useReport('outstanding');

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, Field } from '@/shared/components';
+import { AmountInput, Field, Fold, Hint } from '@/shared/components';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
 import { askConfirm } from '@/shared/lib/confirm';
 import { cn } from '@/shared/lib/utils';
@@ -60,7 +60,7 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved, de
             <DialogContent className="sm:max-w-md">
                 <DialogHeader><DialogTitle>{!party ? `New ${type}` : editing ? `Edit ${type}` : `${isRetailer ? 'Retailer' : 'Supplier'} details`}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                    {!editing && <p className="-mt-1 text-[13px] text-muted-foreground">Tap any field to change it.</p>}
+                    <Fold open={!editing}><p className="-mt-1 text-[13px] text-muted-foreground">Tap any field to change it.</p></Fold>
                     {/* Retailer: shop and owner side by side; supplier: just the name */}
                     {isRetailer ? (
                         <div className="grid grid-cols-2 gap-2.5">
@@ -77,13 +77,16 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved, de
                             <AmountInput value={f.opening} onChange={(v) => setF({ ...f, opening: v })} />
                         </Field>
                     )}
-                    {editing && <Button loading={save.isPending} className="w-full" disabled={!f.name.trim() || Number.isNaN(toPaise(f.opening)) || save.isPending} onClick={() => save.mutate(body())}>Save</Button>}
+                    <Fold open={editing}>
+                        <Hint>{!party && !f.name.trim() && `Enter the ${isRetailer ? 'shop name' : 'name'} to save.`}</Hint>
+                        <Button loading={save.isPending} className="w-full h-10" disabled={!f.name.trim() || Number.isNaN(toPaise(f.opening)) || save.isPending} onClick={() => save.mutate(body())}>Save</Button>
+                    </Fold>
                     {party && (
                         <div className={cn('space-y-3', editing && 'border-t border-border pt-3 mt-1')}>
                             <Field label="Opening balance" hint="Wrong? Correct it. The old entry stays in the ledger.">
                                 <div className="flex gap-2">
                                     <AmountInput value={fix} onChange={setFix} />
-                                    <Button loading={fixOpening.isPending} variant="outline" onClick={askFix}
+                                    <Button loading={fixOpening.isPending} variant="outline" className="h-10" onClick={askFix}
                                         disabled={Number.isNaN(fixPaise) || fixPaise === (party.opening_balance || 0) || fixOpening.isPending}>Correct</Button>
                                 </div>
                             </Field>

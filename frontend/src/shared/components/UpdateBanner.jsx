@@ -18,7 +18,7 @@ export function UpdateBanner() {
     const step = progress.build === update.build ? progress.step : 'idle';
     const btn = 'pressable h-8 px-4 rounded-full bg-brand text-brand-foreground text-xs font-semibold';
     return (
-        <div role="status" className="fade-in mb-3 rounded-2xl surface-hero p-3 flex items-start gap-3 lg:hidden">
+        <div role="status" className="fade-in mb-4 rounded-2xl surface-hero p-3 flex items-start gap-3 lg:hidden">
             <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0"><Download size={18} /></span>
             <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold">New version {update.version} is ready</p>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { Field, SelectField } from '@/shared/components';
+import { Field, Fold, Hint, SaveBar, SelectField } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { get, post, put } from '@/shared/api/client';
 import { useMeta, useSave } from '@/shared/api/queries';
@@ -51,18 +51,18 @@ export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = 
                     options={(meta?.part_types || []).map((p) => [p.key, p.label])} />
             </Field>
             <CompanyModelFields company={f.company} model={f.model} autoFocus onChange={(v) => setF({ ...f, ...v })} />
-            {spec.has_mark && (
+            <Fold open={!!spec.has_mark}>
                 <Field label="Mark">
                     <Input value={f.mark} onChange={set('mark')} list="marks-list" placeholder="e.g. Mercury" />
                     <datalist id="marks-list">{meta?.marks?.map((m) => <option key={m} value={m} />)}</datalist>
                 </Field>
-            )}
-            {spec.has_quality && (
+            </Fold>
+            <Fold open={!!spec.has_quality}>
                 <Field label="Quality">
                     <Input value={f.quality} onChange={set('quality')} list="qualities-list" placeholder="e.g. AAA, OLED" />
                     <datalist id="qualities-list">{meta?.qualities?.map((m) => <option key={m} value={m} />)}</datalist>
                 </Field>
-            )}
+            </Fold>
             <div className="grid grid-cols-3 gap-2">
                 <Field label="Low limit"><Input value={f.low_limit} onChange={set('low_limit')} inputMode="numeric" placeholder="0" /></Field>
                 {withCount && <Field label="Count now"><Input value={f.count} onChange={set('count')} inputMode="numeric" placeholder="0" /></Field>}
@@ -76,10 +76,13 @@ export function NewPartForm({ initialModel = '', onSaved, onCancel, withCount = 
                 <PriceFields value={price} onChange={(v) => { setPrice(v); setPriceTouched(true); }} />
                 <p className="text-xs text-muted-foreground">One price for every mark of this model{spec.has_quality ? ' and quality' : ''}. Leave empty to add it later.</p>
             </div>
-            <div className="flex gap-2">
-                {onCancel && <Button variant="outline" className="flex-1" onClick={onCancel}>Back</Button>}
-                <Button loading={save.isPending} className="flex-1" disabled={!f.company.trim() || !f.model.trim() || priceInvalid(price) || save.isPending} onClick={() => save.mutate()}>Save part</Button>
-            </div>
+            <SaveBar inPopup>
+                <Hint>{!f.company.trim() || !f.model.trim() ? 'Enter the company and the model to save.' : priceInvalid(price) && 'One price is not right.'}</Hint>
+                <div className="flex gap-2">
+                {onCancel && <Button variant="outline" className="flex-1 h-10" onClick={onCancel}>Back</Button>}
+                <Button loading={save.isPending} className="flex-1 h-10" disabled={!f.company.trim() || !f.model.trim() || priceInvalid(price) || save.isPending} onClick={() => save.mutate()}>Save part</Button>
+                </div>
+            </SaveBar>
         </div>
     );
 }
