@@ -47,9 +47,11 @@ words. Comments say *why*, in the same plain words.
   internals to the app: the generic handler logs it and answers a polite 500.
 - **Frontend saves:** use `useSave`. It shows the server's message in a toast and handles
   "already saved" retries. Don't add your own `try/catch` around `mutate`.
-- **Frontend reads:** a failed `useQuery` shows one toast by itself (query cache). For a
-  one-off read (`fetchX(...)`) catch it and show `getErrorMessage(e, 'Could not ...')`.
-  Never fail silently.
+- **Frontend reads:** a page shows `LoadError` (what is missing, and Retry) in place of what
+  could not be loaded; `ListBody` does it for lists. A failed `useQuery` also shows one
+  toast by itself (query cache), except when there is no internet and the page says it
+  already. For a one-off read (`fetchX(...)`) catch it and show
+  `getErrorMessage(e, 'Could not ...')`. Never fail silently.
 - **Crashes:** each page is wrapped in `ErrorBoundary`, so a bug shows "Something went
   wrong on this screen" with Reload / Home and not a blank page.
 
@@ -62,6 +64,17 @@ words. Comments say *why*, in the same plain words.
   cache shares it.
 - Save hooks take the body when called (`save.mutate(body)`), so the hook stays free of
   screen state. Build long bodies in a small function (`billBody(...)`).
+
+## Look and movement
+
+[DESIGN.md](../DESIGN.md) is the reference. In code it comes down to:
+
+- Colours only by their names (`bg-card`, `text-ink-2`, `bg-brand-soft`), never a hex value
+  or a Tailwind colour like `bg-slate-100`. Dark mode then works by itself.
+- Every list goes through `ListBody`, and every page has a loading shape from `loading.jsx`
+  with the same cards and rows as the finished page.
+- Movement only through the classes in `index.css` and the helpers in `shared/lib/motion.js`.
+  They already respect "reduce motion".
 
 ## API
 

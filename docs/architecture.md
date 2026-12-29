@@ -107,6 +107,7 @@ A screen goes **page → feature `api.js` → `shared/api`**. Pages only show th
 ```
 index.js, index.css   start-up and theme colours (CSS variables)
 app/                  App.jsx (routes, query client, error boundary, start-up),
+                      PageRouter (how one page follows another, place in a list),
                       AppLayout (menu, header, error boundary per page), TopBar,
                       BottomBar, PhoneMenu, GlobalSearch, SplitPages
 features/<area>/      one area: auth, home, repairs, stock, bills, parties, money,
@@ -121,11 +122,14 @@ shared/api/           client.js (axios, token, save scope / request id),
                       queries.js (useSave, usePagedList, useShop, useMeta, backup),
                       session.js (token storage)
 shared/components/    building blocks used everywhere (index.js exports them):
-                      layout (PageHeader, Card, Row...), form (Field, AmountInput,
-                      ChooseButton...), ErrorBoundary, pickers/ (party and part
-                      pickers, part form), ConfirmDialog, WhatsAppChooser, banners
+                      layout (PageHeader, Card, LoadError...), form (Field,
+                      AmountInput, ChooseButton...), ListBody (a list in every
+                      state), loading (grey shapes), charts, EntrySheet, Menu,
+                      Fold, ErrorBoundary, pickers/ (party and part pickers, part
+                      form), ConfirmDialog, WhatsAppChooser, banners
 shared/hooks/         useDebounced, useMedia (useIsDesktop), useOpenMenu, useSort
-shared/lib/           plain helpers: format, money, errors, confirm, brand, utils
+shared/lib/           plain helpers: format, money, errors, confirm, brand, utils,
+                      theme (light / dark), motion (the few movements in code)
 shared/native/        phone features through Capacitor: files (share / print PDFs),
                       saveFile, shareFile, whatsapp, keyboard, backNav, appUpdate
 shared/ui/            base UI pieces (button, input, dialog, sheet...)
@@ -141,8 +145,9 @@ shared/ui/            base UI pieces (button, input, dialog, sheet...)
 - Every save goes through `useSave`, which sends the request id that stops double saves.
   A save hook takes the body when called: `deliver.mutate({ final_amount, ... })`.
 - Errors: `getErrorMessage(e)` turns any failure into words for a toast; a failed read
-  shows one toast (query cache); a crash in a screen shows "Something went wrong on this
-  screen" with Reload / Home instead of a blank page.
+  shows "Couldn't load" with Retry in its place, or one toast (query cache); a crash in a
+  screen shows "Something went wrong on this screen" with Reload / Home instead of a blank
+  page.
 
 ### Adding a screen
 

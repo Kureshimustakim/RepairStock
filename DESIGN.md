@@ -1,240 +1,185 @@
-# RepairStock design system: "Counter Ink"
+# RepairStock design system: "Midnight and champagne"
 
-Status: **approved 2026-12-24** (accent changed from cobalt to black on 2026-12-24 because the client did not like cobalt; paise as ₹1,250.50; ledger words
-instead of +/-; P1 and P2 fixes together). Applied to the whole app on 2026-12-24
-(Phases 3–5). UI only: no change to calculations, saving, APIs or data.
+Built 2026-12-29. The owner asked for a premium look, not black only. It replaces
+"Counter Ink" (black, 2026-12-24). UI only: calculations, saving, the API and the data
+are the same. One look for the website and the Android app, in light and dark.
 
 ## 1. Who it is for, and where
 
 - One shop owner (sometimes a helper), at the repair counter, all day.
 - Mostly an **Android phone held in one hand**, in bright shop light, between customers.
   They glance, tap and look away. The computer is for bills, stock tables and reports.
-- What they check most: **how much is to collect, cash and GPay in hand, phones waiting /
+- What they check most: **how much is to collect, cash and GPay in hand, phones waiting or
   ready, low stock**. What they do most: new repair, deliver, new sale, receive money.
 
 ## 2. Direction
 
-A calm counter ledger. Warm paper-white page, white working surfaces, near-black ink
-for text and numbers, and **one accent, black**, for "you can act here": the main
-button, the selected tab, links and focus. Every other colour has a meaning: green =
-money in / paid / ready, red = money out / due / problem, amber = waiting / low.
+Calm grey-white pages, white cards, deep midnight blue for whatever you press or have
+chosen, and a little champagne gold for what belongs to the shop itself. Every other
+colour has a meaning.
 
-Why black: the client did not like cobalt and preferred the earlier monochrome look.
-Black stays readable in bright light and never looks like a money status (green / red / amber).
-
-What stays: the current layout and navigation, Inter, the black "To collect" card as
-the one dark surface, and the **phone bottom bar exactly as it is** (owner's decision).
-
-Principles:
-
-1. **Numbers first.** Each screen has one big number at the top, written out exactly
-   (₹22,380, not ₹22.4K). Labels are small and grey; values are large and black.
-2. **One accent, meaning colours only.** Black means "tap here". Green, red and amber
-   only mean money and stock states. Zero is never red.
-3. **Same shapes everywhere.** One radius set, one button set, the same on phone and
+1. **Numbers first.** A screen has at most one big number. It stands on the midnight card
+   and is written out in full (₹22,380, not ₹22.4K).
+2. **Colours have jobs.** Midnight means "press here" or "chosen". Champagne means "this
+   one is open" or "today", and marks icons and small links. Green, orange and red only
+   ever mean money and stock states. No bright blue: the client did not like cobalt.
+3. **The same shapes everywhere.** One set of corners, buttons and fields on phone and
    computer.
-4. **Thumb first.** Compact sizes (the owner found 44px too big): buttons 36px, fields 40px; main actions at the
-   bottom (Save bar, + button); risky actions never sit right next to an amount.
-5. **Every state is designed.** Loading, empty and failed screens each have a look, and
-   a failed one always offers Retry.
+4. **Compact.** Buttons 36px, fields 40px, text 14px. The owner found 44px too big.
+5. **Every state is designed:** loading, nothing there, not loaded, saved.
 
-## 3. Colour
+Fixed by the owner: the order of the cards on Home (Cash and GPay never at the top), the
+bottom bar with Home, Repairs, Retailers, Stock and the round +, the triangle logo, no
+side bar on the computer.
 
-Values for `frontend/src/index.css` (HSL tokens, names kept so existing classes still
-work). Contrast is measured against white (#FFFFFF) and the page colour (#F5F4F1).
+## 3. Colours
 
-| Token | Hex | Use | Contrast |
+All of them live in `frontend/src/index.css`, light under `:root`, dark under `.dark`.
+`tailwind.config.js` gives them their class names. No screen names a colour itself, so
+changing these lines changes the whole app. A few places outside the CSS repeat the page
+colour or midnight and must follow by hand: `shared/lib/theme.js`, `public/index.html`,
+`public/manifest.json` and `android/app/src/main/res/values/styles.xml`.
+
+| Token | Light | Dark | Use |
 |---|---|---|---|
-| `--background` (page) | #F5F4F1 | page behind cards | |
-| `--card` (surface) | #FFFFFF | cards, sheets, inputs | |
-| `--muted` (sunken) | #EFEEEA | tiles inside cards, table header, totals row | |
-| `--border` | #E4E2DD | card and row lines | |
-| `--input` | #CFCCC5 | input and control borders | 1.6:1 (lines, not text) |
-| `--foreground` (ink) | #16181D | text, key numbers, dark card | 17:1 |
-| ink-2 (new) | #474C55 | secondary text, form labels | 8.6:1 |
-| `--muted-foreground` (ink-3) | #686D76 | small labels, dates, meta | 5.0:1 white · 4.6:1 page |
-| `--placeholder` | #8E929A | placeholders only (never as a label) | 3.2:1 |
-| `--primary` (black) | #111111 | main button, selected tab, links, focus ring | 18:1 |
-| grey-soft (`--primary-soft`) | #E8E7E3 | selected row, active chip, received badge | |
-| success | #15803D | money in, paid, ready | 5.0:1 |
-| success-soft | #E8F5EC | paid / ready badge background | |
-| `--destructive` (danger) | #B42318 | money out, due, out of stock, returned, errors | 6.6:1 |
-| danger-soft | #FDECEA | danger badge background, error box | |
-| warning | #B45309 | in repair, low stock, pending, backup reminder | 5.0:1 |
-| warning-soft | #FEF3E2 | warning badge background, reminder bar | |
+| `background` | #F4F5F8 | #0B0E15 | the page |
+| `card` | #FFFFFF | #141924 | cards, lists, fields |
+| `popover` | #FFFFFF | #1B2130 | menus, dialogs, sheets |
+| `muted` | #EDEFF4 | #222938 | tiles in a card, hover, table head |
+| `primary-soft` | #E3E7EF | #2D3548 | tray of a switch, initials, neutral badge, empty part of a bar |
+| `border` / `input` | #E3E6ED / #C3C9D5 | #262D3C / #414A5E | lines / edges of fields |
+| `foreground` | #131A2B | #F1F3F8 | text and numbers |
+| `ink-2` | #434B5D | #BDC4D3 | form labels, second text |
+| `muted-foreground` | #5D6578 | #99A2B5 | dates, small notes |
+| `primary` | #16203A | #DDBF87 | main button, whatever is chosen, bars with one series |
+| `brand` | #D8B67A | #DDBF87 | champagne fills: the round +, New, the logo |
+| `brand-ink` | #7A5A1E | #E2C893 | champagne for text and icons |
+| `brand-soft` | #F6EFDF | #2C2719 | the open row, today, round icons |
+| `success` / `-soft` | #137638 / #E4F5EA | #4CC389 / #12291F | money in, paid, ready |
+| `warning` / `-soft` | #B0440A / #FDEEE3 | #FF9F5F / #37210F | in repair, low, still to pay |
+| `destructive` / `-soft` | #B42218 / #FDE9E7 | #FF8B80 / #3B1A18 | out of stock, cancelled, errors |
+| `chart-1`, `-2`, `-3` | #364B8F, #B0852F, #8D5A9A | #7688CC, #C09139, #AE78B0 | kinds of money in a chart |
 
-Rules:
-- Hard-coded colours (`#257de0`, `#f47230`, `#00b894`, `text-[#111111]`,
-  `bg-amber-50` and similar) become these tokens. `STATUS_STYLE` and the computer Home
-  bars use the same status colours.
-- The dark "To collect" card and the phone bottom bar keep the ink gradient.
-- No dark mode for now (not needed in the shop; tokens make it possible later).
+- Text has a contrast of at least 5:1 on every surface it stands on, in both looks.
+- `.surface-hero` is the midnight card. Inside it the tokens change to a dark set, so
+  normal parts (buttons, lines, text) work there without extra classes. Its soft fills are
+  see-through white, so never write `/60` behind their names there.
+- The chart colours keep this order (brass between indigo and plum) and belong to the
+  thing, not to its place in the list. They were checked for colour-blind eyes on every
+  surface. Status colours are never used for a series.
+- Light, dark or like the phone: Settings, Appearance (`shared/lib/theme.js`).
 
 ## 4. Type
 
-Font: **Inter Variable**, already installed (`@fontsource-variable/inter`). No new font
-to download. All money and counts use tabular figures (`tabular-nums`) so columns
-line up.
+Inter Variable, built into the app. Money and counts always use `tabular-nums`, so columns
+line up and nothing shakes while a number changes.
 
-| Step | Phone | Computer | Weight | Use |
-|---|---|---|---|---|
-| display | 30/36 | 36/44 | 700, -0.02em | the one big number per screen |
-| number | 22/28 | 24/32 | 650 | secondary key numbers (Cash, GPay, counts) |
-| title | 20/26 | 24/32 | 650, -0.01em | page title |
-| heading | 16/22 | 16/24 | 600 | card titles |
-| body | 15/22 | 14/20 | 400 | names, rows, text |
-| label | 13/18 | 13/18 | 500 | form labels, column heads, chip text |
-| caption | 12/16 | 12/16 | 400 | dates, hints, meta lines |
-
-Rules:
-- Only these sizes. The scattered `text-[11px]`, `text-[13px]` and `text-[15px]` map
-  onto the table.
-- Sentence case everywhere. No UPPERCASE mini headings (the Stock filter's "SHOW",
-  "CATEGORY" become "Show", "Category").
-- Headings use the same weight on phone and computer.
-
-## 5. Space, shape, depth
-
-- Spacing steps (4px base): **4, 8, 12, 16, 20, 24, 32, 48**.
-- Page side padding: 16 phone / 32 computer. Gap between cards: 12 phone / 20 computer.
-  Card padding: 16 phone / 20 computer.
-- Radius: **controls 12px** (buttons, inputs, choose fields, segmented controls),
-  **cards 16px**, **sheets and dialogs 20px**, **chips, badges, count bubbles: full
-  pill**. The same on both sizes (the global `.rounded-2xl` override and the
-  button "pill on computer" switch go away).
-- Depth: cards are flat (white + 1px border, at most a 1px shadow). Real shadows only for
-  things that float: menus, dialogs, toasts, the bottom bar.
-
-## 6. Components
-
-### Buttons
-| Kind | Look | Use |
-|---|---|---|
-| Primary | black fill, white text | one per screen or dialog: Save, Deliver, Receive |
-| Secondary | white, 1px `--input` border, ink text | other actions |
-| Quiet | no border, ink-2 text, sunken on hover | toolbars, "Show all" |
-| Danger | red fill (confirm dialogs only); red text on white elsewhere | cancel entry, delete |
-
-- Height: **44 phone / 40 computer**; small **36** (inside cards only). Icon buttons
-  are 44×44 on the phone.
-- Pressed: scale 0.97. Disabled: sunken fill + ink-3 text, and the form says **why**
-  under the Save button ("Choose a retailer", "Add at least one part").
-- Loading: spinner + "Saving…" (as today).
-- Focus (every control, including chips, toggles and list rows): 2px black ring with
-  2px offset.
-
-### Cards
-- **Key number card:** label (label, ink-3) → value (display or number, ink) → one
-  context line (caption) → optional link at the bottom right ("See all ›").
-- **List card:** title row (heading + one quiet action), then rows divided by 1px
-  lines, with no inner boxes.
-- At most one dark card per screen (To collect on Home).
-
-### Lists (phone rows)
-- Row at least 56px: title (body, 600) and meta line (caption, ink-3) on the left; value
-  on the right (body, 600, tabular), with the state under it (caption).
-- Lead with what the owner says aloud: stock rows read **"Realme 9 · Display"**, not "9".
-- The whole row is the tap target. Rows that open nothing are not buttons.
-- Risky row actions (Cancel entry) go into the row's detail or an overflow (⋯) of 44px,
-  never as tiny red text next to the amount.
-
-### Tables (computer)
-- Header: label size, ink-3, sentence case, sunken background, sticky.
-- Rows 44px; money and counts right-aligned and tabular; text left-aligned.
-- Totals row: sunken background, 600 weight.
-- Hover: sunken row. Selected: grey-soft row (a tint, never a bar down one side).
-
-### Forms
-- Label always above the field (label, ink-2), the same on phone and computer. No
-  placeholder-only fields.
-- Inputs: 40px on phone and computer, 14px text, 12px radius, `--input` border;
-  focus = black border + ring.
-- Money fields: ₹ inside on the left; numeric keyboard (as today).
-- Hint under the field (caption, ink-3). Error under the field (caption, danger, with
-  ⚠ icon), replacing the hint.
-- Fields are required unless the label says "(optional)".
-- Save bar sticky at the bottom (as today), the button showing the amount
-  ("Save bill · ₹4,400").
-
-### Badges
-Pill, 24px tall, label size 600, soft background + strong text.
-
-| Badge | Colours |
+| Size | Use |
 |---|---|
-| Received | grey-soft / black |
-| In repair | warning-soft / warning |
-| Ready | success-soft / success |
-| Delivered | sunken / ink-2 |
-| Returned | danger-soft / danger |
-| Paid | success-soft / success |
-| Due / Pending | warning-soft / warning |
-| Cancelled | sunken / ink-3, label "Cancelled" (no faded row) |
-| Cash / GPay | sunken / ink-2 |
+| 32/40 bold (computer 36 to 40) | the one big number, on the midnight card |
+| 26/32 bold | the total of a bill or a repair |
+| 22/28 semibold | second numbers: Cash, GPay, counts |
+| 20/25 semibold (computer 24) | page title |
+| 15 semibold | card title |
+| 14 | text, fields, buttons, tables |
+| 13 | labels, chips, small links, table heads |
+| 12 | dates, hints, second lines |
 
-Stock count bubble: a number plus a word when it matters: **"3 Low"** (warning), **"0
-Out"** (danger); plain numbers stay neutral. Colour is never the only signal.
+Sentence case everywhere. No capitals-only headings.
+
+## 5. Space, corners, depth
+
+- Steps of 4px. Page edges 16px on the phone, 32px on a computer. Between cards 12px on the
+  phone, 16 to 20px on a computer. Inside cards 16px and 20px.
+- Corners: controls 12px, cards 16px, dialogs and sheets 20px, chips, badges and search
+  boxes fully round.
+- A card has a thin border **or** a shadow, never both. Only what floats has a shadow:
+  menus, dialogs, messages, the bottom bar. No card inside a card.
+
+## 6. Parts
+
+Everything is in `frontend/src/shared/components` and `shared/ui`. Look there first; a
+screen should not need its own version.
+
+- **Buttons** (`ui/button.jsx`): one filled button per screen (midnight, champagne in the
+  dark look), the others outlined. Save is 40px high. What is repeated in every row is
+  outlined and quiet. A Save that is off says what is missing **above** it (`Hint`).
+- **Choosing** (`Segmented`, `Chip`, `Tray`): filled with `primary`. Content that is open
+  or chosen: `brand-soft`, a card also gets a `brand` border.
+- **Cards** (`Card`): title, one small link on the right, content. `hero` makes it the
+  midnight card; at most one on a screen.
+- **Lists** (`ListBody`): one component for loading, not loaded, empty, rows and "Load
+  more". The whole row is the target. Amount first, date after it; an amount is never cut.
+- **Tables** (`.data-table`, computer): grey head that stays in view, rows 44px, numbers on
+  the right. Where two texts can be long, both get `max-w-0`, a share of the width and
+  `truncate`, so the table never grows out of its card.
+- **Details of an entry** (`EntrySheet`): tap the entry. Cancel is in there, away from the
+  amounts, and asks once more.
+- **Pop-ups** (`ui/dialog.jsx`): a sheet from below on the phone (swipe down to close), a
+  window in the middle on a computer.
+- **Badges** (`Badge`, `StatusBadge`, `StockLevel`): always a word, never only a colour:
+  "3 Low", "0 Out". Received and Delivered neutral, In repair orange, Ready and Paid green,
+  Returned red. Cancelled is neutral in a list and red on the bill itself.
+- **Charts** (`charts.jsx`): thin bars, rings and one split bar. Always with the number
+  beside them.
 
 ### States
-- **Loading:** placeholders shaped like the screen (rows for lists, blocks for cards),
-  shown only after 300ms (as today).
-- **Empty:** one icon, one sentence that says what to do, one button ("No stock yet ·
-  Add part").
-- **Failed:** "Couldn't load this · Retry" block in place of the content. It never
-  leaves the loading placeholders up forever.
-- **Cancelled entries:** full contrast + "Cancelled" badge + strikethrough amount
-  (instead of 60% opacity).
 
-## 7. Money (₹) formatting
+- **Loading** (`loading.jsx`): grey lines in the *same* cards and rows that come later, at
+  the same place and height, so nothing jumps. They show after 0.3 seconds. A new screen
+  needs such a shape too.
+- **Nothing there** (`Empty`): an icon, one sentence that says what to do, one button.
+- **Not loaded** (`LoadError`): what is missing, and Retry, in place of the content. A
+  message at the top comes only when the page can't say it itself.
+- **Saved** (`SavedMark`): the next page says it with a green tick, or a short message at
+  the top. Never both.
 
-- Exact amounts everywhere the owner acts or checks: lists, balances, forms, ledgers,
-  Home cards. Indian grouping: **₹1,25,000**.
-- Short form (**₹1.25 L**, **₹2.4 Cr**) only in charts and the computer week strip, with
-  the exact amount beside it or on tap.
-- Paise: show two digits when there are paise (**₹1,250.50**, not ₹1,250.5); whole
-  rupees show none. Done in `rupee()`, so WhatsApp messages match (approved).
-- Direction: Money lists keep **+₹** green for in and **-₹** red for out. Ledgers use
-  words instead of signs: an "Added" or "Paid" caption under each amount, and
-  "Balance ₹4,400" instead of "Bal".
-- Zero is "₹0" in ink-3, never red or green.
-- Negative balances (cash went minus): red, with "Below zero" under the amount.
-- Money entries: money in is green with "+"; money out is ink with a real minus "−"
-  (going out is normal, so not red). Cancelled entries: grey "Cancelled" tag and a
-  struck-through amount, never faded rows.
-- A turned-off Save always says what is missing under it ("Enter the amount to save.").
+## 7. Money
 
-## 8. Motion
+- In full, Indian grouping: **₹1,25,000**. Paise only when there are any, two digits:
+  **₹1,250.50**. Short form (₹1.25 L) only in charts, with the full amount beside it.
+- Money in is green with "+", money out is normal ink with "−". Going out is not an error.
+- Ledgers use words: Added, Paid, Balance.
+- Zero is grey, never red. A cancelled entry keeps its contrast, with the word "Cancelled"
+  and a line through the amount.
 
-- Fast and quiet: 120–220ms, one ease-out curve (`--ease-out-soft`); things appear by
-  a fade plus a 6–8px rise. Lists stagger 25ms per row, only when a screen first opens.
-- Dialogs: open 220ms, close 160ms (closing is faster). Sheets: 300 / 200ms.
-- Press: scale 0.97 in 90ms, back in 220ms.
-- Animate only what changed: a pressed button, an opening sheet, a toast, a new list
-  row.
-- Reduced motion (index.css): every entrance becomes a 150ms fade; dialogs keep the
-  fade but drop the slide and zoom; no press scale, no hover lift, no shimmer; the top
-  loading line pulses in place instead of sliding.
+## 8. Movement
 
-## 9. Screen notes for Phase 3
+Movement shows where something came from, or that a tap was heard. Nothing moves for
+decoration. CSS transitions and the browser's own functions, no animation library
+(`index.css` and `shared/lib/motion.js`).
 
-- **Home (phone):** keep the client's order exactly: brand line, shop name and date,
-  backup reminder, dark To collect card, quick actions, Low stock, Phones, Cash and
-  GPay. (No extra row of numbers at the top: client requirement.) Restyle only: exact
-  amounts, Low stock as one line when it is 0, Low / Out words.
-  Computer Home uses the same colours and status tokens as the phone.
-- **Stock:** rows read "Company Model · Category"; count bubble with Low / Out words;
-  same filter dialog in sentence case.
-- **Money:** the two balances (Cash, GPay) first as key number cards; the four actions
-  below in one row of secondary buttons (Receive included); By day becomes a list on
-  the phone.
-- **Ledgers:** big "Owes you ₹X" with a black Receive button; rows with words instead
-  of +/-; payment rows open a small detail with Cancel inside.
-- **Forms:** labels above, 40px fields, the reason when Save is grey.
-- **Reports:** tabs only switch reports; "Ledgers" and "Cash and GPay" become links
-  in their own row.
+| What | How long |
+|---|---|
+| Press | 90ms in, 220ms out, 3% smaller |
+| Colour, hover | 160 to 200ms |
+| Menu | 200ms in, 120ms out, from its button |
+| Fold | 260ms open, 220ms closed |
+| Window (computer) | 220ms in, 160ms out |
+| Sheet (phone) | 300ms in, 200ms out |
+| Page | 240ms, from the right when going into something, from the left on the way back |
+| Numbers counting, bars and rings drawing | 600ms and 500ms, only while the app is opening |
 
-## 10. Avoid
+- Always ease-out. Leaving is faster than coming. Only position and opacity move (a fold is
+  the one exception).
+- Everything can be interrupted. The new page takes taps from its first moment.
+- A page picked in a menu or a pop-up is simply there; only the menu slides away.
+- A menu opened with a key is there at once, without moving.
+- With the phone's "reduce motion" only short fades stay.
 
-Decorative gradients beyond the one dark card, glow, colourful icon tiles, three-card
-rows of fake stats, UPPERCASE labels, colour as the only signal, tiny red text links,
-more than one primary button per screen, and abbreviations ("Bal", "pcs" become
-"Balance", "pieces").
+## 9. Phone, tablet, computer
+
+The colours, type and parts are the same. The layout is not.
+
+- **Phone** (below 1024px): bottom bar, sheets from below, lists. Search and filters stay at
+  the top. Save stays in reach above the keyboard. Back brings a list to where it was.
+- **Tablet:** the phone layout, forms and single columns in the middle, cards in two
+  columns.
+- **Computer** (from 1024px): the top bar, a list beside its details, tables instead of
+  rows, the repairs board, keyboard shortcuts (press ?).
+
+## 10. Not here
+
+Bright blue, gradients except on the midnight card, glow, blur, coloured icon tiles,
+capitals-only labels, colour as the only signal, small red links next to an amount, more
+than one filled button for the same screen.

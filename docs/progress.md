@@ -283,3 +283,12 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Step 3: calmer Stock, Money, Sales & purchases and Repairs on the phone
 - [x] Step 4: computer top bar with More; Home shows the last 7 days
 - [x] Step 5: retailer details and sort (client Phases 1b and 2), shorter New repair help, Reports opens on Stock value
+
+## Look, theme and movement upgrade (2026-12-29; UI only: no change to calculations, saving, the API or the data; no new package)
+- [x] Phase 1 theme: midnight and champagne in light and dark (Settings, Appearance), all colours in index.css, one style for buttons, fields, tables, badges and pop-ups, small charts in one checked colour set
+- [x] Phase 2 movement: page changes with a direction, lists keep their place, folds, menus and sheets also close softly, press feedback, numbers and bars only while the app opens, reduced motion
+- [x] Phase 3 phone: entry details (with Cancel) in a sheet from below, forms with the keyboard, nothing wider than a 320px screen
+- [x] Phase 4 computer and tablet: table heads and filters stay in view, details use the full width, single columns in the middle on a tablet, board drop
+- [x] Phase 5 states: loading shapes like the finished page, empty and failed pages with Retry, saved pages with a tick, start picture
+- [x] Phase 6 check on test shops (empty, small, busy): 7 widths in light and dark, every daily task on phone and computer checked against the server, jumps while loading measured before and after, a slowed-down processor, every page with the server down
+- [ ] To confirm on a real phone after the GitHub build: status bar colours, Auto theme, keyboard, swipe, page changes in the Android WebView

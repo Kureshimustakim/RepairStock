@@ -28,15 +28,17 @@ A short guide for the shop owner.
 - Tap a part to see its history, correct the count, mark it damaged, or set its price.
 - Categories (Display, Battery, Middle…) are managed in **Settings → Categories**.
 
-## Bills, retailers and suppliers
+## Sales, purchases, retailers and suppliers
 
 - **New sale** (to a retailer) and **New purchase** (from a supplier) update stock, the
   ledger and Cash / GPay together.
-- **Bills** lists every sale and purchase. Search by bill number or name.
+- **Sales & purchases** lists every sale and purchase. Search by bill number or name.
 - Open a retailer or supplier to see their ledger, receive or pay money, or send the
   statement on WhatsApp.
-- A wrong opening balance? Open the retailer → Edit → **Correct**. A party you no longer
-  use? Edit → **Make inactive** (the balance must be zero).
+- To change a retailer's details, open the retailer and tap the name at the top. For a
+  supplier, tap the pencil.
+- A wrong opening balance? It is in the same details: **Correct**. A party you no longer
+  use? **Make inactive** (the balance must be zero).
 
 ## Money
 
@@ -47,8 +49,17 @@ A short guide for the shop owner.
 
 ## Mistakes
 
-Nothing is ever deleted. Tap **Cancel** on a bill, payment or entry: the app adds the
-opposite entries and keeps the original in the history.
+Nothing is ever deleted, only cancelled: the app adds the opposite entries and keeps the
+original in the history.
+
+- A sale or purchase: open it, then **Cancel bill** or **Cancel purchase**.
+- A payment, expense or other entry: tap it in **Money** or in the ledger. Its details
+  open, with **Cancel** at the bottom.
+
+## Light or dark
+
+**Settings → Appearance**: Light, Dark, or Auto (the same as the phone). Each phone and
+computer remembers its own choice.
 
 ## Backup
 

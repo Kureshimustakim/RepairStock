@@ -4,6 +4,18 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- New look, "Midnight and champagne": deep midnight blue with a little champagne gold instead of plain black. Green, orange and red are only for money and stock.
+- Light or dark: Settings → Appearance (Light, Dark, or Auto like the phone). Each phone and computer keeps its own choice.
+- The main number of a page stands on a dark card; thin bars and rings show the shares.
+- Cancel of a payment, an expense or another entry moved into its details: tap the entry, then Cancel at the bottom. It is no longer a small red button in every row.
+- Pages, menus, lists and pop-ups open and close with one short, soft movement. A new page can be tapped at once. The phone's "reduce motion" setting is respected.
+- Going back to a list returns to the place where you were.
+- While a page loads it shows its own shape in grey, so nothing jumps when the data comes. What could not be loaded says so in its place, with Retry.
+- A saved bill, payment or delivery shows a green tick.
+- When the app starts it shows the logo, and says so if the server cannot be reached.
+- Computer: the head of a long table stays in view while you scroll, and the details beside a list use the full width. Tablet: pages with one column stand in the middle.
+- Small phones (360px wide): Home is no longer a little wider than the screen.
+- Repairs board: a card you drop goes straight to its new place and stays coloured for a moment. The estimate and the note of a repair are saved with Enter.
 - Bottom bar is now Home, Repairs, Retailers, Stock. Prices is a tab inside Stock (Stock | Damaged | Prices) and still in the menu.
 - One name for each thing: Sale, Sales & purchases (was Bills), Payment received / Payment paid, Money.
 - Home shows Today's sales: total, number of sales, the latest ones, See all and New sale. It replaces the four buttons on the phone; New repair, Receive and Expense are on the + button.

@@ -96,7 +96,15 @@ export default function PageRouter({ children }) {
                 flushSync(() => setAt(next));
                 scrollTo(action === 'POP' ? places.get(location.key) || 0 : 0);
             };
-            if (browserMoved || document.hidden) { browserMoved = false; change += 1; show(); return; }
+            // Picked in the menu or a pop-up: the new page is there under it, and only the menu moves
+            const covered = !!document.querySelector('[role="dialog"][data-state="open"]');
+            if (browserMoved || document.hidden || covered) {
+                browserMoved = false;
+                change += 1;
+                show();
+                if (covered) finishEntrances();
+                return;
+            }
             changePage(wayOf(from.pathname, location.pathname, action, steps), show);
         });
     }, [history]);
