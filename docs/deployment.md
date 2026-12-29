@@ -86,8 +86,9 @@ yarn start                                   # http://localhost:3000 -> http://l
 Every APK build is also published as a GitHub release of this repository
 (APK + `latest.json`), using the workflow's own token (no extra secret).
 The backend reads it at `/api/v1/app/latest` (setting `APP_RELEASES_REPO`,
-default `Kureshimustakim/RepairStock`), and the installed app shows
-"New version ready · Update".
+default `Kureshimustakim/RepairStock`) at most once a minute, and the installed
+app shows "New version ready · Update". The app asks when it starts and each time
+it comes back to the screen.
 
 This needs the repository to stay **public**: the app downloads the APK
 without logging in to GitHub. If it is made private, updates stop (the app

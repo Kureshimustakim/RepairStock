@@ -34,8 +34,9 @@ import { checkSessionTimeout, getSecureToken, removeToken } from '@/shared/api/s
 // instead of quietly showing "nothing here". Saves show their own errors (useSave).
 const queryClient = new QueryClient({
     queryCache: new QueryCache({
-        onError: (error) => {
+        onError: (error, query) => {
             if (error?.response?.status === 401) return; // handled: back to login
+            if (query.meta?.quiet) return; // a check in the background, nothing the page is waiting for
             const message = getErrorMessage(error, 'Could not load. Please try again.');
             const say = () => toast.error(message, { id: `load-${message}` });
             // No internet: a page that stands there with "Couldn't load" and Retry says it already

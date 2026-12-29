@@ -9,7 +9,9 @@ const BUILD = Number(APP_VERSION.split('.')[2]) || 0;
 const LATER_KEY = 'rs-update-later';
 
 /** The newer phone app, when there is one: { version, build, apk, notes }.
- * Only inside the installed app (the website updates by itself). "Later"
+ * Only inside the installed app (the website updates by itself). Asked when the
+ * app starts and each time it comes back to the screen: a phone keeps the app
+ * open for days, so asking only at the start would miss new versions. "Later"
  * hides that version's message for a day. */
 export function useAppUpdate() {
     const native = Capacitor.isNativePlatform();
@@ -17,8 +19,10 @@ export function useAppUpdate() {
         queryKey: ['/app/latest'],
         queryFn: () => get('/app/latest'),
         enabled: native && BUILD > 0,
-        staleTime: 30 * 60 * 1000,
+        staleTime: 60 * 1000,
+        refetchOnWindowFocus: true,
         retry: false,
+        meta: { quiet: true }, // no message when this check fails, e.g. without internet
     });
     const [later, setLater] = useState(() => {
         try { return JSON.parse(localStorage.getItem(LATER_KEY)) || {}; } catch { return {}; }

@@ -3,7 +3,7 @@
 Every APK build also publishes a GitHub release in the public repository
 (APP_RELEASES_REPO) with the APK and a latest.json. The app asks this server
 (not GitHub) so there is no cross-site or rate-limit problem; the answer is
-kept for 10 minutes."""
+kept for a minute, so the phones hear of a new release soon."""
 import asyncio
 import json
 import logging
@@ -15,7 +15,7 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-CACHE_SECONDS = 600
+CACHE_SECONDS = 60
 _cache = {"at": 0.0, "value": None}
 NONE = {"version": None}
 

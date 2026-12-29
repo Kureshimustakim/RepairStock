@@ -4,6 +4,8 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Retailers and Suppliers show how many there are, under the title ("15 retailers · ₹68,050 to collect"). The number follows the filter and the search.
+- Phone: the app looks for a new version each time it comes back to the screen, not only when it is started, and a new version is offered about a minute after it is released.
 - New look, "Midnight and champagne": deep midnight blue with a little champagne gold instead of plain black. Green, orange and red are only for money and stock.
 - Light or dark: Settings → Appearance (Light, Dark, or Auto like the phone). Each phone and computer keeps its own choice.
 - The main number of a page stands on a dark card; thin bars and rings show the shares.
