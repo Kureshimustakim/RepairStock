@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronRight, FileText, IndianRupee, MessageCircle, Pencil, Phone, Plus, Wallet, Wrench, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, IndianRupee, MessageCircle, Pencil, Phone, Plus, Wallet, Wrench, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Badge, Card, Loading, LoadError, PageHeader } from '@/shared/components';
 import { LEDGER_KIND, MODE_LABEL, rupee, shortDate } from '@/shared/lib/format';
@@ -73,21 +73,34 @@ export default function PartyLedger({ type }) {
 
     return (
         <div className="max-w-3xl space-y-4">
-            <PageHeader title={party.name} subtitle={[party.active === false && 'Inactive', party.owner_name, party.mobile, party.address].filter(Boolean).join(' · ')} back={path}
-                actions={<Button variant="outline" size="icon" aria-label="Edit" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /></Button>} />
+            {/* Retailer: tap the name for the details (edit there); WhatsApp and Call as icons.
+                Supplier: the pencil opens the edit form. */}
+            <PageHeader back={path}
+                title={isRetailer ? (
+                    <button type="button" onClick={() => setEditing(true)} aria-label={`${party.name}: show details`}
+                        className="max-w-full inline-flex items-center gap-1 rounded-lg text-left hover:text-primary">
+                        <span className="truncate">{party.name}</span><ChevronDown size={18} className="flex-shrink-0 text-muted-foreground" aria-hidden="true" />
+                    </button>
+                ) : party.name}
+                subtitle={[party.active === false && 'Inactive', party.owner_name, party.mobile, party.address].filter(Boolean).join(' · ')}
+                actions={isRetailer ? (
+                    <>
+                        <Button variant="outline" size="icon" aria-label="Send account on WhatsApp" title="WhatsApp" onClick={sendStatement} disabled={!party.mobile}><MessageCircle className="w-4 h-4" /></Button>
+                        {party.mobile && <Button variant="outline" size="icon" aria-label={`Call ${party.mobile}`} title="Call" asChild><a href={`tel:${party.mobile}`}><Phone className="w-4 h-4" /></a></Button>}
+                    </>
+                ) : <Button variant="outline" size="icon" aria-label="Edit" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /></Button>} />
 
             <Card>
                 <p className="text-[13px] font-medium text-ink-2">{isRetailer ? (party.balance >= 0 ? 'Owes you' : 'You owe (advance)') : (party.balance >= 0 ? 'You owe' : 'Advance paid')}</p>
                 <p className={cn('text-[30px] leading-9 font-bold tabular-nums tracking-[-0.02em] mt-0.5', party.balance === 0 && 'text-muted-foreground', party.balance < 0 && 'text-success')}>{rupee(Math.abs(party.balance))}</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+                <div className={cn('grid grid-cols-2 gap-2 mt-4', !isRetailer && party.mobile && 'sm:grid-cols-3')}>
                     <Button onClick={() => navigate(`${isRetailer ? '/payments/receive' : '/payments/pay-supplier'}?party=${party.id}`, { state: { party } })}>
                         <IndianRupee className="w-4 h-4 mr-1" /> {isRetailer ? 'Receive' : 'Pay'}
                     </Button>
                     <Button variant="outline" onClick={() => navigate(`${isRetailer ? '/sales/new' : '/purchases/new'}?party=${party.id}`, { state: { party } })}>
                         <Plus className="w-4 h-4 mr-1" /> {isRetailer ? 'New sale' : 'Purchase'}
                     </Button>
-                    {isRetailer && <Button variant="outline" onClick={sendStatement} disabled={!party.mobile}><MessageCircle className="w-4 h-4 mr-1" /> WhatsApp</Button>}
-                    {party.mobile && <Button variant="outline" asChild><a href={`tel:${party.mobile}`}><Phone className="w-4 h-4 mr-1" /> Call</a></Button>}
+                    {!isRetailer && party.mobile && <Button variant="outline" asChild><a href={`tel:${party.mobile}`}><Phone className="w-4 h-4 mr-1" /> Call</a></Button>}
                 </div>
             </Card>
 
@@ -150,7 +163,7 @@ export default function PartyLedger({ type }) {
                     </div>
                 )}
             </Card>
-            <PartyForm open={editing} onOpenChange={setEditing} type={type} party={party} />
+            <PartyForm open={editing} onOpenChange={setEditing} type={type} party={party} details={isRetailer} />
         </div>
     );
 }
