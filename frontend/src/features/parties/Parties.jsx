@@ -37,10 +37,13 @@ export default function Parties({ type, selectedId, inSplit = false }) {
         if (!isRetailer || sort === 'name') return data;
         return [...data].sort(sort === 'balance' ? (a, b) => b.balance - a.balance : (a, b) => (b.last_at || '').localeCompare(a.last_at || ''));
     }, [data, isRetailer, sort]);
+    // "15 retailers · ₹68,050 to collect": what the list below holds, so it follows the filter and the search
+    const howMany = `${data.length} ${show === 'inactive' ? 'inactive ' : ''}${data.length === 1 ? type : `${type}s`}`;
+    const summary = show === 'inactive' || !data.length ? howMany : `${howMany} · ${rupee(total)} ${isRetailer ? 'to collect' : 'to pay'}`;
 
     return (
         <div className="space-y-3">
-            <PageHeader title={title} subtitle={query.data ? `${isRetailer ? 'To collect' : 'To pay'}: ${rupee(total)}` : '\u00a0'}
+            <PageHeader title={title} subtitle={query.data ? summary : '\u00a0'}
                 actions={<Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add</Button>} />
             <StickyTop className="space-y-3">
                 <SearchBox value={q} onChange={setQ} placeholder={isRetailer ? 'Search shop, owner or mobile' : `Search ${title.toLowerCase()}`} />
