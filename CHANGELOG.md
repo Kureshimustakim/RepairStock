@@ -4,6 +4,16 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Bottom bar is now Home, Repairs, Retailers, Stock. Prices is a tab inside Stock (Stock | Damaged | Prices) and still in the menu.
+- One name for each thing: Sale, Sales & purchases (was Bills), Payment received / Payment paid, Money.
+- Home shows Today's sales: total, number of sales, the latest ones, See all and New sale. It replaces the four buttons on the phone; New repair, Receive and Expense are on the + button.
+- Retailers can be sorted: Most recent (the usual order now), A–Z or Highest balance. The phone remembers the choice.
+- Retailer page: tap the name to see the details, tap any field to edit them all with one Save (no pencil). WhatsApp and Call are icons beside the name.
+- Stock list on the phone shows the part and its count, not the cost (cost is in the part's details, the total at the top and Table with cost). List / table and Export CSV moved into Filter.
+- Money on the phone: Cash and GPay in one small card (tap Details for opening, in and out); By day starts folded.
+- Sales & purchases opens without cancelled bills; the Cancelled button shows only those.
+- Computer: the top bar has six pages and More (Suppliers, Prices, Reports), Settings is in the shop menu; Home shows the last 7 days instead of Monday to Sunday.
+- New repair has shorter help lines; Reports opens on Stock value.
 - Retailers: new optional Owner name (add, edit, Excel import). The list shows "Shop | Owner" with "Mobile | Address" below; the retailer page, pickers and the chosen retailer show the owner too.
 - Retailer search finds a shop name, owner name or mobile number. The same shop name is still allowed only once.
 - Retailer form is shorter: Shop name and Owner side by side, Mobile and Address side by side.
