@@ -20,14 +20,15 @@ export default function Parties({ type, selectedId, inSplit = false }) {
     const path = partyPath(type);
     const { data = [], isLoading, isError, refetch } = useParties(type, { q: dq, show });
     const total = data.reduce((sum, p) => sum + p.balance, 0);
-    const title = type === 'retailer' ? 'Retailers' : 'Suppliers';
+    const isRetailer = type === 'retailer';
+    const title = isRetailer ? 'Retailers' : 'Suppliers';
 
     return (
         <div>
             <PageHeader title={title} subtitle={`${type === 'retailer' ? 'To collect' : 'To pay'}: ${rupee(total)}`}
                 actions={<Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Add</Button>} />
             <StickyTop className="space-y-3 mb-1">
-                <SearchBox value={q} onChange={setQ} placeholder={`Search ${title.toLowerCase()}`} />
+                <SearchBox value={q} onChange={setQ} placeholder={isRetailer ? 'Search shop, owner or mobile' : `Search ${title.toLowerCase()}`} />
                 <div className="flex gap-1.5">
                     <Chip active={show === 'all'} onClick={() => setShow('all')}>All</Chip>
                     <Chip active={onlyDue} onClick={() => setShow('due')}>With balance</Chip>
@@ -46,8 +47,13 @@ export default function Parties({ type, selectedId, inSplit = false }) {
                             <span className="flex items-center gap-3 min-w-0">
                                 <Avatar name={p.name} />
                                 <span className="min-w-0">
-                                    <span className={cn('block text-[15px] font-medium truncate', p.id === selectedId && 'text-primary')}>{p.name}</span>
-                                    <span className="block text-[13px] text-muted-foreground tabular-nums">{p.mobile || 'No mobile'}</span>
+                                    {/* Retailer: "SHOP | Owner", then "Mobile | Address" (what is missing is left out) */}
+                                    <span className={cn('block text-[15px] font-medium leading-snug break-words', p.id === selectedId && 'text-primary')}>
+                                        {p.name}{isRetailer && p.owner_name && <span className="font-normal text-ink-2"> | {p.owner_name}</span>}
+                                    </span>
+                                    <span className="block text-[13px] text-muted-foreground tabular-nums truncate">
+                                        {p.mobile || 'No mobile'}{isRetailer && p.address && ` | ${p.address}`}
+                                    </span>
                                 </span>
                             </span>
                             {/* What they owe is normal (ink); an advance is green and says so; nothing is grey */}

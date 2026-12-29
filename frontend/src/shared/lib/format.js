@@ -88,3 +88,6 @@ export const LEDGER_KIND = {
     opening: 'Opening balance', sale: 'Parts bill', repair: 'Repair', purchase: 'Purchase',
     payment: 'Payment', reversal: 'Cancelled', opening_fix: 'Opening balance corrected',
 };
+
+/** A retailer as the owner knows them: "Shop | Owner" (just the shop when no owner is saved). */
+export const partyName = (p) => (p ? (p.owner_name ? `${p.name} | ${p.owner_name}` : p.name) : undefined);

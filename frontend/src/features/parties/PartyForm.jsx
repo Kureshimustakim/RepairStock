@@ -9,19 +9,20 @@ import { useFixOpening, useSaveParty, useToggleActive } from '@/features/parties
 
 /** Add (with opening balance) or edit a retailer or supplier. */
 export default function PartyForm({ open, onOpenChange, type, party, onSaved }) {
-    const [f, setF] = useState({ name: '', mobile: '', address: '', opening: '' });
+    const [f, setF] = useState({ name: '', owner: '', mobile: '', address: '', opening: '' });
     const [fix, setFix] = useState('');
     useEffect(() => {
         if (open) {
-            setF({ name: party?.name || '', mobile: party?.mobile || '', address: party?.address || '', opening: '' });
+            setF({ name: party?.name || '', owner: party?.owner_name || '', mobile: party?.mobile || '', address: party?.address || '', opening: '' });
             setFix(party ? paiseToInput(party.opening_balance || 0) : '');
         }
     }, [open, party]);
     const save = useSaveParty(type, party, (p) => { onOpenChange(false); onSaved?.(p); });
     // The opening balance is only given when adding; later it is corrected below.
-    const body = () => (party
-        ? { name: f.name, mobile: f.mobile, address: f.address }
-        : { name: f.name, mobile: f.mobile, address: f.address, opening_balance: toPaise(f.opening) });
+    // Owner name: retailers only (optional).
+    const isRetailer = type === 'retailer';
+    const details = { name: f.name, ...(isRetailer && { owner_name: f.owner }), mobile: f.mobile, address: f.address };
+    const body = () => (party ? details : { ...details, opening_balance: toPaise(f.opening) });
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
     const fixPaise = toPaise(fix);
     const fixOpening = useFixOpening(type, party, () => onOpenChange(false));
@@ -39,6 +40,7 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved }) 
                 <DialogHeader><DialogTitle>{party ? 'Edit' : 'New'} {type}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                     <Field label={type === 'retailer' ? 'Shop name' : 'Name'}><Input value={f.name} onChange={set('name')} autoFocus /></Field>
+                    {type === 'retailer' && <Field label="Owner name" hint="Optional."><Input value={f.owner} onChange={set('owner')} /></Field>}
                     <Field label="Mobile"><Input value={f.mobile} onChange={set('mobile')} inputMode="tel" /></Field>
                     <Field label="Address"><Input value={f.address} onChange={set('address')} /></Field>
                     {!party && (

@@ -7,7 +7,7 @@ import { AmountInput, ChooseButton, Card, Field, PageHeader, SaveBar } from '@/s
 import { PartyPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
 import { useCreateRepair } from '@/features/repairs/api';
-import { toPaise } from '@/shared/lib/format';
+import { partyName, toPaise } from '@/shared/lib/format';
 
 export default function NewRepair() {
     const navigate = useNavigate();
@@ -44,7 +44,7 @@ export default function NewRepair() {
                     </div>
                     {type === 'retailer' && (
                         <Field label="Retailer">
-                            <ChooseButton value={retailer?.name} placeholder="Choose retailer" onClick={() => setPicker(true)} />
+                            <ChooseButton value={partyName(retailer)} placeholder="Choose retailer" onClick={() => setPicker(true)} />
                         </Field>
                     )}
                     <div className="grid sm:grid-cols-2 gap-4">

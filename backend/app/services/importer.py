@@ -21,8 +21,8 @@ from app.utils.text import clean, norm_key
 
 SAMPLES = {
     "retailers": (
-        ["shop_name", "mobile", "address", "opening_balance"],
-        [["Shree Mobile", "9876543210", "Main Road, Surat", "1500"], ["Om Telecom", "9123456780", "Station Road", "0"]],
+        ["shop_name", "owner_name", "mobile", "address", "opening_balance"],
+        [["Shree Mobile", "Ramesh Patel", "9876543210", "Main Road, Surat", "1500"], ["Om Telecom", "", "9123456780", "Station Road", "0"]],
     ),
     "suppliers": (
         ["name", "mobile", "address", "opening_balance"],
@@ -57,7 +57,7 @@ def read_rows(raw: bytes, kind: str):
         text = raw.decode("latin-1")
     reader = csv.DictReader(io.StringIO(text))
     header = [norm_key(h).replace(" ", "_") for h in (reader.fieldnames or [])]
-    missing = [h for h in SAMPLES[kind][0] if h not in header and h not in ("low_limit", "address", "mobile", "mark", "quality")]
+    missing = [h for h in SAMPLES[kind][0] if h not in header and h not in ("low_limit", "address", "mobile", "mark", "quality", "owner_name")]
     if missing:
         raise BusinessError(f"Missing column(s): {', '.join(missing)}. Download the sample file to see the format.")
     rows = []
@@ -117,7 +117,8 @@ async def import_rows(db, kind: str, raw: bytes) -> dict:
                 errors.append(f"Row {i}: {name} already exists")
             seen.add(key)
             balance = _amount(row.get("opening_balance"), errors, i, "opening_balance", allow_negative=True)
-            parsed.append(PartyIn(name=name[:100], mobile=row.get("mobile", "")[:20], address=row.get("address", "")[:300], opening_balance=balance))
+            parsed.append(PartyIn(name=name[:100], owner_name=(row.get("owner_name") or "")[:100], mobile=row.get("mobile", "")[:20],
+                                  address=row.get("address", "")[:300], opening_balance=balance))
         if errors:
             return {"saved": 0, "errors": errors[:50]}
         async with transaction() as s:

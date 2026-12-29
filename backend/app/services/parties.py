@@ -19,7 +19,7 @@ async def create_party(db, party_type: str, body: PartyIn, session=None) -> dict
     if await coll.find_one({"name_key": norm_key(name)}, {"_id": 1}, session=session):
         raise BusinessError(f"A {party_type} named {name} already exists")
     doc = {
-        "id": new_id(), "name": name, "name_key": norm_key(name), "mobile": clean(body.mobile),
+        "id": new_id(), "name": name, "name_key": norm_key(name), "owner_name": clean(body.owner_name), "mobile": clean(body.mobile),
         "address": clean(body.address), "balance": 0, "opening_balance": body.opening_balance,
         "created_at": now_iso(),
     }
@@ -40,6 +40,7 @@ async def list_parties(db, party_type: str, q: str, with_balance: bool, inactive
         query["$or"] = [
             {"name_key": {"$regex": re.escape(norm_key(q))}},
             {"mobile": {"$regex": re.escape(clean(q))}},
+            {"owner_name": {"$regex": re.escape(clean(q)), "$options": "i"}},
         ]
     if with_balance:
         query["balance"] = {"$ne": 0}
@@ -70,7 +71,8 @@ async def update_party(db, party_type: str, party_id: str, body: PartyUpdate):
     try:
         await coll.update_one(
             {"id": party_id},
-            {"$set": {"name": name, "name_key": norm_key(name), "mobile": clean(body.mobile), "address": clean(body.address)}},
+            {"$set": {"name": name, "name_key": norm_key(name), "owner_name": clean(body.owner_name),
+                      "mobile": clean(body.mobile), "address": clean(body.address)}},
         )
     except DuplicateKeyError:
         raise BusinessError(f"A {party_type} named {name} already exists")

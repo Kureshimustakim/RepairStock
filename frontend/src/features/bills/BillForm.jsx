@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { AmountInput, ChooseButton, Card, Field, ModeToggle, PageHeader, QtyStepper, SaveBar } from '@/shared/components';
 import { PartPicker, PartyPicker } from '@/shared/components/pickers';
-import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
+import { paiseToInput, partyName, rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { fetchRetailerPrice, useSaveBill } from '@/features/bills/api';
 import { billBody, billSums, priceMissing } from '@/features/bills/billSums';
@@ -67,7 +67,7 @@ export default function BillForm({ kind }) {
             <div className="space-y-4">
             <Card>
                 <Field label={isSale ? 'Retailer' : 'Supplier'}>
-                    <ChooseButton value={party?.name} hint={party && `Balance ${rupee(party.balance)}`} onClick={() => setPartyPicker(true)} />
+                    <ChooseButton value={partyName(party)} hint={party && `Balance ${rupee(party.balance)}`} onClick={() => setPartyPicker(true)} />
                 </Field>
                 {!isSale && <Field label="Supplier bill no. (optional)" className="mt-3"><Input value={billRef} onChange={(e) => setBillRef(e.target.value)} /></Field>}
             </Card>

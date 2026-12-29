@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { AmountInput, ChooseButton, Card, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { PartyPicker } from '@/shared/components/pickers';
-import { rupee, toPaise } from '@/shared/lib/format';
+import { partyName, rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { useShop } from '@/shared/api/queries';
 import { usePartyPayment } from '@/features/money/api';
@@ -66,7 +66,7 @@ export default function ReceivePayment({ type }) {
             <Card>
                 <div className="space-y-3 lg:space-y-4">
                     <Field label={isRetailer ? 'Retailer' : 'Supplier'}>
-                        <ChooseButton value={party?.name} hint={party && `Balance ${rupee(party.balance)}`} onClick={() => setPicker(true)} />
+                        <ChooseButton value={partyName(party)} hint={party && `Balance ${rupee(party.balance)}`} onClick={() => setPicker(true)} />
                     </Field>
                     <Field label="Amount">
                         <AmountInput value={amount} onChange={setAmount} autoFocus />
