@@ -4,6 +4,11 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Retailers: new optional Owner name (add, edit, Excel import). The list shows "Shop | Owner" with "Mobile | Address" below; the retailer page, pickers and the chosen retailer show the owner too.
+- Retailer search finds a shop name, owner name or mobile number. The same shop name is still allowed only once.
+- Retailer form is shorter: Shop name and Owner side by side, Mobile and Address side by side.
+- New sale and Receive from a retailer's page show that retailer at once instead of waiting for it to load.
+- Cleanup: removed unused files (old Dockerfile, components.json, sample Android tests).
 - Opening setup no longer has the "Open suppliers" link (Suppliers is in the bottom bar and the menu).
 - The side menu no longer has a Backup row; back up from Settings (Export my data) or the reminder on Home.
 - Main colour back to black (the client did not like cobalt blue): black buttons and selection, light grey highlights, black and grey chart shades.
