@@ -1,13 +1,16 @@
+import { useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, CloudOff, Inbox, Menu, RotateCw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { STATUS_DOT, STATUS_LABEL, STATUS_STYLE } from '@/shared/lib/format';
+import { useArrival } from '@/shared/lib/motion';
 import { goBack } from '@/shared/native/backNav';
 import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
 import { Button } from '@/shared/ui/button';
 
 /** The one header of a screen: back arrow (detail screens) or the page menu
- * button (phone, main screens), title, subtitle and actions on the right. */
+ * button (phone, main screens), title, subtitle and actions on the right.
+ * back: true, or the page to go to when this one was opened directly. */
 export function PageHeader({ title, subtitle, back, actions }) {
     const navigate = useNavigate();
     const location = useLocation();
@@ -18,7 +21,7 @@ export function PageHeader({ title, subtitle, back, actions }) {
                 {back && (
                     <button
                         aria-label="Back"
-                        onClick={() => (typeof back === 'string' ? navigate(back, { replace: true }) : goBack(navigate, location.pathname))}
+                        onClick={() => goBack(navigate, location.pathname, typeof back === 'string' ? back : undefined)}
                         className="pressable -ml-2 w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted active:bg-muted flex-shrink-0"
                     >
                         <ArrowLeft size={20} />
@@ -145,8 +148,10 @@ export function LoadError({ onRetry, text = "Couldn't load this." }) {
 
 /** Grey rows in the shape of a list while data loads. */
 export function Loading({ text = 'Loading...', rows = 4 }) {
+    const box = useRef(null);
+    useArrival(box);
     return (
-        <div role="status" aria-live="polite" className="space-y-2.5 py-2 loading-late">
+        <div ref={box} role="status" aria-live="polite" className="space-y-2.5 py-2 loading-late">
             <span className="sr-only">{text}</span>
             {Array.from({ length: rows }, (_, i) => (
                 <div key={i} className="flex items-center gap-3 px-1 py-2">

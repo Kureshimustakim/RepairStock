@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { IconCircle } from '@/shared/components';
+import { Fold, IconCircle } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 
 /** A settings row with an icon; tap to open its content below. */
@@ -17,7 +17,7 @@ export function Section({ icon, title, subtitle, children }) {
                 </span>
                 <ChevronDown size={18} aria-hidden="true" className={cn('text-muted-foreground transition-transform duration-200', open && 'rotate-180')} />
             </button>
-            {open && <div className="px-4 pt-1 pb-4">{children}</div>}
+            <Fold open={open} className="px-4 pt-1 pb-4">{children}</Fold>
         </div>
     );
 }

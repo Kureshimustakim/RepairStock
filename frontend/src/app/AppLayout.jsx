@@ -66,14 +66,7 @@ export default function AppLayout({ children, onLogout }) {
 
     const isForm = FORM_PAGES.includes(location.pathname);
 
-    // A moment after a screen opens it is "settled": rows that appear later
-    // (filters, search, refresh) show at once instead of sliding in.
-    const [settled, setSettled] = useState(false);
-    useEffect(() => {
-        setFabOpen(false); setMenuOpen(false); setSettled(false);
-        const t = setTimeout(() => setSettled(true), 700);
-        return () => clearTimeout(t);
-    }, [location.pathname]);
+    useEffect(() => { setFabOpen(false); setMenuOpen(false); }, [location.pathname]);
     useEffect(() => { saveBrand(shop); }, [shop]); // shown on the login page
     useEffect(firstScreenShown, []);
 
@@ -85,8 +78,8 @@ export default function AppLayout({ children, onLogout }) {
             <div className="flex-1 flex flex-col min-w-0">
                 <DesktopTopBar nav={TOP_NAV} isActive={isActive} shop={shop} quickActions={QUICK_ACTIONS} onPick={navigate} onLogout={onLogout} />
 
-                <main className="flex-1 overflow-y-auto lg:[scrollbar-gutter:stable_both-edges]">
-                    <div className={cn('page-enter', settled && 'settled', 'p-4 lg:px-8 lg:pt-5 lg:pb-10 max-w-[1400px] mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))]')}>{!isForm && <UpdateBanner />}<ErrorBoundary resetKey={location.pathname}>{children}</ErrorBoundary></div>
+                <main className="flex-1 overflow-y-auto overflow-x-hidden lg:[scrollbar-gutter:stable_both-edges]">
+                    <div className={cn('p-4 lg:px-8 lg:pt-5 lg:pb-10 max-w-[1400px] mx-auto', isForm ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))]')}>{!isForm && <UpdateBanner />}<ErrorBoundary resetKey={location.pathname}>{children}</ErrorBoundary></div>
                 </main>
             </div>
 

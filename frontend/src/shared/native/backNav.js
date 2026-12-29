@@ -16,6 +16,8 @@ import { toast } from 'sonner';
 
 const MAIN_PAGES = ['/repairs', '/stock', '/retailers', '/suppliers', '/reports', '/money', '/bills', '/prices', '/settings'];
 
+export const isMainPage = (pathname) => pathname === '/' || pathname === '/login' || MAIN_PAGES.includes(pathname);
+
 function parentOf(pathname) {
     if (pathname.startsWith('/repairs/')) return '/repairs';
     if (pathname.startsWith('/retailers/') || pathname.startsWith('/sales/')) return '/retailers';
@@ -23,14 +25,15 @@ function parentOf(pathname) {
     return '/';
 }
 
-export function goBack(navigate, pathname) {
+/** parent: where to go when the page was opened directly, not from another one. */
+export function goBack(navigate, pathname, parent = parentOf(pathname)) {
     if (pathname === '/') return;
     if (MAIN_PAGES.includes(pathname)) {
         navigate('/', { replace: true });
     } else if ((window.history.state?.idx ?? 0) > 0) {
         navigate(-1);
     } else {
-        navigate(parentOf(pathname), { replace: true });
+        navigate(parent, { replace: true });
     }
 }
 

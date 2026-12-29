@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import AuthLayout from '@/features/auth/AuthLayout';
+import { Fold } from '@/shared/components';
 import { wakeServer } from '@/shared/api/client';
 import { login } from '@/features/auth/api';
 import { lastUsername, saveUsername } from '@/shared/lib/brand';
@@ -96,7 +97,7 @@ export default function Login({ setUser }) {
                     <span className="text-sm text-muted-foreground">Keep me signed in on this device</span>
                 </label>
                 {error && (
-                    <p role="alert" className="flex items-start gap-2 text-sm text-destructive bg-destructive-soft border border-destructive/25 rounded-xl p-3">
+                    <p role="alert" className="fade-in flex items-start gap-2 text-sm text-destructive bg-destructive-soft border border-destructive/25 rounded-xl p-3">
                         <AlertCircle size={16} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {error}
                     </p>
                 )}
@@ -114,11 +115,11 @@ export default function Login({ setUser }) {
             <div className="mt-4 text-center">
                 <button type="button" onClick={() => setForgot((f) => !f)} aria-expanded={forgot}
                     className="text-sm text-muted-foreground hover:text-foreground">Forgot password?</button>
-                {forgot && (
-                    <p className="mt-2 text-sm text-muted-foreground bg-muted rounded-xl p-3">
+                <Fold open={forgot} className="pt-2">
+                    <p className="text-sm text-muted-foreground bg-muted rounded-xl p-3">
                         Ask the person who set up RepairStock for you. They can reset your password.
                     </p>
-                )}
+                </Fold>
             </div>
         </AuthLayout>
     );

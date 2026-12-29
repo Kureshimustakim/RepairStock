@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
 import Login from '@/features/auth/Login';
 import AppLayout from '@/app/AppLayout';
+import PageRouter from '@/app/PageRouter';
 import Home from '@/features/home/Home';
 import NewRepair from '@/features/repairs/NewRepair';
 import { BillsPage, PartiesPage, RepairsPage } from '@/app/SplitPages';
@@ -104,7 +105,7 @@ export default function App() {
             {/* Last safety net; each page also has its own (AppLayout) */}
             <ErrorBoundary>
             <QueryClientProvider client={queryClient}>
-                <BrowserRouter>
+                <PageRouter>
                     <BackButton />
                     <WhatsAppChooser />
                     <ConfirmDialog />
@@ -134,7 +135,7 @@ export default function App() {
                         <Route path="/settings" element={page(<Settings onLogout={logout} />)} />
                         <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
                     </Routes>
-                </BrowserRouter>
+                </PageRouter>
                 <Toaster position="top-center" />
             </QueryClientProvider>
             </ErrorBoundary>

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { Field } from '@/shared/components';
+import { Field, Fold } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { useShop } from '@/shared/api/queries';
 import { useSaveShopProfile } from '@/features/settings/api';
@@ -77,7 +77,7 @@ export function ShopProfileCard() {
                 <Logo src={shop.logo} name={shop.shop_name} size="w-12 h-12 text-base lg:w-14 lg:h-14 lg:text-lg" />
             </button>
 
-            {open && !f && (
+            <Fold open={open && !f}>
                 <div className="px-4 pb-4 border-t border-border">
                     <div className="flex justify-between items-center pt-3 pb-1">
                         <p className="text-xs text-muted-foreground">Shown on the slip, the receipt and WhatsApp messages.</p>
@@ -92,9 +92,9 @@ export function ShopProfileCard() {
                         </div>
                     ))}
                 </div>
-            )}
+            </Fold>
 
-            {f && (
+            <Fold open={!!f}>{f && (
                 <div className="px-4 pb-4 border-t border-border space-y-3 pt-4">
                     <div className="flex items-center gap-3">
                         <button type="button" onClick={() => logoInput.current?.click()} className="relative" aria-label="Change logo">
@@ -118,7 +118,7 @@ export function ShopProfileCard() {
                         <Button loading={save.isPending} disabled={!f.shop_name?.trim() || save.isPending} onClick={() => save.mutate(body())}>Save</Button>
                     </div>
                 </div>
-            )}
+            )}</Fold>
         </div>
     );
 }

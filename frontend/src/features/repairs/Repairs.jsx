@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Columns3, List, Plus, Store, Wrench } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Chip, Empty, Loading, LoadError, PageHeader, SearchBox, Segmented, StatusBadge, StickyTop } from '@/shared/components';
+import { Avatar, Chip, Empty, Loading, LoadError, PageHeader, SearchBox, Segmented, StatusBadge, StickyTop, Tray } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -10,6 +10,7 @@ import RepairBoard from '@/features/repairs/RepairBoard';
 import { useRepairList } from '@/features/repairs/api';
 
 const FILTERS = [['open', 'Open'], ['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready'], ['delivered', 'Delivered'], ['returned', 'Returned'], ['', 'All']];
+const FILTER = 'flex items-center justify-center h-7 px-1 rounded-full text-[11.5px] font-medium whitespace-nowrap'; // seven on one line
 
 /** inSplit: shown beside the details on a computer (one column, chosen card lit).
  * board: the computer board view; onView: switch list / board (computer only). */
@@ -43,13 +44,11 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
                 </div>
                 {/* Computer, beside the details: all filters on one line */}
                 {inSplit && (
-                    <div className="hidden lg:flex p-1 rounded-full bg-primary-soft" role="group" aria-label="Status">
-                        {FILTERS.map(([key, label]) => (
-                            <button key={key} type="button" onClick={() => setParams({ status: key })} aria-pressed={status === key}
-                                className={cn('flex-1 h-7 px-1 rounded-full text-[11.5px] font-medium whitespace-nowrap transition-colors',
-                                    status === key ? 'bg-primary text-primary-foreground' : 'text-ink-2 hover:text-foreground')}>{label}</button>
-                        ))}
-                    </div>
+                    <Tray role="group" aria-label="Status" className="hidden lg:flex" at={FILTERS.findIndex(([key]) => key === status)} itemClass={FILTER}
+                        items={FILTERS.map(([key, label]) => ({
+                            key, lit: label,
+                            el: <button type="button" onClick={() => setParams({ status: key })} aria-pressed={status === key} className={cn(FILTER, 'text-ink-2 transition-colors hover:text-foreground active:text-foreground')}>{label}</button>,
+                        }))} />
                 )}
             </StickyTop>
             {query.isError && !rows.length ? <LoadError onRetry={() => query.refetch()} /> : query.isLoading ? <Loading /> : rows.length === 0 ? <Empty icon={Wrench} text={q ? 'No repair matches your search.' : 'No repairs here.'}>

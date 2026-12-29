@@ -5,7 +5,7 @@ import { Eye, MessageCircle, Pencil, Plus, Printer, Share2, Store, Trash2, Undo2
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Card, Field, Loading, ModeToggle, PageHeader, StatusBadge } from '@/shared/components';
+import { AmountInput, Card, Field, Fold, Loading, ModeToggle, PageHeader, StatusBadge } from '@/shared/components';
 import { PartPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
 import { STATUS_DOT, STATUS_LABEL, STATUS_STYLE, dateTime, paiseToInput, rupee, toPaise } from '@/shared/lib/format';
@@ -136,14 +136,14 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                             </span>
                         )}
                     </p>
-                    {estimateText !== null && (
+                    <Fold open={estimateText !== null}>
                         <div className="flex gap-2 pt-1">
-                            <AmountInput value={estimateText} onChange={setEstimateText} />
+                            <AmountInput value={estimateText ?? ''} onChange={setEstimateText} />
                             <Button variant="outline" disabled={Number.isNaN(toPaise(estimateText))}
                                 onClick={() => { update.mutate({ estimate: toPaise(estimateText) }); setEstimateText(null); }}>Save</Button>
                             <Button variant="ghost" onClick={() => setEstimateText(null)}>Cancel</Button>
                         </div>
-                    )}
+                    </Fold>
                 </div>
             </Card>
 

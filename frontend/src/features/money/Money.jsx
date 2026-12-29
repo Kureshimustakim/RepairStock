@@ -4,7 +4,7 @@ import { ArrowLeftRight, Banknote, ChevronDown, ReceiptIndianRupee, Truck, Walle
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Badge, Bar, Card, Chip, CountUp, DateRangeField, Empty, Field, Loading, LoadError, ModeToggle, PageHeader, Segmented, cardAction, rangeText } from '@/shared/components';
+import { AmountInput, Badge, Bar, Card, Chip, CountUp, DateRangeField, Empty, Field, Fold, Loading, LoadError, ModeToggle, PageHeader, Segmented, cardAction, rangeText } from '@/shared/components';
 import { useSort } from '@/shared/hooks/useSort';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
@@ -164,13 +164,13 @@ function PhoneBalances({ summary }) {
                                 <CountUp value={x.balance} format={rupee} step={100} />
                             </p>
                             {x.balance < 0 && <p className="text-xs text-destructive">Below zero</p>}
-                            {open && (
-                                <div className="mt-2 pt-2 border-t border-border grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[13px]">
+                            <Fold open={open} className="pt-2">
+                                <div className="pt-2 border-t border-border grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[13px]">
                                     <span className="text-ink-2">Opening</span><Figure value={x.opening} tone={balanceClass(x.opening)} />
                                     <span className="text-ink-2">In</span><Figure value={x.in} tone="text-success" />
                                     <span className="text-ink-2">Out</span><Figure value={x.out} />
                                 </div>
-                            )}
+                            </Fold>
                         </div>
                     );
                 })}
@@ -256,13 +256,13 @@ export default function Money() {
                 </div>
             )}
             {summary?.days?.length > 0 && (
-                <Card title="By day" className={!desktop && !daysOpen ? "pb-1" : undefined} action={!desktop && (
+                <Card title="By day" action={!desktop && (
                     <button type="button" onClick={() => setDaysOpen((v) => !v)} aria-expanded={daysOpen} className={cardAction}>
                         {daysOpen ? 'Hide' : `Show ${summary.days.length} ${summary.days.length === 1 ? 'day' : 'days'}`} <ChevronDown size={15} className={cn('transition-transform duration-200', daysOpen && 'rotate-180')} aria-hidden="true" />
                     </button>
                 )}>
-                    {(desktop || daysOpen) && (
-                    <div className="-mx-4 lg:-mx-5 -mb-4 lg:-mb-5 overflow-x-auto">
+                    <div className="-mx-4 lg:-mx-5 -mb-4 lg:-mb-5">
+                    <Fold open={desktop || daysOpen} className="overflow-x-auto">
                         <table className="data-table">
                             <thead>
                                 <tr>
@@ -286,8 +286,8 @@ export default function Money() {
                                 ))}
                             </tbody>
                         </table>
+                    </Fold>
                     </div>
-                    )}
                 </Card>
             )}
             </div>

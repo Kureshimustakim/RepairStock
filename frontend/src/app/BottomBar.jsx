@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
+import { usePresence } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/utils';
 
 /** Phone bottom bar: a midnight pill with the four tabs, a light pill behind the
@@ -8,18 +9,20 @@ import { cn } from '@/shared/lib/utils';
  * is lit (the screen's title says where you are). */
 export default function BottomBar({ tabs, activeHref, quickActions, open, setOpen, onPick }) {
     const active = tabs.findIndex((t) => t.href === activeHref);
+    const shade = usePresence(open, 160);
+    const fan = usePresence(open, 140);
 
     return (
         <>
-            {open && <div className="fade-in lg:hidden fixed inset-0 z-40 bg-overlay" onClick={() => setOpen(false)} />}
-            <div className="kb-hide lg:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 z-50 max-w-md mx-auto flex items-center gap-2">
-                {open && (
+            {shade.here && <div ref={shade.ref} className="shade lg:hidden fixed inset-0 z-40 bg-overlay" onClick={() => setOpen(false)} />}
+            <div className="dock-in kb-hide lg:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 z-50 max-w-md mx-auto flex items-center gap-2">
+                {fan.here && (
                     // Quick actions, right-aligned above the + button
-                    <div className="absolute right-0 bottom-full mb-3 flex flex-col items-end gap-2">
+                    <div ref={fan.ref} className="fan absolute right-0 bottom-full mb-3 flex flex-col items-end gap-2">
                         {quickActions.map(({ name, href, Icon }, i) => (
                             <button key={href} onClick={() => onPick(href)}
-                                style={{ animationDelay: `${(quickActions.length - 1 - i) * 25}ms` }}
-                                className="dock-fan pressable flex items-center gap-2 pl-3.5 pr-1.5 h-10 rounded-full bg-popover shadow-float text-sm font-medium whitespace-nowrap">
+                                style={{ '--i': quickActions.length - 1 - i }}
+                                className="flex items-center gap-2 pl-3.5 pr-1.5 h-10 rounded-full bg-popover shadow-float text-sm font-medium whitespace-nowrap">
                                 {name}
                                 <span className="w-7 h-7 rounded-full bg-hero text-brand flex items-center justify-center"><Icon size={15} /></span>
                             </button>

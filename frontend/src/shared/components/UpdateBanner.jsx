@@ -1,4 +1,5 @@
 import { Download, X } from 'lucide-react';
+import { Bar } from '@/shared/components/charts';
 import { downloadUpdate, installDownloaded, openUpdateLink, useAppUpdate, useUpdateProgress } from '@/shared/native/appUpdate';
 
 const TEXT = {
@@ -26,9 +27,7 @@ export function UpdateBanner() {
                     {step === 'downloading' && <span className="tabular-nums"> {progress.percent}%</span>}
                 </p>
                 {step === 'downloading' ? (
-                    <div className="h-1.5 rounded-full bg-white/15 mt-2.5 overflow-hidden">
-                        <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${progress.percent}%` }} />
-                    </div>
+                    <div className="mt-2.5"><Bar value={progress.percent} total={100} /></div>
                 ) : (
                     <div className="flex gap-2 mt-2">
                         {step === 'idle' && <button onClick={() => downloadUpdate(update)} className={btn}>Update</button>}

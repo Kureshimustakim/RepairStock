@@ -9,6 +9,7 @@ import { useDebounced } from '@/shared/hooks/useDebounced';
 import { get } from '@/shared/api/client';
 import { IconCircle } from '@/shared/components';
 import { STATUS_LABEL, rupee, shortDate } from '@/shared/lib/format';
+import { usePresence } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/utils';
 
 const safe = (p) => p.catch(() => []); // one failing list must not hide the others
@@ -40,11 +41,12 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
     const input = useRef(null);
     const box = useRef(null);
     const [q, setQ] = useState('');
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(false); // 'key': opened from the keyboard, so without waiting
     const [hi, setHi] = useState(0);
+    const panel = usePresence(open, 130);
     const dq = useDebounced(q.trim(), 250);
-    useImperativeHandle(ref, () => ({ focus: () => { setOpen(true); input.current?.focus(); } }));
-    useEffect(() => { if (open) input.current?.focus(); }, [open]);
+    useImperativeHandle(ref, () => ({ focus: () => { setOpen('key'); input.current?.focus(); } }));
+    useEffect(() => { if (open) { setQ(''); input.current?.focus(); } }, [open]);
 
     const { data: groups = [], isFetching } = useQuery({ queryKey: ['search', dq], queryFn: () => searchAll(dq), enabled: dq.length > 0, staleTime: 15000 });
     const flat = groups.flatMap((g) => g.items);
@@ -53,11 +55,11 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
     useEffect(() => {
         if (!open) return undefined;
         const close = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
-        document.addEventListener('mousedown', close);
-        return () => document.removeEventListener('mousedown', close);
+        document.addEventListener('pointerdown', close);
+        return () => document.removeEventListener('pointerdown', close);
     }, [open]);
 
-    const close = () => { setOpen(false); setQ(''); };
+    const close = () => setOpen(false);
     const go = (item) => { if (!item) return; navigate(item.href); close(); };
     const onKey = (e) => {
         if (e.key === 'ArrowDown') { e.preventDefault(); setHi((i) => Math.min(i + 1, flat.length - 1)); }
@@ -75,8 +77,8 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
                 <Search size={17} /> <span className="hidden xl:inline">Search</span>
                 <kbd className={cn('font-sans text-[11px] font-medium rounded-md px-1.5 py-0.5 border', open ? 'border-primary-foreground/30' : 'border-border bg-muted')}>/</kbd>
             </button>
-            {open && (
-                <div className="pop-in absolute right-0 top-full mt-2 w-[540px] bg-popover rounded-3xl shadow-float p-2 z-50">
+            {panel.here && (
+                <div ref={panel.ref} data-instant={open === 'key' || undefined} className="menu-pop origin-top-right absolute right-0 top-full mt-2 w-[540px] bg-popover rounded-3xl shadow-float p-2 z-50">
                     <div className="relative">
                         <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                         <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}

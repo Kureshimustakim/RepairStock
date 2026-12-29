@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { lessMotion, meltInto } from '@/shared/lib/motion';
 
 /*
  * Light or dark, chosen in Settings and remembered on this device only:
@@ -49,9 +50,10 @@ function paint() {
 function update(choice = state.choice) {
     const dark = isDark(choice);
     if (choice === state.choice && dark === state.dark) return;
+    const melt = dark !== state.dark && !lessMotion();
     state = { choice, dark };
-    paint();
-    listeners.forEach((tell) => tell());
+    const change = () => { paint(); listeners.forEach((tell) => tell()); };
+    if (!melt || !meltInto(change, 'look')) change();
 }
 
 export function setTheme(choice) {
