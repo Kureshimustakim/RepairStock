@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ChevronRight, Download, IndianRupee, ReceiptIndianRupee, ShoppingCart, Smartphone, Wallet, Wrench } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, Download, IndianRupee, Smartphone, Wallet } from 'lucide-react';
 import { BrandLine, Card, CountUp, Loading, LoadError, MenuButton, StockLevel } from '@/shared/components';
 import { useOpenMenu } from '@/shared/hooks/useOpenMenu';
 import { useHomeSummary } from '@/features/home/api';
@@ -8,14 +8,7 @@ import { BACKUP_REMIND_DAYS, backupText, useBackup, useBackupStatus, useShop } f
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
 import DesktopHome from '@/features/home/DesktopHome';
-
-// The four things done most often, one tap from Home.
-const QUICK = [
-    { label: 'New repair', to: '/repairs/new', Icon: Wrench },
-    { label: 'New sale', to: '/sales/new', Icon: ShoppingCart },
-    { label: 'Receive', to: '/payments/receive', Icon: IndianRupee },
-    { label: 'Expense', to: '/expenses/new', Icon: ReceiptIndianRupee },
-];
+import TodaySales from '@/features/home/TodaySales';
 
 const PHONE_STATES = [['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready']];
 
@@ -49,19 +42,6 @@ function CollectCard({ data, rows }) {
                 {data.retailers.length === 0 && <p className="text-sm text-white/75">Nothing to collect.</p>}
             </div>
         </section>
-    );
-}
-
-function QuickActions() {
-    return (
-        <div className="item-in grid grid-cols-4 gap-2 md:col-span-2 lg:hidden">
-            {QUICK.map(({ label, to, Icon }) => (
-                <Link key={to} to={to} className="pressable flex flex-col items-center gap-1.5 rounded-2xl bg-card border border-border pt-3 pb-2.5 hover:border-primary/40">
-                    <span className="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center"><Icon size={19} aria-hidden="true" /></span>
-                    <span className="text-xs font-medium">{label}</span>
-                </Link>
-            ))}
-        </div>
     );
 }
 
@@ -131,12 +111,13 @@ export default function Home() {
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                     {/* 1. Money to collect from retailers */}
                     <CollectCard data={data.to_collect} rows={3} />
-                    <QuickActions />
+                    {/* 2. Today's sales (New repair, Receive and Expense are on the + button) */}
+                    <TodaySales />
 
-                    {/* 2. Low-stock parts */}
+                    {/* 3. Low-stock parts */}
                     <LowStockCard low={data.low_stock} />
 
-                    {/* 3. Phones waiting / ready */}
+                    {/* 4. Phones waiting / ready */}
                     <Card title={<span className="flex items-center gap-2"><Smartphone size={18} className="text-ink-2" aria-hidden="true" /> Phones</span>}
                         action={<CardLink to="/repairs">Repairs</CardLink>}>
                         <div className="grid grid-cols-3 gap-2 text-center">
@@ -151,7 +132,7 @@ export default function Home() {
                         </div>
                     </Card>
 
-                    {/* 4. Cash and GPay balance, exact */}
+                    {/* 5. Cash and GPay balance, exact */}
                     <Card className="lg:hidden" title={<span className="flex items-center gap-2"><Wallet size={18} className="text-ink-2" aria-hidden="true" /> Cash and GPay</span>}
                         action={<CardLink to="/money">Details</CardLink>}>
                         <div className="grid grid-cols-2 gap-2">

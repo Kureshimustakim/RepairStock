@@ -1,11 +1,12 @@
 /** Home on a computer: a hero card with today's money, the week as seven day
- * cards with a ring, then cards for phones, money to collect, Cash and GPay
- * and low stock. The phone keeps its own Home (Home.jsx). */
+ * cards with a ring, then cards for phones, today's sales, money to collect,
+ * Cash and GPay and low stock. The phone keeps its own Home (Home.jsx). */
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, Download, Plus } from 'lucide-react';
 import { CountUp, StockLevel } from '@/shared/components';
 import { STATUS_DOT, rupee, rupeeShort } from '@/shared/lib/format';
 import { balanceClass } from '@/shared/lib/money';
+import TodaySales from '@/features/home/TodaySales';
 import { cn } from '@/shared/lib/utils';
 
 // Kinds of money in, not statuses: black and two greys.
@@ -135,6 +136,7 @@ export default function DesktopHome({ data, shop, remindBackup, backupLabel, onB
             <WeekStrip week={data.week} todayISO={data.date} />
 
             <div className="grid grid-cols-3 gap-5 items-stretch">
+                <div className="flex flex-col gap-5">
                 <Panel title="Phones in shop" note={`${phones} open`} to="/repairs/new" plus>
                     <div className="space-y-4">
                         {PHONE_STATES.map(([key, label]) => (
@@ -148,6 +150,8 @@ export default function DesktopHome({ data, shop, remindBackup, backupLabel, onB
                         ))}
                     </div>
                 </Panel>
+                <TodaySales rows={5} className="flex-1" />
+                </div>
 
                 <Panel title="To collect" note={`${retailers >= 5 ? '5+' : retailers} ${retailers === 1 ? 'retailer' : 'retailers'}`} to="/retailers">
                     <p className={cn('text-[22px] leading-7 font-semibold tabular-nums', data.to_collect.total === 0 && 'text-muted-foreground')}>

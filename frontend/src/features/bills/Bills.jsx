@@ -20,8 +20,8 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
     const [params] = useSearchParams();
     const tab = tabFromRoute || (params.get('tab') === 'purchases' ? 'purchases' : 'sales');
     const [q, setQ] = useState('');
-    const [from, setFrom] = useState('');
-    const [to, setTo] = useState('');
+    const [from, setFrom] = useState(() => params.get('from') || '');
+    const [to, setTo] = useState(() => params.get('to') || '');
     const [status, setStatus] = useState('');
     const dq = useDebounced(q);
     const isSale = tab === 'sales';
