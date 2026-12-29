@@ -14,6 +14,7 @@ import { saveCsvText } from '@/shared/native/files';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
 import StockItem from '@/features/stock/StockItem';
 import Damaged from '@/features/stock/Damaged';
+import StockTabs from '@/features/stock/StockTabs';
 
 const VIEW_KEY = 'rs_stock_view';
 const SORT_OPTIONS = [
@@ -118,12 +119,7 @@ export default function Stock() {
             <PageHeader title="Stock" subtitle={tab === 'stock' ? `${totalCount} ${totalCount === 1 ? 'piece' : 'pieces'} · ${rupee(totalValue)} at cost` : 'Damaged parts'}
                 actions={tab === 'stock' && <Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Part</Button>} />
             <div className="flex items-center justify-between gap-2">
-                <div className="flex p-1 rounded-xl bg-muted text-sm font-medium flex-shrink-0" role="tablist" aria-label="Stock or damaged parts">
-                    {[['stock', 'Stock', {}], ['damaged', 'Damaged', { tab: 'damaged' }]].map(([key, label, p]) => (
-                        <button key={key} role="tab" aria-selected={tab === key} onClick={() => setParams(p)}
-                            className={cn('px-4 h-8 rounded-lg transition-colors', tab === key ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(22,24,29,0.08)]' : 'text-ink-2 hover:text-foreground')}>{label}</button>
-                    ))}
-                </div>
+                <StockTabs active={tab} />
                 {tab === 'stock' && (
                     <div className="hidden lg:flex flex-1 min-w-0 items-center gap-2 mx-2">
                         <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Search model, mark, quality" /></div>

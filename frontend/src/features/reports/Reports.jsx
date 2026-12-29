@@ -45,7 +45,7 @@ function Tiles({ tab, pick }) {
 
 const TABS = [
     ['outstanding', 'Outstanding'], ['stock-value', 'Stock value'], ['loss', 'Loss'], ['expenses', 'Expenses'],
-    ['low-stock', 'Low stock'], ['ledgers', 'Ledgers'], ['money', 'Cash and GPay'],
+    ['low-stock', 'Low stock'], ['ledgers', 'Ledgers'], ['money', 'Money'],
 ];
 const LINKS = ['ledgers', 'money'];
 

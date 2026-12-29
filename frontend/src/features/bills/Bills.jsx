@@ -42,7 +42,7 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
 
     return (
         <div className="space-y-4">
-            <PageHeader title="Bills" subtitle={totals ? `${totals.count} ${isSale ? 'sale bills' : 'purchases'} · ${rupee(totals.total)}` : ' '}
+            <PageHeader title="Sales & purchases" subtitle={totals ? `${totals.count} ${isSale ? 'sales' : 'purchases'} · ${rupee(totals.total)}` : ' '}
                 actions={<Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'Sale' : 'Purchase'}</Button>} />
             <StickyTop className="space-y-3 -mb-1">
             {/* Sales / Purchases, then the status, on one row */}
@@ -67,7 +67,7 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
             </StickyTop>
 
             {isLoading ? <Loading /> : data.length === 0 ? (
-                <Empty icon={FileText} text={q || from || to || status ? 'No bill matches.' : `No ${isSale ? 'sale bills' : 'purchases'} yet.`}>
+                <Empty icon={FileText} text={q || from || to || status ? 'No bill matches.' : `No ${isSale ? 'sales' : 'purchases'} yet.`}>
                     {!(q || from || to || status) && <Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'New sale' : 'New purchase'}</Button>}
                 </Empty>
             ) : desktop && !inSplit ? (

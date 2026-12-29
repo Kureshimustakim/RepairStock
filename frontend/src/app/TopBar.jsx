@@ -10,7 +10,7 @@ import { cn } from '@/shared/lib/utils';
 import { GlobalSearch } from './GlobalSearch';
 
 // Pages always shown on a small laptop; the rest go under "More" below 1280px.
-const ALWAYS = ['Home', 'Repairs', 'Bills', 'Retailers', 'Stock', 'Money'];
+const ALWAYS = ['Home', 'Repairs', 'Sales', 'Retailers', 'Stock', 'Money'];
 
 // Esc on an item beside its list goes back to the list
 const LIST_OF = [[/^\/repairs\/(?!new$)[^/]+$/, '/repairs'], [/^\/retailers\/[^/]+$/, '/retailers'], [/^\/suppliers\/[^/]+$/, '/suppliers'],

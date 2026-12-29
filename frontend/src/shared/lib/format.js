@@ -85,7 +85,7 @@ export const STATUS_LABEL = {
 };
 
 export const LEDGER_KIND = {
-    opening: 'Opening balance', sale: 'Parts bill', repair: 'Repair', purchase: 'Purchase',
+    opening: 'Opening balance', sale: 'Sale', repair: 'Repair', purchase: 'Purchase',
     payment: 'Payment', reversal: 'Cancelled', opening_fix: 'Opening balance corrected',
 };
 

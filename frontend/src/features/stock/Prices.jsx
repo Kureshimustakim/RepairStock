@@ -12,6 +12,7 @@ import { partTypeLabel, useMeta } from '@/shared/api/queries';
 import { usePriceActions, usePrices } from '@/features/stock/api';
 import { CompanyModelFields } from '@/shared/components/pickers';
 import { askConfirm } from '@/shared/lib/confirm';
+import StockTabs from '@/features/stock/StockTabs';
 
 const empty = { company: '', model_name: '', part_type: 'display', quality: '', rp: '', rf: '', dp: '', df: '' };
 
@@ -46,6 +47,7 @@ export default function Prices() {
     return (
         <div className="space-y-3 lg:space-y-4">
             <PageHeader title="Price list" subtitle="Total = part price + fitting" actions={<Button onClick={() => setForm({ ...empty, part_type: meta?.part_types?.[0]?.key || 'display' })}><Plus className="w-4 h-4 mr-1" /> Price</Button>} />
+            <StockTabs active="prices" />
             <div className="lg:flex lg:items-center lg:gap-3 space-y-4 lg:space-y-0">
             <div className="lg:w-96 lg:flex-shrink-0"><SearchBox value={q} onChange={setQ} placeholder="Search company or model" /></div>
             <div className="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0 lg:flex-wrap">

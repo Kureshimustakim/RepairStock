@@ -52,7 +52,7 @@ export default function PartyLedger({ type }) {
     const shown = only ? lines.filter((l) => l.kind === only) : lines;
     // Small count buttons above the ledger (computer): click to show only those lines
     const smart = [
-        { key: billKind, Icon: FileText, label: isRetailer ? 'Parts bills' : 'Purchases', value: bills.count, sub: rupee(Math.abs(bills.amount)) },
+        { key: billKind, Icon: FileText, label: isRetailer ? 'Sales' : 'Purchases', value: bills.count, sub: rupee(Math.abs(bills.amount)) },
         isRetailer && { key: 'repair', Icon: Wrench, label: 'Repairs', value: repairs.count, sub: rupee(Math.abs(repairs.amount)) },
         { key: 'payment', Icon: Wallet, label: 'Payments', value: payments.count, sub: lastPay ? `Last ${shortDate(lastPay.date)} · ${rupee(Math.abs(lastPay.amount))}` : 'None yet' },
     ].filter(Boolean);

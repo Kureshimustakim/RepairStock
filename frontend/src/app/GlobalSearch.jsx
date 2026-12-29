@@ -27,7 +27,7 @@ async function searchAll(q) {
         })) },
         { title: 'Retailers', Icon: Store, items: retailers.slice(0, 5).map((p) => ({ href: `/retailers/${p.id}`, label: p.name, sub: `${p.mobile || 'No mobile'} · ${rupee(p.balance)}` })) },
         { title: 'Suppliers', Icon: Truck, items: suppliers.slice(0, 5).map((p) => ({ href: `/suppliers/${p.id}`, label: p.name, sub: `${p.mobile || 'No mobile'} · ${rupee(p.balance)}` })) },
-        { title: 'Bills', Icon: FileText, items: [
+        { title: 'Sales & purchases', Icon: FileText, items: [
             ...sales.map((b) => ({ href: `/sales/${b.id}`, label: `Sale #${b.bill_no} · ${b.retailer_name || ''}`, sub: `${shortDate(b.date)} · ${rupee(b.total)}${b.status === 'cancelled' ? ' · Cancelled' : ''}` })),
             ...purchases.map((b) => ({ href: `/purchases/${b.id}`, label: `Purchase #${b.bill_no} · ${b.supplier_name || ''}`, sub: `${shortDate(b.date)} · ${rupee(b.total)}${b.status === 'cancelled' ? ' · Cancelled' : ''}` })),
         ] },

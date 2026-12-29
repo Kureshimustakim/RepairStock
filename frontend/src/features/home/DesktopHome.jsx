@@ -11,8 +11,8 @@ import { cn } from '@/shared/lib/utils';
 // Kinds of money in, not statuses: black and two greys.
 const BREAKDOWN = [
     ['repair', 'Repairs', 'bg-foreground'],
-    ['sale', 'Parts bills', 'bg-muted-foreground'],
-    ['retailer_payment', 'Retailer payments', 'bg-input'],
+    ['sale', 'Sales', 'bg-muted-foreground'],
+    ['retailer_payment', 'Payments received', 'bg-input'],
 ];
 
 const PHONE_STATES = [['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready to deliver']];

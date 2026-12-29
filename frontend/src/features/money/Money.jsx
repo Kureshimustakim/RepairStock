@@ -14,8 +14,8 @@ import { useCancelPayment, useMoneySummary, useOwnerMoney, usePayments, useTrans
 import { askConfirm } from '@/shared/lib/confirm';
 
 const PURPOSE = {
-    repair: 'Repair', sale: 'Parts bill', retailer_payment: 'Retailer payment', purchase: 'Purchase',
-    supplier_payment: 'Supplier payment', expense: 'Expense', opening: 'Opening balance', opening_fix: 'Opening balance corrected', reversal: 'Cancelled',
+    repair: 'Repair', sale: 'Sale', retailer_payment: 'Payment received', purchase: 'Purchase',
+    supplier_payment: 'Payment paid', expense: 'Expense', opening: 'Opening balance', opening_fix: 'Opening balance corrected', reversal: 'Cancelled',
     owner_in: 'Owner added money', owner_out: 'Owner took money', transfer: 'Transfer',
 };
 

@@ -16,11 +16,11 @@ import { cn } from '@/shared/lib/utils';
  * `pages` is the app's page list (name, href, Icon); Home is in the bottom bar.
  */
 const GROUPS = [
-    ['Work', ['Repairs', 'Bills', 'Stock', 'Prices']],
+    ['Work', ['Repairs', 'Sales', 'Stock', 'Prices']],
     ['People', ['Retailers', 'Suppliers']],
     ['Money', ['Money', 'Reports']],
 ];
-const LABEL = { Money: 'Cash and GPay' };
+const LABEL = { Sales: 'Sales & purchases' };
 
 export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathname, shop, onLogout }) {
     const navigate = useNavigate();

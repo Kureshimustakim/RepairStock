@@ -1,5 +1,5 @@
 /**
- * Mobile: each screen's own header (☰ opens the page menu) + floating bottom bar (Home, Stock, Retailers, Prices)
+ * Mobile: each screen's own header (☰ opens the page menu) + floating bottom bar (Home, Repairs, Retailers, Stock)
  * with the + button (see BottomBar.jsx). Laptop/desktop (lg): one top bar
  * with the pages as pills, search, "+ New" and the shop menu (see TopBar.jsx).
  */
@@ -34,16 +34,19 @@ const NAV = [
     { name: 'Retailers', href: '/retailers', Icon: Store },
     { name: 'Suppliers', href: '/suppliers', Icon: Truck },
     { name: 'Money', href: '/money', Icon: Wallet },
-    { name: 'Bills', href: '/bills', Icon: FileText },
+    { name: 'Sales', href: '/bills', Icon: FileText },
     { name: 'Prices', href: '/prices', Icon: Tags },
     { name: 'Reports', href: '/reports', Icon: BarChart3 },
     { name: 'Settings', href: '/settings', Icon: Settings },
 ];
 
-const DOCK = [NAV[0], NAV[2], NAV[3], NAV[7]];
+// Phone bottom bar: Home, Repairs, Retailers, Stock (Prices is a tab inside Stock)
+const DOCK = [NAV[0], NAV[1], NAV[3], NAV[2]];
+// Pages that light up another page's tab in the bottom bar
+const DOCK_OF = { '/prices': '/stock' };
 
 // Computer top bar order
-const TOP_NAV = ['Home', 'Repairs', 'Bills', 'Retailers', 'Suppliers', 'Stock', 'Prices', 'Money', 'Reports', 'Settings']
+const TOP_NAV = ['Home', 'Repairs', 'Sales', 'Retailers', 'Suppliers', 'Stock', 'Prices', 'Money', 'Reports', 'Settings']
     .map((n) => NAV.find((x) => x.name === n));
 
 // Full-screen forms: no bottom bar, so the Save button can stay at the bottom.
@@ -90,7 +93,7 @@ export default function AppLayout({ children, onLogout }) {
 
             {/* Bottom bar + quick actions (phone) */}
             {!isForm && (
-                <BottomBar tabs={DOCK} activeHref={DOCK.find((t) => isActive(location.pathname, t.href))?.href}
+                <BottomBar tabs={DOCK} activeHref={DOCK_OF[location.pathname] || DOCK.find((t) => isActive(location.pathname, t.href))?.href}
                     quickActions={QUICK_ACTIONS} open={fabOpen} setOpen={setFabOpen} onPick={navigate} />
             )}
         </div>
