@@ -205,8 +205,10 @@
   }
 }
 
-/* Toasts in the app's own colours (sonner reads these names) */
-[data-sonner-toaster][data-sonner-theme] {
+/* Toasts in the app's own colours and font (sonner reads these names). ":root" in front,
+   because sonner adds its own later than this file. */
+:root [data-sonner-toaster][data-sonner-theme] {
+  font-family: inherit;
   --normal-bg: hsl(var(--popover));
   --normal-text: hsl(var(--foreground));
   --normal-border: transparent;
