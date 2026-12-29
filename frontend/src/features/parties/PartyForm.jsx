@@ -39,19 +39,26 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved }) 
             <DialogContent className="sm:max-w-md">
                 <DialogHeader><DialogTitle>{party ? 'Edit' : 'New'} {type}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                    <Field label={type === 'retailer' ? 'Shop name' : 'Name'}><Input value={f.name} onChange={set('name')} autoFocus /></Field>
-                    {type === 'retailer' && <Field label="Owner name" hint="Optional."><Input value={f.owner} onChange={set('owner')} /></Field>}
-                    <Field label="Mobile"><Input value={f.mobile} onChange={set('mobile')} inputMode="tel" /></Field>
-                    <Field label="Address"><Input value={f.address} onChange={set('address')} /></Field>
+                    {/* Retailer: shop and owner side by side; supplier: just the name */}
+                    {isRetailer ? (
+                        <div className="grid grid-cols-2 gap-2.5">
+                            <Field label="Shop name"><Input value={f.name} onChange={set('name')} autoFocus /></Field>
+                            <Field label="Owner (optional)"><Input value={f.owner} onChange={set('owner')} /></Field>
+                        </div>
+                    ) : <Field label="Name"><Input value={f.name} onChange={set('name')} autoFocus /></Field>}
+                    <div className="grid grid-cols-2 gap-2.5">
+                        <Field label="Mobile"><Input value={f.mobile} onChange={set('mobile')} inputMode="tel" /></Field>
+                        <Field label="Address"><Input value={f.address} onChange={set('address')} /></Field>
+                    </div>
                     {!party && (
-                        <Field label="Opening balance" hint={type === 'retailer' ? 'What this retailer already owes you.' : 'What you already owe this supplier.'}>
+                        <Field label="Opening balance" hint={isRetailer ? 'What they already owe you.' : 'What you already owe them.'}>
                             <AmountInput value={f.opening} onChange={(v) => setF({ ...f, opening: v })} />
                         </Field>
                     )}
                     <Button loading={save.isPending} className="w-full" disabled={!f.name.trim() || Number.isNaN(toPaise(f.opening)) || save.isPending} onClick={() => save.mutate(body())}>Save</Button>
                     {party && (
-                        <div className="border-t border-border pt-4 mt-2 space-y-3">
-                            <Field label="Opening balance" hint="Entered wrong? Correct it here. The ledger keeps the old entry and adds a correction.">
+                        <div className="border-t border-border pt-3 mt-1 space-y-3">
+                            <Field label="Opening balance" hint="Wrong? Correct it. The old entry stays in the ledger.">
                                 <div className="flex gap-2">
                                     <AmountInput value={fix} onChange={setFix} />
                                     <Button loading={fixOpening.isPending} variant="outline" onClick={askFix}
@@ -62,8 +69,7 @@ export default function PartyForm({ open, onOpenChange, type, party, onSaved }) 
                                 <Button loading={setActive.isPending} variant="outline" className="w-full" disabled={setActive.isPending || (!inactive && party.balance !== 0)}
                                     onClick={() => setActive.mutate()}>{inactive ? 'Make active again' : 'Make inactive'}</Button>
                                 <p className="text-xs text-muted-foreground mt-1">
-                                    {!inactive && party.balance !== 0 ? 'The balance must be zero before making it inactive. ' : ''}
-                                    Inactive {type}s are hidden from lists and pickers. Their ledger stays.
+                                    {!inactive && party.balance !== 0 ? 'Balance must be zero first. ' : ''}Hidden from lists; the ledger stays.
                                 </p>
                             </div>
                         </div>

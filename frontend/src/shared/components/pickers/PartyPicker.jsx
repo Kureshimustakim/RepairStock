@@ -30,14 +30,16 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
                 <DialogHeader><DialogTitle>Choose {label}</DialogTitle></DialogHeader>
                 {adding ? (
                     <div className="space-y-3">
-                        <Field label={type === 'retailer' ? 'Shop name' : 'Name'}>
-                            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus />
-                        </Field>
-                        {isRetailer && (
-                            <Field label="Owner name" hint="Optional.">
-                                <Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} />
+                        <div className={isRetailer ? 'grid grid-cols-2 gap-2.5' : undefined}>
+                            <Field label={isRetailer ? 'Shop name' : 'Name'}>
+                                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus />
                             </Field>
-                        )}
+                            {isRetailer && (
+                                <Field label="Owner (optional)">
+                                    <Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} />
+                                </Field>
+                            )}
+                        </div>
                         <Field label="Mobile">
                             <Input value={form.mobile} inputMode="tel" onChange={(e) => setForm({ ...form, mobile: e.target.value })} />
                         </Field>
