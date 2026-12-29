@@ -10,7 +10,6 @@ import { rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 
-const STATUS = [['', 'All'], ['active', 'Active'], ['cancelled', 'Cancelled']];
 
 /** Every sale bill and purchase, with search by bill number or name. */
 /** inSplit: shown beside a bill on a computer (simple rows, chosen row lit).
@@ -22,7 +21,8 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
     const [q, setQ] = useState('');
     const [from, setFrom] = useState(() => params.get('from') || '');
     const [to, setTo] = useState(() => params.get('to') || '');
-    const [status, setStatus] = useState('');
+    // Opens on active bills; the Cancelled chip switches to the cancelled ones
+    const [status, setStatus] = useState('active');
     const dq = useDebounced(q);
     const isSale = tab === 'sales';
     const path = isSale ? '/sales' : '/purchases';
@@ -45,12 +45,12 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
             <PageHeader title="Sales & purchases" subtitle={totals ? `${totals.count} ${isSale ? 'sales' : 'purchases'} · ${rupee(totals.total)}` : ' '}
                 actions={<Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'Sale' : 'Purchase'}</Button>} />
             <StickyTop className="space-y-3 -mb-1">
-            {/* Sales / Purchases, then the status, on one row */}
+            {/* Sales / Purchases, then Cancelled, on one row */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 <Chip active={isSale} onClick={() => navigate('/bills', { replace: true })}>Sales</Chip>
                 <Chip active={!isSale} onClick={() => navigate('/bills?tab=purchases', { replace: true })}>Purchases</Chip>
                 <span aria-hidden="true" className="w-px h-5 bg-border mx-1 flex-shrink-0" />
-                {STATUS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setStatus(key)}>{label}</Chip>)}
+                <Chip active={status === 'cancelled'} onClick={() => setStatus(status === 'cancelled' ? 'active' : 'cancelled')}>Cancelled</Chip>
             </div>
             <div className="flex gap-2">
                 <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder={isSale ? 'Bill number or retailer' : 'Bill number, supplier bill no. or supplier'} /></div>
@@ -67,8 +67,8 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
             </StickyTop>
 
             {isLoading ? <Loading /> : data.length === 0 ? (
-                <Empty icon={FileText} text={q || from || to || status ? 'No bill matches.' : `No ${isSale ? 'sales' : 'purchases'} yet.`}>
-                    {!(q || from || to || status) && <Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'New sale' : 'New purchase'}</Button>}
+                <Empty icon={FileText} text={q || from || to || status === 'cancelled' ? 'No bill matches.' : `No ${isSale ? 'sales' : 'purchases'} yet.`}>
+                    {!(q || from || to || status === 'cancelled') && <Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'New sale' : 'New purchase'}</Button>}
                 </Empty>
             ) : desktop && !inSplit ? (
                 <div className="bg-card border border-border rounded-2xl overflow-hidden">

@@ -127,7 +127,7 @@ export default function Stock() {
                     </div>
                 )}
                 {tab === 'stock' && (
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="hidden lg:flex items-center gap-2 flex-shrink-0">
                         <div className="flex rounded-xl border border-border overflow-hidden bg-card">
                             <button aria-label="List view" aria-pressed={view === 'list'} onClick={() => setView('list')} className={iconBtn(view === 'list')}><LayoutList size={17} aria-hidden="true" /></button>
                             <button aria-label="Table view" aria-pressed={view === 'table'} onClick={() => setView('table')} className={iconBtn(view === 'table')}><Table2 size={17} aria-hidden="true" /></button>
@@ -173,9 +173,9 @@ export default function Stock() {
                                             {[row.company, row.model_name].filter(Boolean).join(' ')}
                                             <span className="font-normal text-ink-2"> · {partTypeLabel(meta, row.part_type)}</span>
                                         </span>
-                                        <span className="block text-[13px] text-muted-foreground truncate tabular-nums">
-                                            {[row.mark, row.quality, `Avg ${rupee(row.avg_cost)}`, `Value ${rupee(row.total_cost)}`].filter(Boolean).join(' · ')}
-                                        </span>
+                                        {(row.mark || row.quality) && (
+                                            <span className="block text-[13px] text-muted-foreground truncate">{[row.mark, row.quality].filter(Boolean).join(' · ')}</span>
+                                        )}
                                     </span>
                                     <span className="flex-shrink-0"><Count row={row} /></span>
                                 </button>
@@ -251,6 +251,18 @@ export default function Stock() {
                                 {SORT_OPTIONS.map(([value, label]) => (
                                     <Chip key={value} active={sortValue === value} onClick={() => { const [by, dir] = value.split(':'); setSort({ by, desc: dir === 'desc' }); }}>{label}</Chip>
                                 ))}
+                            </div>
+                        </div>
+                        {/* Phone only: the computer has these in the bar */}
+                        <div className="lg:hidden">
+                            <p className={filterLabel}>View</p>
+                            <div className="flex flex-wrap gap-1.5">
+                                <Chip active={view === 'list'} onClick={() => setView('list')}>List</Chip>
+                                <Chip active={view === 'table'} onClick={() => setView('table')}>Table with cost</Chip>
+                                <button onClick={exportCsv} disabled={!rows.length}
+                                    className="pressable h-8 px-3 rounded-full border border-border bg-card text-[13px] font-medium flex items-center gap-1.5 hover:bg-muted disabled:text-placeholder">
+                                    <Download size={14} aria-hidden="true" /> Export CSV
+                                </button>
                             </div>
                         </div>
                     </div>

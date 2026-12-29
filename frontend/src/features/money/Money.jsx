@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeftRight, Banknote, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-react';
+import { ArrowLeftRight, Banknote, ChevronDown, ReceiptIndianRupee, Truck, Wallet, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
@@ -160,6 +160,38 @@ function Figure({ value, tone, strong }) {
     );
 }
 
+/** Phone: Cash and GPay balances side by side in one card; opening, in and out on tap. */
+function PhoneBalances({ summary }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <Card title={<span className="flex items-center gap-2"><Wallet size={18} className="text-ink-2" aria-hidden="true" /> Cash and GPay</span>}
+            action={<button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+                className="-my-2 -mr-2 h-9 px-2 rounded-lg text-[13px] font-medium text-primary inline-flex items-center gap-0.5 hover:bg-primary-soft">
+                {open ? 'Hide' : 'Details'} <ChevronDown size={15} className={cn('transition-transform', open && 'rotate-180')} aria-hidden="true" />
+            </button>}>
+            <div className="grid grid-cols-2 gap-2">
+                {['cash', 'gpay'].map((m) => {
+                    const x = summary.modes[m];
+                    return (
+                        <div key={m} className="rounded-xl bg-muted px-3 py-2.5">
+                            <p className="text-xs text-ink-2 font-medium">{MODE_LABEL[m]}</p>
+                            <p className={cn('text-[22px] leading-7 font-semibold tabular-nums', balanceClass(x.balance), x.balance === 0 && 'text-muted-foreground')}>{rupee(x.balance)}</p>
+                            {x.balance < 0 && <p className="text-xs text-destructive">Below zero</p>}
+                            {open && (
+                                <div className="mt-2 pt-2 border-t border-border grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[13px]">
+                                    <span className="text-ink-2">Opening</span><Figure value={x.opening} tone={balanceClass(x.opening)} />
+                                    <span className="text-ink-2">In</span><Figure value={x.in} tone="text-success" />
+                                    <span className="text-ink-2">Out</span><Figure value={x.out} />
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </Card>
+    );
+}
+
 const ACTIONS = [
     ['supplier', 'Pay supplier', Truck], ['expense', 'Expense', ReceiptIndianRupee],
     ['owner', 'Owner money', Wallet], ['transfer', 'Transfer', ArrowLeftRight],
@@ -177,6 +209,7 @@ export default function Money() {
     const [ownerOpen, setOwnerOpen] = useState(false);
     const [transferOpen, setTransferOpen] = useState(false);
     const desktop = useIsDesktop();
+    const [daysOpen, setDaysOpen] = useState(false); // phone: By day starts folded
     const what = (p) => p.category || PURPOSE[p.purpose] || p.purpose;
     const { rows: sorted, th } = useSort(payments, {
         date: (p) => p.date, what: (p) => what(p).toLowerCase(), party: (p) => (p.party_name || '').toLowerCase(),
@@ -214,7 +247,7 @@ export default function Money() {
             <DateRangeField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} title="Dates" />
             <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-5 lg:items-start">
             <div className="space-y-3 lg:space-y-4 lg:sticky lg:top-0">
-            {isError && !summary ? <LoadError onRetry={refetch} text="Couldn't load Cash and GPay." /> : isLoading || !summary ? <Loading /> : (
+            {isError && !summary ? <LoadError onRetry={refetch} text="Couldn't load Cash and GPay." /> : isLoading || !summary ? <Loading /> : !desktop ? <PhoneBalances summary={summary} /> : (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                     {['cash', 'gpay'].map((m) => {
                         const s = summary.modes[m];
@@ -236,7 +269,13 @@ export default function Money() {
                 </div>
             )}
             {summary?.days?.length > 0 && (
-                <Card title="By day">
+                <Card title="By day" className={!desktop && !daysOpen ? "pb-1" : undefined} action={!desktop && (
+                    <button type="button" onClick={() => setDaysOpen((v) => !v)} aria-expanded={daysOpen}
+                        className="-my-2 -mr-2 h-9 px-2 rounded-lg text-[13px] font-medium text-primary inline-flex items-center gap-0.5 hover:bg-primary-soft">
+                        {daysOpen ? 'Hide' : `Show ${summary.days.length} ${summary.days.length === 1 ? 'day' : 'days'}`} <ChevronDown size={15} className={cn('transition-transform', daysOpen && 'rotate-180')} aria-hidden="true" />
+                    </button>
+                )}>
+                    {(desktop || daysOpen) && (
                     <div className="-mx-4 lg:-mx-5 -mb-4 lg:-mb-5 overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-muted text-[13px] text-ink-2">
@@ -262,6 +301,7 @@ export default function Money() {
                             </tbody>
                         </table>
                     </div>
+                    )}
                 </Card>
             )}
             </div>

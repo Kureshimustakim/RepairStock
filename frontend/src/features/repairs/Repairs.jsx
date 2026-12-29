@@ -48,7 +48,8 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
             ) : <>
             <StickyTop className="space-y-3 mb-1">
                 <SearchBox value={q} onChange={setQ} placeholder="Token, name, phone or model" />
-                <div className={cn('flex gap-1.5 pb-1 overflow-x-auto', inSplit && 'lg:hidden')}>
+                {/* The right edge fades on the phone: more chips scroll in from there */}
+                <div className={cn('flex gap-1.5 pb-1 pr-6 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] lg:pr-0 lg:[mask-image:none]', inSplit && 'lg:hidden')}>
                     {FILTERS.map(([key, label]) => <Chip key={key} active={status === key} onClick={() => setParams({ status: key })}>{label}</Chip>)}
                 </div>
                 {/* Computer, beside the details: all filters on one line */}
