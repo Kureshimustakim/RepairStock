@@ -169,11 +169,11 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                         )}
                     </p>
                     <Fold open={estimateText !== null}>
-                        <div className="flex gap-2 pt-1">
-                            <AmountInput value={estimateText ?? ''} onChange={setEstimateText} />
-                            <Button variant="outline" className="h-10" disabled={Number.isNaN(toPaise(estimateText))} onClick={saveEstimate}>Save</Button>
-                            <Button variant="ghost" className="h-10" onClick={() => setEstimateText(null)}>Cancel</Button>
-                        </div>
+                        <form className="flex gap-2 pt-1" onSubmit={(e) => { e.preventDefault(); saveEstimate(); }}>
+                            <AmountInput value={estimateText ?? ''} onChange={setEstimateText} autoFocus aria-label="Estimated amount" />
+                            <Button type="submit" variant="outline" className="h-10" disabled={Number.isNaN(toPaise(estimateText))}>Save</Button>
+                            <Button type="button" variant="ghost" className="h-10" onClick={() => setEstimateText(null)}>Cancel</Button>
+                        </form>
                     </Fold>
                 </div>
             </Card>
@@ -190,10 +190,10 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                             </button>
                         ))}
                     </div>
-                    <div className="flex gap-2 mt-3">
-                        <Input value={note ?? savedNote ?? ''} onChange={(e) => setNote(e.target.value)} placeholder="Note (e.g. waiting for part)" aria-label="Note" />
-                        <Button variant="outline" className="h-10" disabled={note === null || update.isPending} onClick={saveNote}>Save</Button>
-                    </div>
+                    <form className="flex gap-2 mt-3" onSubmit={(e) => { e.preventDefault(); saveNote(); }}>
+                        <Input value={note ?? savedNote ?? ''} onChange={(e) => setNote(e.target.value)} placeholder="Note (e.g. waiting for part)" aria-label="Note" enterKeyHint="done" />
+                        <Button type="submit" variant="outline" className="h-10" disabled={note === null || update.isPending}>Save</Button>
+                    </form>
                     {/* Only once Ready is really saved */}
                     <Fold open={r.status === 'ready'} className="pt-3">
                         <Button className="w-full h-10" onClick={() => openWhatsApp(r.customer_phone, readyMessage(r, shop))} disabled={!r.customer_phone}>
