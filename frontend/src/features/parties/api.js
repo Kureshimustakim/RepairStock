@@ -18,12 +18,13 @@ export const useParty = (type, id) => useQuery({
     queryKey: [partyPath(type), id], queryFn: () => get(`${partyPath(type)}/${id}`), enabled: !!id,
 });
 
-/** show: 'all', 'due' (only with a balance) or 'inactive'. */
+/** show: 'all', 'due' (only with a balance) or 'inactive'. Retailers also get
+ * last_at, the time of their newest entry, for the Most recent sort. */
 export function useParties(type, { q, show }) {
     const path = partyPath(type);
     return useQuery({
         queryKey: [path, q, show],
-        queryFn: () => get(path, { q, with_balance: show === 'due', inactive: show === 'inactive' }),
+        queryFn: () => get(path, { q, with_balance: show === 'due', inactive: show === 'inactive', last_entry: type === 'retailer' }),
     });
 }
 

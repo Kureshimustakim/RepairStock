@@ -60,10 +60,10 @@ export default function NewRepair() {
                     <p className="hidden lg:block text-base font-semibold">Phone</p>
                     <Field label="Phone model"><Input value={f.phone_model} onChange={set('phone_model')} placeholder="e.g. Vivo Y200" /></Field>
                     <Field label="Problem"><Textarea value={f.problem} onChange={set('problem')} rows={2} placeholder="e.g. Display broken" /></Field>
-                    <Field label="Estimated amount (optional)" hint="What you told the customer. Printed on the slip. Final amount is decided at delivery.">
+                    <Field label="Estimated amount (optional)" hint="Printed on the slip.">
                         <AmountInput value={f.estimate} onChange={(v) => setF((x) => ({ ...x, estimate: v }))} />
                     </Field>
-                    <Field label="Phone password (optional)" hint="Kept hidden. Never printed or sent.">
+                    <Field label="Phone password (optional)" hint="Never printed or sent.">
                         <Input value={f.password} onChange={set('password')} autoComplete="off" />
                     </Field>
                     </div>

@@ -12,8 +12,8 @@ def make_router(party_type: str) -> APIRouter:
     router = APIRouter(dependencies=[Depends(deps.get_owner)])
 
     @router.get("")
-    async def list_parties(q: str = "", with_balance: bool = False, inactive: bool = False):
-        return await service.list_parties(db_manager.db, party_type, q, with_balance, inactive)
+    async def list_parties(q: str = "", with_balance: bool = False, inactive: bool = False, last_entry: bool = False):
+        return await service.list_parties(db_manager.db, party_type, q, with_balance, inactive, last_entry)
 
     @router.post("")
     async def add_party(body: PartyIn):

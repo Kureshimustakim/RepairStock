@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Store, Truck } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -8,6 +8,14 @@ import { rupee } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import PartyForm from '@/features/parties/PartyForm';
 import { partyPath, useParties } from '@/features/parties/api';
+
+// Retailers: the order of the list, remembered on this phone
+const SORT_KEY = 'retailers-sort';
+const SORTS = [['recent', 'Most recent'], ['name', 'A–Z'], ['balance', 'Highest balance']];
+const savedSort = () => {
+    const v = localStorage.getItem(SORT_KEY);
+    return SORTS.some(([key]) => key === v) ? v : 'recent';
+};
 
 /** inSplit: shown beside the ledger on a computer (chosen row lit). */
 export default function Parties({ type, selectedId, inSplit = false }) {
@@ -22,6 +30,13 @@ export default function Parties({ type, selectedId, inSplit = false }) {
     const total = data.reduce((sum, p) => sum + p.balance, 0);
     const isRetailer = type === 'retailer';
     const title = isRetailer ? 'Retailers' : 'Suppliers';
+    const [sort, setSortState] = useState(savedSort);
+    const setSort = (v) => { localStorage.setItem(SORT_KEY, v); setSortState(v); };
+    // The server sends them A–Z; equal ones stay in that order
+    const rows = useMemo(() => {
+        if (!isRetailer || sort === 'name') return data;
+        return [...data].sort(sort === 'balance' ? (a, b) => b.balance - a.balance : (a, b) => (b.last_at || '').localeCompare(a.last_at || ''));
+    }, [data, isRetailer, sort]);
 
     return (
         <div>
@@ -34,13 +49,19 @@ export default function Parties({ type, selectedId, inSplit = false }) {
                     <Chip active={onlyDue} onClick={() => setShow('due')}>With balance</Chip>
                     <Chip active={show === 'inactive'} onClick={() => setShow('inactive')}>Inactive</Chip>
                 </div>
+                {isRetailer && (
+                    <div className="flex items-center gap-1.5" role="group" aria-label="Sort retailers">
+                        <span className="text-[13px] text-muted-foreground mr-0.5">Sort</span>
+                        {SORTS.map(([key, label]) => <Chip key={key} active={sort === key} onClick={() => setSort(key)}>{label}</Chip>)}
+                    </div>
+                )}
             </StickyTop>
             {isError && !data.length ? <LoadError onRetry={refetch} /> : isLoading ? <Loading /> : data.length === 0 ? <Empty icon={type === 'retailer' ? Store : Truck}
                 text={q ? 'Nobody matches your search.' : show === 'inactive' ? `No inactive ${title.toLowerCase()}.` : show === 'due' ? 'Nobody has a balance.' : `No ${title.toLowerCase()} yet.`}>
                 {!q && show === 'all' && <Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Add {type}</Button>}
             </Empty> : (
                 <div className="bg-card border border-border rounded-2xl divide-y divide-border">
-                    {data.map((p) => (
+                    {rows.map((p) => (
                         <button key={p.id} onClick={() => navigate(`${path}/${p.id}`, { replace: inSplit && !!selectedId })} aria-current={p.id === selectedId ? 'true' : undefined}
                             className={cn('item-in w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2.5 lg:py-3 text-left transition-colors first:rounded-t-2xl last:rounded-b-2xl',
                                 p.id === selectedId ? 'bg-primary-soft' : 'hover:bg-muted/60 active:bg-muted')}>

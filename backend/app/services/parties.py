@@ -33,8 +33,10 @@ async def create_party(db, party_type: str, body: PartyIn, session=None) -> dict
     return doc
 
 
-async def list_parties(db, party_type: str, q: str, with_balance: bool, inactive: bool):
-    """Active parties; inactive=true lists only the inactive ones."""
+async def list_parties(db, party_type: str, q: str, with_balance: bool, inactive: bool, last_entry: bool = False):
+    """Active parties; inactive=true lists only the inactive ones.
+    last_entry=true adds last_at: when the newest ledger entry was made
+    (or when the party was added, if it has none), to sort by most recent."""
     query = {"active": False} if inactive else {"active": {"$ne": False}}
     if q:
         query["$or"] = [
@@ -45,7 +47,15 @@ async def list_parties(db, party_type: str, q: str, with_balance: bool, inactive
     if with_balance:
         query["balance"] = {"$ne": 0}
     coll = ledger.party_collection(db, party_type)
-    return [p async for p in coll.find(query, {"_id": 0, "name_key": 0}).sort("name_key", 1).limit(1000)]
+    parties = [p async for p in coll.find(query, {"_id": 0, "name_key": 0}).sort("name_key", 1).limit(1000)]
+    if last_entry and parties:
+        last = {row["_id"]: row["last_at"] async for row in db.ledger_lines.aggregate([
+            {"$match": {"party_id": {"$in": [p["id"] for p in parties]}}},
+            {"$group": {"_id": "$party_id", "last_at": {"$max": "$created_at"}}},
+        ])}
+        for p in parties:
+            p["last_at"] = last.get(p["id"]) or p.get("created_at") or ""
+    return parties
 
 
 async def add_party(db, party_type: str, body: PartyIn):

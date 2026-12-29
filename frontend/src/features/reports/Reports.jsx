@@ -44,7 +44,7 @@ function Tiles({ tab, pick }) {
 }
 
 const TABS = [
-    ['outstanding', 'Outstanding'], ['stock-value', 'Stock value'], ['loss', 'Loss'], ['expenses', 'Expenses'],
+    ['stock-value', 'Stock value'], ['outstanding', 'Outstanding'], ['loss', 'Loss'], ['expenses', 'Expenses'],
     ['low-stock', 'Low stock'], ['ledgers', 'Ledgers'], ['money', 'Money'],
 ];
 const LINKS = ['ledgers', 'money'];
@@ -174,7 +174,7 @@ function LowStock() {
 export default function Reports() {
     const navigate = useNavigate();
     const desktop = useIsDesktop();
-    const [tab, setTab] = useState('outstanding');
+    const [tab, setTab] = useState('stock-value');
     const pick = (key) => {
         if (key === 'ledgers') navigate('/retailers');
         else if (key === 'money') navigate('/money');

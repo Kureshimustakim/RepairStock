@@ -27,3 +27,22 @@ def test_owner_name_saved_edited_and_searchable(api):
 
     # The same shop name is still not allowed twice, even with another owner.
     api.post("/retailers", {"name": "Krishna Mobile Point", "owner_name": "Someone Else"}, expect=400)
+
+
+def test_last_entry_time_for_most_recent_sort(api):
+    first = api.post("/retailers", {"name": "Recent One"})
+    second = api.post("/retailers", {"name": "Recent Two"})
+
+    def last_at():
+        return {r["id"]: r["last_at"] for r in api.get("/retailers", params={"last_entry": "true"})}
+    before = last_at()
+    assert before[second["id"]] > before[first["id"]]  # no entries yet: the date added
+
+    # A new ledger entry makes the older retailer the most recent one.
+    api.put(f"/retailers/{first['id']}/opening", {"opening_balance": 5000})
+    after = last_at()
+    assert after[first["id"]] == max(after.values())
+    assert after[second["id"]] == before[second["id"]]
+
+    # Only sent when asked for.
+    assert "last_at" not in api.get("/retailers")[0]
