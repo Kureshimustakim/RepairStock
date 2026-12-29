@@ -9,7 +9,8 @@ import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
 import { GlobalSearch } from './GlobalSearch';
 
-// Pages always shown on a small laptop; the rest go under "More" below 1280px.
+// The six pages used every day; the rest (Suppliers, Prices, Reports) are under "More".
+// Settings is in the shop menu on the right.
 const ALWAYS = ['Home', 'Repairs', 'Sales', 'Retailers', 'Stock', 'Money'];
 
 // Esc on an item beside its list goes back to the list
@@ -96,11 +97,11 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
             <nav aria-label="Main" className="flex items-center gap-0.5 p-1 rounded-full bg-card shadow-sm min-w-0">
                 {nav.map(({ name, href }) => (
                     <Link key={href} to={href} replace aria-current={isActive(pathname, href) ? 'page' : undefined}
-                        className={cn(pill(isActive(pathname, href)), !ALWAYS.includes(name) && 'hidden xl:flex')}>
+                        className={cn(pill(isActive(pathname, href)), !ALWAYS.includes(name) && 'hidden')}>
                         {name}
                     </Link>
                 ))}
-                <div ref={more.box} className="relative xl:hidden">
+                <div ref={more.box} className="relative">
                     <button onClick={() => more.setOpen((v) => !v)} aria-expanded={more.open} className={pill(!!extraOn)}>
                         {extraOn ? extraOn.name : 'More'} <ChevronDown size={15} className={cn('transition-transform', more.open && 'rotate-180')} />
                     </button>

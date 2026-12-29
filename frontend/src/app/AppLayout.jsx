@@ -46,7 +46,7 @@ const DOCK = [NAV[0], NAV[1], NAV[3], NAV[2]];
 const DOCK_OF = { '/prices': '/stock' };
 
 // Computer top bar order
-const TOP_NAV = ['Home', 'Repairs', 'Sales', 'Retailers', 'Suppliers', 'Stock', 'Prices', 'Money', 'Reports', 'Settings']
+const TOP_NAV = ['Home', 'Repairs', 'Sales', 'Retailers', 'Stock', 'Money', 'Suppliers', 'Prices', 'Reports']
     .map((n) => NAV.find((x) => x.name === n));
 
 // Full-screen forms: no bottom bar, so the Save button can stay at the bottom.

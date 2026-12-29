@@ -1,4 +1,4 @@
-/** Home on a computer: a hero card with today's money, the week as seven day
+/** Home on a computer: a hero card with today's money, the last 7 days as day
  * cards with a ring, then cards for phones, today's sales, money to collect,
  * Cash and GPay and low stock. The phone keeps its own Home (Home.jsx). */
 import { Link } from 'react-router-dom';

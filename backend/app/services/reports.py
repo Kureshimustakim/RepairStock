@@ -43,11 +43,10 @@ async def home(db):
 
 
 async def week(db):
-    """This week, Monday to Sunday: phones received and delivered and money
+    """The last 7 days, ending today: phones received and delivered and money
     taken in each day, plus today's money in by kind (Home hero and week strip)."""
     now = date.fromisoformat(today())
-    monday = now - timedelta(days=now.weekday())
-    days = [(monday + timedelta(days=i)).isoformat() for i in range(7)]
+    days = [(now - timedelta(days=6 - i)).isoformat() for i in range(7)]
     out = {d: {"date": d, "received": 0, "delivered": 0, "money_in": 0} for d in days}
     span = {"$gte": days[0], "$lte": days[-1]}
     async for r in db.repairs.find({"date": span}, {"_id": 0, "date": 1}):

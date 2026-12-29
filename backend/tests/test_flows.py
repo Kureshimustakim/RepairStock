@@ -71,7 +71,7 @@ def test_sale_updates_stock_ledger_and_cash(api, setup):
 def test_home_week_counts_todays_money(api, setup):
     home = api.get("/reports/home")
     days = [d["date"] for d in home["week"]]
-    assert len(days) == 7 and home["date"] in days  # Monday to Sunday of this week
+    assert len(days) == 7 and days[-1] == home["date"]  # the last 7 days, ending today
     today_row = next(d for d in home["week"] if d["date"] == home["date"])
     assert home["today_in"]["sale"] >= 500 * R  # the paid part of the sale above
     assert today_row["money_in"] == sum(home["today_in"].values())
