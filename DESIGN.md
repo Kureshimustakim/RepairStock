@@ -115,8 +115,9 @@ screen should not need its own version.
   `truncate`, so the table never grows out of its card.
 - **Details of an entry** (`EntrySheet`): tap the entry. Cancel is in there, away from the
   amounts, and asks once more.
-- **Pop-ups** (`ui/dialog.jsx`): a sheet from below on the phone (swipe down to close), a
-  window in the middle on a computer.
+- **Pop-ups** (`ui/dialog.jsx`): a sheet from below on the phone, a window in the middle on
+  a computer. Swipe the sheet down to close it: from anywhere, or only from its title when
+  it has a field in it, so nothing typed is lost by a slip.
 - **Badges** (`Badge`, `StatusBadge`, `StockLevel`): always a word, never only a colour:
   "3 Low", "0 Out". Received and Delivered neutral, In repair orange, Ready and Paid green,
   Returned red. Cancelled is neutral in a list and red on the bill itself.

@@ -9,6 +9,7 @@ Actions run number), shown at the bottom of the login page.
 - The main number of a page stands on a dark card; thin bars and rings show the shares.
 - Cancel of a payment, an expense or another entry moved into its details: tap the entry, then Cancel at the bottom. It is no longer a small red button in every row.
 - Pages, menus, lists and pop-ups open and close with one short, soft movement. A new page can be tapped at once. The phone's "reduce motion" setting is respected.
+- Phone: details that come up from below close with a swipe down from anywhere, not only from their title. A form still closes only from its title.
 - Going back to a list returns to the place where you were.
 - While a page loads it shows its own shape in grey, so nothing jumps when the data comes. What could not be loaded says so in its place, with Retry.
 - A saved bill, payment or delivery shows a green tick.
