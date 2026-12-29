@@ -80,10 +80,10 @@ export default function PartyLedger({ type }) {
                 <p className="text-[13px] font-medium text-ink-2">{isRetailer ? (party.balance >= 0 ? 'Owes you' : 'You owe (advance)') : (party.balance >= 0 ? 'You owe' : 'Advance paid')}</p>
                 <p className={cn('text-[30px] leading-9 font-bold tabular-nums tracking-[-0.02em] mt-0.5', party.balance === 0 && 'text-muted-foreground', party.balance < 0 && 'text-success')}>{rupee(Math.abs(party.balance))}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
-                    <Button onClick={() => navigate(`${isRetailer ? '/payments/receive' : '/payments/pay-supplier'}?party=${party.id}`)}>
+                    <Button onClick={() => navigate(`${isRetailer ? '/payments/receive' : '/payments/pay-supplier'}?party=${party.id}`, { state: { party } })}>
                         <IndianRupee className="w-4 h-4 mr-1" /> {isRetailer ? 'Receive' : 'Pay'}
                     </Button>
-                    <Button variant="outline" onClick={() => navigate(`${isRetailer ? '/sales/new' : '/purchases/new'}?party=${party.id}`)}>
+                    <Button variant="outline" onClick={() => navigate(`${isRetailer ? '/sales/new' : '/purchases/new'}?party=${party.id}`, { state: { party } })}>
                         <Plus className="w-4 h-4 mr-1" /> {isRetailer ? 'New sale' : 'Purchase'}
                     </Button>
                     {isRetailer && <Button variant="outline" onClick={sendStatement} disabled={!party.mobile}><MessageCircle className="w-4 h-4 mr-1" /> WhatsApp</Button>}

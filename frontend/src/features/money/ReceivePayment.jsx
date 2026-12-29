@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -19,7 +19,10 @@ export default function ReceivePayment({ type }) {
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const { data: shop } = useShop();
-    const [party, setParty] = useState(null);
+    // Opened from a retailer / supplier page: show them at once (the page passes them
+    // along), then load them again below for the balance right now.
+    const passed = useLocation().state?.party;
+    const [party, setParty] = useState(() => (passed && passed.id === params.get('party') ? passed : null));
     const [picker, setPicker] = useState(false);
     const [amount, setAmount] = useState('');
     const [mode, setMode] = useState('cash');

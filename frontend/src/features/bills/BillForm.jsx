@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -22,7 +22,10 @@ export default function BillForm({ kind }) {
     const [params] = useSearchParams();
     const isSale = kind === 'sale';
     const partyType = isSale ? 'retailer' : 'supplier';
-    const [party, setParty] = useState(null);
+    // Opened from a retailer / supplier page: show them at once (the page passes them
+    // along), then load them again below for the balance right now.
+    const passed = useLocation().state?.party;
+    const [party, setParty] = useState(() => (passed && passed.id === params.get('party') ? passed : null));
     const [partyPicker, setPartyPicker] = useState(false);
     const [partPicker, setPartPicker] = useState(false);
     const [lines, setLines] = useState([]);
