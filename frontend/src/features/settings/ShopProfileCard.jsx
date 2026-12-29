@@ -41,7 +41,7 @@ export function initials(name) {
 export function Logo({ src, name, size = 'w-16 h-16 text-xl' }) {
     return src
         ? <img src={src} alt="Logo" className={cn(size, 'rounded-full object-cover border border-border bg-white flex-shrink-0')} />
-        : <div className={cn(size, 'rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center flex-shrink-0')}>{initials(name)}</div>;
+        : <div className={cn(size, 'rounded-full bg-hero text-brand font-semibold flex items-center justify-center flex-shrink-0')}>{initials(name)}</div>;
 }
 
 /** Shop profile like a phone's account card: tap to see details, pen to edit. */
@@ -67,22 +67,22 @@ export function ShopProfileCard() {
     const startEdit = (e) => { e.stopPropagation(); setOpen(true); setF({ ...shop }); };
 
     return (
-        <div className="rounded-3xl bg-card border border-border shadow-sm overflow-hidden">
-            <button type="button" onClick={() => { if (!f) setOpen(!open); }} className="w-full flex items-center justify-between gap-4 p-4 lg:p-5 text-left">
+        <div className="item-in rounded-2xl bg-card border border-border overflow-hidden">
+            <button type="button" onClick={() => { if (!f) setOpen(!open); }} aria-expanded={open} className={cn('w-full flex items-center justify-between gap-4 p-4 text-left transition-colors', !f && 'hover:bg-muted active:bg-muted')}>
                 <div className="min-w-0">
-                    <p className="text-lg lg:text-xl font-semibold truncate">{shop.shop_name || 'Your shop'}</p>
+                    <p className="text-lg font-semibold tracking-[-0.01em] truncate">{shop.shop_name || 'Your shop'}</p>
                     <p className="text-sm text-muted-foreground truncate">Shop profile{shop.owner_name ? ` · ${shop.owner_name}` : ''}</p>
                     {missing.length > 0 && <p className="text-xs text-warning mt-1">Add {missing.join(' and ')}</p>}
                 </div>
-                <Logo src={shop.logo} name={shop.shop_name} size="w-12 h-12 text-base lg:w-16 lg:h-16 lg:text-xl" />
+                <Logo src={shop.logo} name={shop.shop_name} size="w-12 h-12 text-base lg:w-14 lg:h-14 lg:text-lg" />
             </button>
 
             {open && !f && (
-                <div className="px-5 pb-5 border-t border-border">
+                <div className="px-4 pb-4 border-t border-border">
                     <div className="flex justify-between items-center pt-3 pb-1">
                         <p className="text-xs text-muted-foreground">Shown on the slip, the receipt and WhatsApp messages.</p>
-                        <button type="button" aria-label="Edit shop profile" onClick={startEdit} className="w-9 h-9 rounded-full hover:bg-muted flex items-center justify-center text-primary">
-                            <Pencil size={18} />
+                        <button type="button" aria-label="Edit shop profile" onClick={startEdit} className="pressable w-9 h-9 rounded-full hover:bg-muted active:bg-muted flex items-center justify-center text-ink-2">
+                            <Pencil size={17} />
                         </button>
                     </div>
                     {PROFILE_FIELDS.map(([key, label]) => (
@@ -95,15 +95,15 @@ export function ShopProfileCard() {
             )}
 
             {f && (
-                <div className="px-5 pb-5 border-t border-border space-y-3 pt-4">
+                <div className="px-4 pb-4 border-t border-border space-y-3 pt-4">
                     <div className="flex items-center gap-3">
                         <button type="button" onClick={() => logoInput.current?.click()} className="relative" aria-label="Change logo">
                             <Logo src={f.logo} name={f.shop_name} />
-                            <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center border-2 border-card"><Pencil size={12} /></span>
+                            <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center border-2 border-card"><Pencil size={12} /></span>
                         </button>
                         <input ref={logoInput} type="file" accept="image/*" className="hidden" onChange={pickLogo} />
                         <div className="text-sm">
-                            <button type="button" className="font-medium text-primary block" onClick={() => logoInput.current?.click()}>{f.logo ? 'Change logo' : 'Add logo'}</button>
+                            <button type="button" className="font-medium text-brand-ink block" onClick={() => logoInput.current?.click()}>{f.logo ? 'Change logo' : 'Add logo'}</button>
                             {f.logo && <button type="button" className="text-muted-foreground" onClick={() => setF({ ...f, logo: null })}>Remove logo</button>}
                         </div>
                     </div>

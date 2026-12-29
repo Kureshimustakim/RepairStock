@@ -51,7 +51,7 @@ function StartingUp({ slow }) {
     return (
         <div className="flex items-center justify-center min-h-dvh bg-background px-6">
             <div className="text-center max-w-xs">
-                <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
+                <Loader2 className="w-12 h-12 animate-spin text-brand-ink mx-auto mb-4" />
                 <p className="text-lg font-bold text-foreground">{slow ? 'Starting up...' : 'Loading RepairStock...'}</p>
                 {slow && <p className="text-sm text-muted-foreground mt-2">The server was asleep. This can take up to a minute the first time today.</p>}
             </div>
@@ -135,7 +135,7 @@ export default function App() {
                         <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
                     </Routes>
                 </BrowserRouter>
-                <Toaster position="top-center" richColors />
+                <Toaster position="top-center" />
             </QueryClientProvider>
             </ErrorBoundary>
         </div>

@@ -13,10 +13,11 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <!-- Light linen status bar (#F7F2EE) with dark icons; the web view
+        <!-- The light page colour with dark icons; AppThemePlugin repaints it
+             when the dark look is on. The web view
              sits below the status bar (capacitor.config.json adjusts margins). -->
-        <item name="android:windowBackground">#F7F2EE</item>
-        <item name="android:statusBarColor">#F7F2EE</item>
+        <item name="android:windowBackground">#F4F5F8</item>
+        <item name="android:statusBarColor">#F4F5F8</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 

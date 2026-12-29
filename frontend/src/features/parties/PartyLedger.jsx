@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight, FileText, IndianRupee, MessageCircle, Pencil, Phone, Plus, Wallet, Wrench, X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Badge, Card, Loading, LoadError, PageHeader } from '@/shared/components';
+import { Badge, Card, CountUp, IconCircle, Loading, LoadError, PageHeader, cardAction } from '@/shared/components';
 import { LEDGER_KIND, MODE_LABEL, rupee, shortDate } from '@/shared/lib/format';
 import { useShop } from '@/shared/api/queries';
 import { partyPath, usePartyLedger } from '@/features/parties/api';
@@ -78,29 +78,31 @@ export default function PartyLedger({ type }) {
             <PageHeader back={path}
                 title={isRetailer ? (
                     <button type="button" onClick={() => setEditing(true)} aria-label={`${party.name}: show details`}
-                        className="max-w-full inline-flex items-center gap-1 rounded-lg text-left hover:text-primary">
+                        className="max-w-full inline-flex items-center gap-1 rounded-lg text-left transition-opacity hover:opacity-70 active:opacity-60">
                         <span className="truncate">{party.name}</span><ChevronDown size={18} className="flex-shrink-0 text-muted-foreground" aria-hidden="true" />
                     </button>
                 ) : party.name}
                 subtitle={[party.active === false && 'Inactive', party.owner_name, party.mobile, party.address].filter(Boolean).join(' · ')}
                 actions={isRetailer ? (
                     <>
-                        <Button variant="outline" size="icon" aria-label="Send account on WhatsApp" title="WhatsApp" onClick={sendStatement} disabled={!party.mobile}><MessageCircle className="w-4 h-4" /></Button>
-                        {party.mobile && <Button variant="outline" size="icon" aria-label={`Call ${party.mobile}`} title="Call" asChild><a href={`tel:${party.mobile}`}><Phone className="w-4 h-4" /></a></Button>}
+                        <Button variant="outline" size="icon" aria-label="Send account on WhatsApp" title="WhatsApp" onClick={sendStatement} disabled={!party.mobile}><MessageCircle aria-hidden="true" /></Button>
+                        {party.mobile && <Button variant="outline" size="icon" aria-label={`Call ${party.mobile}`} title="Call" asChild><a href={`tel:${party.mobile}`}><Phone aria-hidden="true" /></a></Button>}
                     </>
-                ) : <Button variant="outline" size="icon" aria-label="Edit" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /></Button>} />
+                ) : <Button variant="outline" size="icon" aria-label="Edit" onClick={() => setEditing(true)}><Pencil aria-hidden="true" /></Button>} />
 
-            <Card>
-                <p className="text-[13px] font-medium text-ink-2">{isRetailer ? (party.balance >= 0 ? 'Owes you' : 'You owe (advance)') : (party.balance >= 0 ? 'You owe' : 'Advance paid')}</p>
-                <p className={cn('text-[30px] leading-9 font-bold tabular-nums tracking-[-0.02em] mt-0.5', party.balance === 0 && 'text-muted-foreground', party.balance < 0 && 'text-success')}>{rupee(Math.abs(party.balance))}</p>
+            <Card hero>
+                <p className="text-[13px] font-medium text-brand">{isRetailer ? (party.balance >= 0 ? 'Owes you' : 'You owe (advance)') : (party.balance >= 0 ? 'You owe' : 'Advance paid')}</p>
+                <p className={cn('text-[32px] leading-10 font-bold tabular-nums tracking-[-0.025em] mt-0.5', party.balance === 0 && 'text-muted-foreground', party.balance < 0 && 'text-success')}>
+                    <CountUp value={Math.abs(party.balance)} format={rupee} step={100} />
+                </p>
                 <div className={cn('grid grid-cols-2 gap-2 mt-4', !isRetailer && party.mobile && 'sm:grid-cols-3')}>
                     <Button onClick={() => navigate(`${isRetailer ? '/payments/receive' : '/payments/pay-supplier'}?party=${party.id}`, { state: { party } })}>
-                        <IndianRupee className="w-4 h-4 mr-1" /> {isRetailer ? 'Receive' : 'Pay'}
+                        <IndianRupee aria-hidden="true" /> {isRetailer ? 'Receive' : 'Pay'}
                     </Button>
                     <Button variant="outline" onClick={() => navigate(`${isRetailer ? '/sales/new' : '/purchases/new'}?party=${party.id}`, { state: { party } })}>
-                        <Plus className="w-4 h-4 mr-1" /> {isRetailer ? 'New sale' : 'Purchase'}
+                        <Plus aria-hidden="true" /> {isRetailer ? 'New sale' : 'Purchase'}
                     </Button>
-                    {!isRetailer && party.mobile && <Button variant="outline" asChild><a href={`tel:${party.mobile}`}><Phone className="w-4 h-4 mr-1" /> Call</a></Button>}
+                    {!isRetailer && party.mobile && <Button variant="outline" asChild><a href={`tel:${party.mobile}`}><Phone aria-hidden="true" /> Call</a></Button>}
                 </div>
             </Card>
 
@@ -108,8 +110,8 @@ export default function PartyLedger({ type }) {
                 {smart.map(({ key, Icon, label, value, sub }) => (
                     <button key={key} onClick={() => setOnly(only === key ? '' : key)} aria-pressed={only === key}
                         className={cn('pressable flex items-center gap-3 p-3 rounded-2xl border text-left transition-colors',
-                            only === key ? 'bg-primary-soft border-primary/40' : 'bg-card border-border hover:border-primary/40')}>
-                        <span className={cn('w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0', only === key ? 'bg-card text-primary' : 'bg-primary-soft text-primary')}><Icon size={19} aria-hidden="true" /></span>
+                            only === key ? 'bg-brand-soft border-brand' : 'bg-card border-border hover:border-input')}>
+                        <IconCircle icon={Icon} size={19} className={cn('w-10 h-10 transition-colors', only === key && 'bg-primary text-primary-foreground')} />
                         <span className="min-w-0">
                             <span className="block text-sm"><b className="text-lg font-semibold tabular-nums mr-1">{value}</b>{label}</span>
                             <span className="block text-[13px] text-muted-foreground truncate tabular-nums">{sub}</span>
@@ -119,7 +121,7 @@ export default function PartyLedger({ type }) {
             </div>
 
             <Card title={only ? `Ledger · only ${smart.find((x) => x.key === only)?.label.toLowerCase()}` : 'Ledger'}
-                action={only && <button onClick={() => setOnly('')} className="-my-2 -mr-2 h-9 px-2.5 rounded-lg text-[13px] font-medium text-primary inline-flex items-center gap-1 hover:bg-primary-soft"><X size={14} aria-hidden="true" /> Show all</button>}>
+                action={only && <button onClick={() => setOnly('')} className={cardAction}><X size={14} aria-hidden="true" /> Show all</button>}>
                 {shown.length === 0 ? <p className="text-sm text-muted-foreground">No entries yet.</p> : (
                     <div className="divide-y divide-border -my-1">
                         {shown.map((l) => {
@@ -138,7 +140,7 @@ export default function PartyLedger({ type }) {
                             return (
                                 <div key={l.id} className="py-3 flex items-start justify-between gap-3">
                                     {/* Only bills and repairs open something; payments are plain text */}
-                                    {opens ? <button className="text-left min-w-0 rounded-lg hover:text-primary" onClick={() => openLine(l)}>{text}</button> : <div className="min-w-0">{text}</div>}
+                                    {opens ? <button className="text-left min-w-0 rounded-lg transition-opacity hover:opacity-70 active:opacity-60" onClick={() => openLine(l)}>{text}</button> : <div className="min-w-0">{text}</div>}
                                     <div className="text-right flex-shrink-0 flex flex-col items-end">
                                         <p className={cn('text-[15px] font-semibold tabular-nums', crossed ? 'text-muted-foreground' : l.amount < 0 ? 'text-success' : 'text-foreground', l.reversed && 'line-through')}>
                                             <span className="text-[13px] font-medium mr-1">{lineWord(l)}</span>{rupee(Math.abs(l.amount))}
@@ -159,7 +161,7 @@ export default function PartyLedger({ type }) {
                 )}
                 {ledger.hasNextPage && (
                     <div className="text-center mt-4">
-                        <Button variant="outline" loading={ledger.isFetchingNextPage} onClick={() => ledger.fetchNextPage()} disabled={ledger.isFetchingNextPage}>Load more</Button>
+                        <Button variant="outline" loading={ledger.isFetchingNextPage} loadingText="Loading…" onClick={() => ledger.fetchNextPage()}>Load more</Button>
                     </div>
                 )}
             </Card>

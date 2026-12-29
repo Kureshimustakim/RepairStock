@@ -6,8 +6,8 @@
     "scope": "/",
     "display": "standalone",
     "orientation": "any",
-    "background_color": "#F7F2EE",
-    "theme_color": "#523F31",
+    "background_color": "#F4F5F8",
+    "theme_color": "#F4F5F8",
     "categories": [
         "business",
         "productivity"
@@ -48,7 +48,7 @@
         {
             "name": "New Sale",
             "short_name": "Sale",
-            "url": "/staff/sales",
+            "url": "/sales/new",
             "icons": [
                 {
                     "src": "/icons/icon-192.svg",
@@ -59,7 +59,7 @@
         {
             "name": "Repairs",
             "short_name": "Repairs",
-            "url": "/staff/repairs",
+            "url": "/repairs",
             "icons": [
                 {
                     "src": "/icons/icon-192.svg",

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { cn } from '@/shared/lib/utils';
 import { registerConfirm } from '@/shared/lib/confirm';
 
 /** The one "Are you sure?" dialog for the whole app (see lib/confirm.js). */
@@ -35,7 +34,7 @@ export default function ConfirmDialog() {
                 </DialogHeader>
                 <div className="grid grid-cols-2 gap-2 pt-2">
                     <Button variant="outline" onClick={() => finish(false)}>{opts?.cancelText || 'Go back'}</Button>
-                    <Button className={cn(danger && 'bg-destructive hover:bg-destructive/90 text-destructive-foreground')} onClick={() => finish(true)}>
+                    <Button variant={danger ? 'destructive' : 'default'} onClick={() => finish(true)}>
                         {opts?.confirmText || 'Yes'}
                     </Button>
                 </div>

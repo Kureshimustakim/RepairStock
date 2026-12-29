@@ -1,26 +1,15 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Columns3, List, Plus, Wrench } from 'lucide-react';
+import { Columns3, List, Plus, Store, Wrench } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Chip, Empty, Loading, LoadError, PageHeader, SearchBox, StickyTop } from '@/shared/components';
+import { Avatar, Chip, Empty, Loading, LoadError, PageHeader, SearchBox, Segmented, StatusBadge, StickyTop } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
-import { STATUS_LABEL, STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
+import { rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import RepairBoard from '@/features/repairs/RepairBoard';
 import { useRepairList } from '@/features/repairs/api';
 
 const FILTERS = [['open', 'Open'], ['received', 'Received'], ['in_repair', 'In Repair'], ['ready', 'Ready'], ['delivered', 'Delivered'], ['returned', 'Returned'], ['', 'All']];
-
-/** Computer only: List | Board switch. */
-function ViewSwitch({ board, onView }) {
-    const item = (on, label, Icon, v) => (
-        <button onClick={() => onView(v)} aria-pressed={on}
-            className={cn('flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-medium transition-colors', on ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-            <Icon size={15} /> {label}
-        </button>
-    );
-    return <div className="flex p-1 rounded-xl bg-muted">{item(!board, 'List', List, 'list')}{item(board, 'Board', Columns3, 'board')}</div>;
-}
 
 /** inSplit: shown beside the details on a computer (one column, chosen card lit).
  * board: the computer board view; onView: switch list / board (computer only). */
@@ -36,8 +25,8 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
     return (
         <div>
             <PageHeader title="Repairs" actions={<>
-                {onView && <ViewSwitch board={board} onView={onView} />}
-                <Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New</Button>
+                {onView && <Segmented tabs label="List or board" value={board ? 'board' : 'list'} onChange={onView} options={[['list', 'List', List], ['board', 'Board', Columns3]]} />}
+                <Button onClick={() => navigate('/repairs/new')}><Plus aria-hidden="true" /> New</Button>
             </>} />
             {board ? (
                 <div className="space-y-3">
@@ -54,17 +43,17 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
                 </div>
                 {/* Computer, beside the details: all filters on one line */}
                 {inSplit && (
-                    <div className="hidden lg:flex p-1 rounded-full bg-card shadow-sm" role="group" aria-label="Status">
+                    <div className="hidden lg:flex p-1 rounded-full bg-primary-soft" role="group" aria-label="Status">
                         {FILTERS.map(([key, label]) => (
                             <button key={key} type="button" onClick={() => setParams({ status: key })} aria-pressed={status === key}
                                 className={cn('flex-1 h-7 px-1 rounded-full text-[11.5px] font-medium whitespace-nowrap transition-colors',
-                                    status === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}>{label}</button>
+                                    status === key ? 'bg-primary text-primary-foreground' : 'text-ink-2 hover:text-foreground')}>{label}</button>
                         ))}
                     </div>
                 )}
             </StickyTop>
             {query.isError && !rows.length ? <LoadError onRetry={() => query.refetch()} /> : query.isLoading ? <Loading /> : rows.length === 0 ? <Empty icon={Wrench} text={q ? 'No repair matches your search.' : 'No repairs here.'}>
-                    {!q && <Button onClick={() => navigate('/repairs/new')}><Plus className="w-4 h-4 mr-1" /> New repair</Button>}
+                    {!q && <Button onClick={() => navigate('/repairs/new')}><Plus aria-hidden="true" /> New repair</Button>}
                 </Empty> : (
                 // Phone: one white card with thin lines between rows. Computer: separate cards.
                 <div className={cn('max-lg:bg-card max-lg:border max-lg:border-border max-lg:rounded-2xl max-lg:divide-y max-lg:divide-border max-lg:overflow-hidden lg:grid lg:gap-2', !inSplit && 'lg:grid-cols-2')}>
@@ -73,15 +62,15 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
                         <button key={r.id} onClick={() => navigate(`/repairs/${r.id}${params.toString() ? `?${params}` : ''}`, { replace: inSplit && !!selectedId })}
                             aria-current={r.id === selectedId ? 'true' : undefined}
                             className={cn('item-in pressable w-full text-left flex items-center gap-3 px-3.5 py-2.5 lg:lift lg:border lg:rounded-2xl lg:p-4 lg:items-start',
-                                r.id === selectedId ? 'bg-primary-soft lg:border-primary/40' : 'active:bg-muted lg:bg-card lg:border-border lg:hover:border-primary/40')}>
+                                r.id === selectedId ? 'bg-brand-soft lg:border-brand' : 'active:bg-muted lg:bg-card lg:border-border lg:hover:border-input')}>
                             <Avatar name={r.retailer_name || r.customer_name || r.phone_model} />
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-2">
                                     <p className="text-sm truncate"><span className="font-semibold">#{r.token}</span> <span className="font-medium">{r.phone_model}</span></p>
-                                    <span className={`inline-flex items-center h-6 px-2.5 text-xs font-semibold rounded-full flex-shrink-0 ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
+                                    <StatusBadge status={r.status} />
                                 </div>
                                 <div className="flex justify-between gap-2 text-xs text-muted-foreground mt-0.5">
-                                    <span className="truncate">{r.problem} · {r.retailer_name ? `🏪 ${r.retailer_name}` : r.customer_name}</span>
+                                    <span className="truncate">{r.problem} · {r.retailer_name ? <><Store size={12} className="inline -mt-0.5" aria-label="Retailer" /> {r.retailer_name}</> : r.customer_name}</span>
                                     <span className="tabular-nums flex-shrink-0">{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : shortDate(r.created_at)}</span>
                                 </div>
                                 {r.note && r.status === 'in_repair' && <p className="text-xs text-warning mt-0.5 truncate">Note: {r.note}</p>}
@@ -92,7 +81,7 @@ export default function Repairs({ selectedId, inSplit = false, board = false, on
             )}
             {query.hasNextPage && (
                 <div className="text-center mt-4">
-                    <Button variant="outline" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>Load more</Button>
+                    <Button variant="outline" loading={query.isFetchingNextPage} loadingText="Loading…" onClick={() => query.fetchNextPage()}>Load more</Button>
                 </div>
             )}
             </>}

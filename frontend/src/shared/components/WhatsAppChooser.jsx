@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Checkbox } from '@/shared/ui/checkbox';
+import { IconCircle } from '@/shared/components';
 import { registerWhatsAppChooser } from '@/shared/native/whatsapp';
 
 /** Asks "Send using WhatsApp or WhatsApp Business?" with "Remember on this device". */
@@ -24,10 +25,8 @@ export default function WhatsAppChooser() {
 
     const choice = (app, label, sub) => (
         <button type="button" onClick={() => finish({ app, remember })}
-            className="w-full flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-muted text-left">
-            <span className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center flex-shrink-0">
-                <MessageCircle size={20} />
-            </span>
+            className="w-full flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-muted active:bg-muted text-left">
+            <IconCircle icon={MessageCircle} size={20} className="w-10 h-10 bg-success-soft text-success" />
             <span><span className="block font-medium">{label}</span><span className="text-xs text-muted-foreground">{sub}</span></span>
         </button>
     );
@@ -39,7 +38,7 @@ export default function WhatsAppChooser() {
                 <div className="space-y-2">
                     {choice('whatsapp', 'WhatsApp', 'Normal WhatsApp')}
                     {choice('business', 'WhatsApp Business', 'Business account')}
-                    <label className="flex items-center gap-2 pt-2 text-sm">
+                    <label className="flex items-center gap-2.5 pt-2 text-sm">
                         <Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} />
                         Remember on this device
                     </label>

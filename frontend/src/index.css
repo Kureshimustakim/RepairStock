@@ -2,51 +2,103 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------- Colours (see DESIGN.md) ----------
+   One place for the whole app. Midnight is the main colour, champagne the
+   accent. Green, orange and red only ever mean money and stock states. */
 @layer base {
   :root {
-    /* "Counter Ink" (see DESIGN.md): warm paper page, white surfaces, ink
-       text, one accent (black) for "tap here". Green / red / amber only
-       mean money and stock states. */
-    --background: 45 14% 95%;          /* #F5F4F1 page */
-    --foreground: 223 14% 10%;         /* #16181D ink */
+    color-scheme: light;
 
-    --card: 0 0% 100%;
-    --card-foreground: 223 14% 10%;
+    --hero: 224 43% 13.7%;              /* midnight card and login header */
+    --hero-2: 225 38% 23%;
+    --dock: 224 43% 13.7%;              /* phone bottom bar */
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 223 14% 10%;
+    --background: 225 22% 96.5%;        /* page */
+    --card: 0 0% 100%;                  /* cards, lists, fields */
+    --popover: 0 0% 100%;               /* menus, dialogs, sheets */
+    --muted: 223 24% 94.3%;             /* sunken: tiles, hover, table head */
+    --primary-soft: 220 27% 91.4%;      /* switch tray, initials, neutral badge */
+    --border: 222 22% 91%;
+    --input: 220 18% 80%;               /* field borders */
+    --overlay: 224 43% 8% / 0.45;       /* behind dialogs */
 
-    --primary: 0 0% 7%;                /* #111111 black: main button, selected, links, focus */
+    --foreground: 223 39% 12.2%;        /* text */
+    --ink-2: 222 16% 31.4%;             /* form labels, second text */
+    --muted-foreground: 222 13% 41.8%;  /* dates, small notes */
+    --placeholder: 222 12% 44%;
+
+    --primary: 223 45% 15.7%;           /* midnight: main button, whatever is chosen */
     --primary-foreground: 0 0% 100%;
-    --primary-soft: 45 10% 90%;        /* #E8E7E3 grey: selected row, active chip, Received */
 
-    --brand-dark: 223 14% 10%;         /* login header */
+    --brand: 38 55% 66.3%;              /* champagne: fills */
+    --brand-foreground: 46 49% 6.9%;
+    --brand-ink: 39 60% 29.8%;          /* champagne dark enough for text and icons */
+    --brand-soft: 42 56% 92%;           /* the open row, today, round icons */
+    --ring: 39 54% 43%;                 /* keyboard focus mark: seen on white and on midnight */
 
-    --secondary: 48 13% 92%;           /* #EFEEEA sunken: tiles, hover, table head */
-    --secondary-foreground: 223 14% 10%;
-
-    --muted: 48 13% 92%;
-    --muted-foreground: 219 6% 44%;    /* #686D76 ink-3: small labels, dates */
-    --ink-2: 219 9% 31%;               /* #474C55 secondary text, form labels */
-
-    --accent: 48 13% 92%;
-    --accent-foreground: 223 14% 10%;
-
-    --placeholder: 220 6% 58%;         /* #8E929A placeholders only */
-
-    --success: 142 72% 29%;            /* #15803D money in, paid, ready */
-    --success-soft: 138 39% 93%;
-    --warning: 26 90% 37%;             /* #B45309 in repair, low, pending */
-    --warning-soft: 36 93% 94%;
-    --destructive: 4 76% 40%;          /* #B42318 money out, due, out of stock, errors */
+    --success: 142 72% 27%;             /* money in, paid, ready */
+    --success-soft: 141 46% 92.7%;
+    --warning: 21 89% 36.5%;            /* in repair, low, still to pay */
+    --warning-soft: 25 87% 94.1%;
+    --destructive: 4 76.5% 40%;         /* out of stock, cancelled, errors */
     --destructive-foreground: 0 0% 100%;
-    --destructive-soft: 6 83% 95%;
+    --destructive-soft: 5 85% 94.9%;
 
-    --border: 43 12% 88%;              /* #E4E2DD */
-    --input: 42 9% 79%;                /* #CFCCC5 control borders */
-    --ring: 0 0% 7%;
+    --chart-1: 226 45% 38.6%;           /* kinds of money in a chart, always in this order; */
+    --chart-2: 40 58% 43.7%;            /* checked for colour-blind eyes on every surface */
+    --chart-3: 288 26% 47.8%;
 
-    --radius: 1rem;
+    --shadow-float: 0 0 0 1px hsl(223 40% 20% / 0.06), 0 2px 6px -2px hsl(223 45% 12% / 0.10), 0 14px 34px -12px hsl(223 45% 12% / 0.26);
+    --shadow-dialog: 0 24px 64px -16px hsl(223 45% 10% / 0.38);
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --hero: 223 35% 15.7%;
+    --hero-2: 224 33% 23.5%;
+    --dock: 222 28% 18.6%;
+
+    --shadow-float: 0 0 0 1px hsl(221 22% 26%), 0 16px 40px -12px hsl(222 60% 2% / 0.8);
+    --shadow-dialog: 0 0 0 1px hsl(221 22% 24%), 0 28px 80px -12px hsl(222 60% 2% / 0.85);
+  }
+
+  /* The midnight card is a small dark screen of its own, also in the light look */
+  .dark, .surface-hero {
+    --background: 222 31% 6.3%;
+    --card: 221 29% 11%;
+    --popover: 223 28% 14.7%;
+    --muted: 221 24% 17.6%;
+    --primary-soft: 222 23% 22.9%;
+    --border: 221 22% 19.2%;
+    --input: 221 18% 31.2%;
+    --overlay: 222 60% 2% / 0.66;
+
+    --foreground: 223 33% 95.9%;
+    --ink-2: 221 20% 78.4%;
+    --muted-foreground: 221 16% 65.5%;
+    --placeholder: 221 14% 59.8%;
+
+    --primary: 39 56% 69.8%;            /* champagne takes over as the main colour */
+    --primary-foreground: 37 39% 6.5%;
+
+    --brand: 39 56% 69.8%;
+    --brand-foreground: 37 39% 6.5%;
+    --brand-ink: 40 58% 73.1%;
+    --brand-soft: 44 27% 13.5%;
+    --ring: 39 56% 69.8%;
+
+    --success: 151 50% 53.1%;
+    --success-soft: 154 39% 11.6%;
+    --warning: 24 100% 68.6%;
+    --warning-soft: 27 57% 13.7%;
+    --destructive: 5 100% 75.1%;
+    --destructive-foreground: 222 31% 6.3%;
+    --destructive-soft: 3 42% 16.3%;
+
+    --chart-1: 227 46% 63.1%;
+    --chart-2: 39 54% 49%;
+    --chart-3: 298 26% 58%;
   }
 }
 
@@ -55,9 +107,12 @@
     @apply border-border;
   }
 
+  html {
+    background: hsl(var(--background));
+  }
+
   body {
-    @apply antialiased;
-    font-family: 'Inter Variable', 'Inter', system-ui, sans-serif;
+    @apply antialiased font-sans;
     background: hsl(var(--background));
     color: hsl(var(--foreground));
     min-height: 100vh;
@@ -75,14 +130,15 @@
 
   input::placeholder, textarea::placeholder {
     color: hsl(var(--placeholder));
+    opacity: 1;
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.18);
+    background: hsl(var(--brand) / 0.38);
   }
 
   /* One clear keyboard focus mark for every control (chips, toggles, rows,
-     links). Text fields show focus with their own black border instead. */
+     links). Text fields show focus with their own border instead. */
   a:focus-visible, button:focus-visible, [role="button"]:focus-visible,
   [role="tab"]:focus-visible, summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
     outline: 2px solid hsl(var(--ring));
@@ -90,23 +146,48 @@
   }
 }
 
-/* Cards: flat white surface with a hairline border (shadows are only for
-   things that float: menus, dialogs, toasts, the bottom bar) */
-.bg-card {
-  background-color: #ffffff;
-  border-color: hsl(var(--border));
-  color: hsl(var(--foreground));
+@layer components {
+  /* The midnight card with the one big number of a screen, the login header and
+     the update card. Lines, fields and soft fills are see-through white here, so
+     in this card they can't take a "/60" behind their name. */
+  .surface-hero {
+    --card: 0 0% 100% / 0.07;
+    --muted: 0 0% 100% / 0.08;
+    --primary-soft: 0 0% 100% / 0.15;
+    --border: 0 0% 100% / 0.13;
+    --input: 0 0% 100% / 0.24;
+    color: hsl(var(--foreground));
+    background: linear-gradient(135deg, hsl(var(--hero)) 0%, hsl(var(--hero-2)) 100%);
+  }
+  .surface-dock {
+    color: #fff;
+    background: hsl(var(--dock));
+    box-shadow: 0 14px 30px -12px hsl(223 60% 6% / 0.6), inset 0 0 0 1px hsl(0 0% 100% / 0.07);
+  }
+
+  /* Every table looks the same: grey head, thin lines, the same space
+     (:where keeps these weak, so a class on one cell still wins) */
+  .data-table { width: 100%; font-size: 14px; line-height: 20px; }
+  .data-table :where(thead, tfoot) { background: hsl(var(--muted)); }
+  .data-table :where(thead) { color: hsl(var(--ink-2)); font-size: 13px; }
+  .data-table :where(th) { height: 40px; padding: 0 12px; font-weight: 500; text-align: left; white-space: nowrap; }
+  .data-table :where(td) { height: 44px; padding: 0 12px; }
+  .data-table :where(tbody tr, tfoot tr) { border-top: 1px solid hsl(var(--border)); }
+  .data-table :where(tfoot) { font-weight: 600; }
 }
 
-/* Dialog shadow */
-.shadow-premium-xl {
-  box-shadow: 0 20px 60px rgba(22, 24, 29, 0.22);
+/* Toasts in the app's own colours (sonner reads these names) */
+[data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: hsl(var(--popover));
+  --normal-text: hsl(var(--foreground));
+  --normal-border: transparent;
+  --border-radius: 14px;
 }
-
-/* The one dark surface: the "To collect" card and the login header */
-.hero-gradient {
-  background: linear-gradient(150deg, #101216 0%, #1D2026 60%, #33373F 100%);
-}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] { box-shadow: var(--shadow-float); }
+[data-sonner-toast][data-type="success"] [data-icon] { color: hsl(var(--success)); }
+[data-sonner-toast][data-type="error"] [data-icon] { color: hsl(var(--destructive)); }
+[data-sonner-toast][data-type="warning"] [data-icon] { color: hsl(var(--warning)); }
+[data-sonner-toast][data-type="info"] [data-icon] { color: hsl(var(--brand-ink)); }
 
 /* ---------- Light animations (150-250 ms) ---------- */
 
@@ -122,13 +203,13 @@
   from { opacity: 0; transform: translateY(10px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
-@keyframes rs-shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
-}
 
-/* One soft ease-out for the whole app */
-:root { --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1); }
+/* One soft ease-out for the whole app; sheets and side panels glide in on
+   their own, slower curve */
+:root {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
 
 /* A new screen fades in with a small rise (short, so tabs still feel instant) */
 @keyframes rs-page {
@@ -160,21 +241,25 @@ tr.item-in { animation-name: rs-fade-in; }
 
 /* Tap feedback: a small press-in */
 /* Pressing in is quick, letting go is softer, so fast taps never jump */
-.pressable { transition: transform 220ms var(--ease-out-soft), background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+.pressable { transition: transform 220ms var(--ease-out-soft), background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
 .pressable:active { transform: scale(0.97); transition-duration: 90ms; }
 
 /* Desktop hover: cards that open something lift a little */
-@media (hover: hover) {
-  .lift { transition: transform 180ms ease, box-shadow 180ms ease; }
-  .lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(17, 17, 17, 0.04), 0 14px 30px rgba(17, 17, 17, 0.09); }
+@media (hover: hover) and (pointer: fine) {
+  .lift { transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+  .lift:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -14px hsl(223 45% 12% / 0.35); }
 }
 
-/* Loading placeholders */
+/* Loading placeholders: a calm pulse (only opacity moves, so it stays
+   smooth on a slow phone) */
+@keyframes rs-pulse {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+}
 .skeleton {
-  border-radius: 0.75rem;
-  background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 75%);
-  background-size: 200% 100%;
-  animation: rs-shimmer 1.4s linear infinite;
+  border-radius: 0.625rem;
+  background: hsl(var(--primary-soft));
+  animation: rs-pulse 900ms ease-in-out infinite alternate;
 }
 
 /* Bottom sheets and the Save bar slide with the keyboard (see shared/lib/keyboard.js) */
@@ -189,13 +274,26 @@ tr.item-in { animation-name: rs-fade-in; }
 /* The bottom bar is hidden while typing */
 .kb-open .kb-hide { display: none; }
 
+/* The whole page changes between light and dark in one step */
+.theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
+
+/* Checkbox: the tick draws itself in */
+.tick-box path { stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; transition: stroke-dashoffset 180ms var(--ease-out-soft); }
+.tick-box[data-on] path { stroke-dashoffset: 0; }
+
+/* The pill behind the chosen one in a switch or the bottom bar glides over */
+.slide-pill { transition: transform 260ms var(--ease-out-soft), opacity 200ms ease; }
+
+/* Bars and rings: only their position moves, never their width. They draw
+   themselves in while the app opens (shared/lib/motion.js), not on every visit. */
+@keyframes rs-bar { from { transform: translateX(-100%); } }
+@keyframes rs-ring { from { stroke-dashoffset: 1.1; } }
+.bar-fill { transition: transform 500ms var(--ease-out-soft); }
+.bar-draw { animation: rs-bar 700ms var(--ease-out-soft) backwards; }
+.ring-fill { transition: stroke-dashoffset 500ms var(--ease-out-soft); }
+.ring-draw { animation: rs-ring 700ms var(--ease-out-soft) backwards; }
+
 /* Phone bottom bar (app/BottomBar.jsx) */
-.dock-gradient {
-  background: linear-gradient(135deg, #0B0B0B 0%, #1C1C1C 60%, #2E2E2E 100%);
-  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-/* The white pill behind the open tab glides to the new tab */
-.dock-pill { transition: transform 300ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 200ms ease; }
 @keyframes dock-fan {
   from { opacity: 0; transform: translateY(14px) scale(0.85); }
   to { opacity: 1; transform: none; }
@@ -216,7 +314,7 @@ tr.item-in { animation-name: rs-fade-in; }
     --tw-exit-translate-x: 0 !important; --tw-exit-translate-y: 0 !important; --tw-exit-scale: 1 !important;
   }
   .pressable:active, .lift:hover { transform: none !important; }
-  .dock-pill, .kb-follow, .transition-\[width\] { transition-duration: 0ms !important; }
+  .slide-pill, .kb-follow, .bar-fill, .ring-fill { transition-duration: 0ms !important; }
   .skeleton { animation: none; }
   .top-loader { animation: rs-loader-pulse 1.2s ease-in-out infinite alternate !important; transform: none !important; width: 100% !important; }
   html { scroll-behavior: auto; }
@@ -239,18 +337,16 @@ tr.item-in { animation-name: rs-fade-in; }
   *::-webkit-scrollbar { display: none; }
 }
 
-/* Scrollbars: hidden on the side menu, thin coffee bars elsewhere (computer) */
-.no-scrollbar { scrollbar-width: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
+/* Computer: thin quiet scrollbars */
 @media (min-width: 1024px) {
     /* Standard properties only where ::-webkit-scrollbar is missing (Firefox); in Chrome/Edge they would bring back the arrows */
     @supports not selector(::-webkit-scrollbar) {
-        * { scrollbar-width: thin; scrollbar-color: hsl(var(--primary) / 0.25) transparent; }
+        * { scrollbar-width: thin; scrollbar-color: hsl(var(--muted-foreground) / 0.4) transparent; }
     }
     *::-webkit-scrollbar { width: 8px; height: 8px; }
     *::-webkit-scrollbar-track { background: transparent; }
-    *::-webkit-scrollbar-thumb { background: hsl(var(--primary) / 0.22); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-    *::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--primary) / 0.45); }
+    *::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.32); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+    *::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / 0.6); }
     *::-webkit-scrollbar-button { display: none; }
 }
 

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
+import { fieldLook } from '@/shared/ui/input';
+import { Chip } from '@/shared/components/form';
 import { cn } from '@/shared/lib/utils';
 
 // Dates are plain 'YYYY-MM-DD' text in the shop's local time (never UTC).
@@ -55,9 +57,9 @@ function Calendar({ month, setMonth, onPick, isSelected, inRange = () => false, 
                     return (
                         <button key={day} type="button" disabled={off} onClick={() => onPick(day)}
                             className={cn('h-10 text-sm tabular-nums transition-colors disabled:opacity-25',
-                                mid ? 'bg-secondary text-foreground' : 'rounded-full',
+                                mid ? 'bg-primary-soft text-foreground' : 'rounded-full',
                                 sel ? 'bg-primary text-primary-foreground font-semibold rounded-full' : !mid && 'hover:bg-muted',
-                                !sel && day === today && (mid ? 'font-semibold' : 'ring-1 ring-inset ring-primary font-semibold'))}>
+                                !sel && day === today && (mid ? 'font-semibold' : 'ring-[1.5px] ring-inset ring-brand font-semibold'))}>
                             {parts(day)[2]}
                         </button>
                     );
@@ -72,8 +74,7 @@ function Trigger({ text, placeholder, onOpen, onClear, className, pill = false }
     return (
         <div className={cn('relative', className)}>
             <button type="button" onClick={onOpen}
-                className={cn('w-full h-10 pl-10 pr-11 text-left border bg-card text-sm truncate hover:bg-muted/60',
-                    pill ? 'rounded-full border-border' : 'rounded-xl border-input')}>
+                className={cn(fieldLook, 'pl-10 pr-11 text-left truncate', pill && 'rounded-full border-border')}>
                 {text || <span className="text-placeholder">{placeholder}</span>}
             </button>
             <CalendarDays size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-2 pointer-events-none" aria-hidden="true" />
@@ -85,10 +86,6 @@ function Trigger({ text, placeholder, onOpen, onClear, className, pill = false }
         </div>
     );
 }
-
-const Quick = ({ children, onClick }) => (
-    <button type="button" onClick={onClick} className="pressable px-3.5 h-8 rounded-full border border-border bg-card text-[13px] font-medium text-ink-2 whitespace-nowrap hover:bg-muted hover:text-foreground">{children}</button>
-);
 
 /** One date, picked on a calendar sheet. */
 export function DateField({ value, onChange, title = 'Choose date', placeholder = 'Choose date', max, clearable = false, className }) {
@@ -103,8 +100,8 @@ export function DateField({ value, onChange, title = 'Choose date', placeholder 
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
                     <div className="flex gap-1.5">
-                        <Quick onClick={() => pick(todayIso())}>Today</Quick>
-                        <Quick onClick={() => pick(addDays(todayIso(), -1))}>Yesterday</Quick>
+                        <Chip onClick={() => pick(todayIso())}>Today</Chip>
+                        <Chip onClick={() => pick(addDays(todayIso(), -1))}>Yesterday</Chip>
                     </div>
                     <Calendar month={month} setMonth={setMonth} onPick={pick} isSelected={(d) => d === value} max={max} />
                 </DialogContent>
@@ -114,7 +111,7 @@ export function DateField({ value, onChange, title = 'Choose date', placeholder 
 }
 
 /** From - to dates on one calendar: first tap = from, second tap = to.
- * `icon`: show a round calendar button (light grey when dates are set)
+ * `icon`: show a round calendar button (filled when dates are set)
  * instead of the full-width box; the caller shows the dates elsewhere. */
 export function DateRangeField({ from, to, onChange, title = 'Choose dates', placeholder = 'All dates', icon = false, className }) {
     const [open, setOpen] = useState(false);
@@ -136,7 +133,7 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
             {icon ? (
                 <button type="button" onClick={openSheet} aria-label={text ? `${title}: ${text}` : title} title={title}
                     className={cn('pressable h-10 w-10 flex-shrink-0 rounded-full border flex items-center justify-center',
-                        text ? 'bg-primary-soft border-primary/40 text-primary' : 'bg-card border-border text-ink-2 hover:bg-muted', className)}>
+                        text ? 'bg-primary border-primary text-primary-foreground' : 'bg-card border-border text-ink-2 hover:bg-muted active:bg-muted', className)}>
                     <CalendarDays size={19} aria-hidden="true" />
                 </button>
             ) : (
@@ -146,10 +143,10 @@ export function DateRangeField({ from, to, onChange, title = 'Choose dates', pla
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
                     <div className="flex gap-1.5 overflow-x-auto pb-1">
-                        <Quick onClick={() => apply(today, today)}>Today</Quick>
-                        <Quick onClick={() => { const y = addDays(today, -1); apply(y, y); }}>Yesterday</Quick>
-                        <Quick onClick={() => apply(iso(ty, tm, 1), today)}>This month</Quick>
-                        <Quick onClick={() => apply(iso(...parts(lastMonthEnd).slice(0, 2), 1), lastMonthEnd)}>Last month</Quick>
+                        <Chip onClick={() => apply(today, today)}>Today</Chip>
+                        <Chip onClick={() => { const y = addDays(today, -1); apply(y, y); }}>Yesterday</Chip>
+                        <Chip onClick={() => apply(iso(ty, tm, 1), today)}>This month</Chip>
+                        <Chip onClick={() => apply(iso(...parts(lastMonthEnd).slice(0, 2), 1), lastMonthEnd)}>Last month</Chip>
                     </div>
                     <Calendar month={month} setMonth={setMonth} onPick={pick}
                         isSelected={(d) => d === draft.from || d === draft.to}

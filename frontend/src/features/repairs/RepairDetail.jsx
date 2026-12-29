@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Eye, MessageCircle, Pencil, Plus, Printer, Share2, Trash2, Undo2 } from 'lucide-react';
+import { Eye, MessageCircle, Pencil, Plus, Printer, Share2, Store, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Card, Field, Loading, ModeToggle, PageHeader } from '@/shared/components';
+import { AmountInput, Card, Field, Loading, ModeToggle, PageHeader, StatusBadge } from '@/shared/components';
 import { PartPicker } from '@/shared/components/pickers';
 import { cn } from '@/shared/lib/utils';
-import { STATUS_LABEL, STATUS_STYLE, dateTime, paiseToInput, rupee, toPaise } from '@/shared/lib/format';
+import { STATUS_DOT, STATUS_LABEL, STATUS_STYLE, dateTime, paiseToInput, rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { useShop } from '@/shared/api/queries';
 import { fetchParty } from '@/features/parties/api';
@@ -24,8 +24,8 @@ const OPEN = ['received', 'in_repair', 'ready'];
 function DocButtons({ path, fileName, title, phone }) {
     return (
         <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" onClick={() => sharePdf(path, fileName, title, phone)}><Share2 className="w-4 h-4 mr-1" /> Share {title.toLowerCase()}</Button>
-            <Button variant="outline" onClick={() => printPdf(path, fileName)}><Printer className="w-4 h-4 mr-1" /> Print</Button>
+            <Button variant="outline" onClick={() => sharePdf(path, fileName, title, phone)}><Share2 aria-hidden="true" /> Share {title.toLowerCase()}</Button>
+            <Button variant="outline" onClick={() => printPdf(path, fileName)}><Printer aria-hidden="true" /> Print</Button>
         </div>
     );
 }
@@ -99,19 +99,19 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
     return (
         <div className="max-w-3xl space-y-3 lg:space-y-4">
             <PageHeader title={`Token #${r.token}`} subtitle={`${r.phone_model} · ${r.problem}`} back="/repairs"
-                actions={<span className={`text-xs font-medium px-2.5 py-1 rounded-full ${STATUS_STYLE[r.status]}`}>{r.status_label}</span>} />
+                actions={<StatusBadge status={r.status} label={r.status_label} />} />
 
             <RepairProgress status={r.status} />
 
             {params.get('new') && open && (
-                <Card className="border-primary/40 bg-primary/5">
-                    <p className="font-medium mb-3">Token #{r.token} is ready. Send it to the customer:</p>
+                <Card className="border-brand/50 bg-brand-soft">
+                    <p className="text-[15px] font-medium mb-3">Token #{r.token} is ready. Send it to the customer:</p>
                     <div className="grid gap-2 sm:grid-cols-3">
                         <Button onClick={() => openWhatsApp(r.customer_phone, tokenMessage(r, shop))} disabled={!r.customer_phone}>
-                            <MessageCircle className="w-4 h-4 mr-1" /> Send token
+                            <MessageCircle aria-hidden="true" /> Send token
                         </Button>
-                        <Button variant="outline" onClick={() => sharePdf(slipPath, `slip-${r.token}.pdf`, 'Slip', r.customer_phone)}><Share2 className="w-4 h-4 mr-1" /> Share slip</Button>
-                        <Button variant="outline" onClick={() => printPdf(slipPath, `slip-${r.token}.pdf`)}><Printer className="w-4 h-4 mr-1" /> Print slip</Button>
+                        <Button variant="outline" onClick={() => sharePdf(slipPath, `slip-${r.token}.pdf`, 'Slip', r.customer_phone)}><Share2 aria-hidden="true" /> Share slip</Button>
+                        <Button variant="outline" onClick={() => printPdf(slipPath, `slip-${r.token}.pdf`)}><Printer aria-hidden="true" /> Print slip</Button>
                     </div>
                 </Card>
             )}
@@ -119,7 +119,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
             <Card title="Customer">
                 <div className="text-sm space-y-1">
                     <p className="truncate">
-                        {isRetailer && <><span className="font-semibold">🏪 {r.retailer_name}</span> · </>}
+                        {isRetailer && <><Store size={14} className="inline -mt-0.5 text-brand-ink" aria-label="Retailer" /> <span className="font-semibold">{r.retailer_name}</span> · </>}
                         <span className="font-medium">{r.customer_name || 'No name'}</span>
                         {r.customer_phone && <span className="text-muted-foreground"> · {r.customer_phone}</span>}
                     </p>
@@ -127,12 +127,12 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                         <span>Received {dateTime(r.created_at)}</span>
                         {estimateText === null && (
                             <span className="flex items-center gap-1">· Estimate <span className="text-foreground font-semibold">{r.estimate ? rupee(r.estimate) : 'not given'}</span>
-                                {open && <button aria-label="Edit estimate" onClick={() => setEstimateText(r.estimate ? paiseToInput(r.estimate) : '')} className="p-1 -m-1 text-primary"><Pencil size={13} /></button>}
+                                {open && <button aria-label="Edit estimate" onClick={() => setEstimateText(r.estimate ? paiseToInput(r.estimate) : '')} className="p-1 -m-1 text-brand-ink hover:text-foreground"><Pencil size={13} /></button>}
                             </span>
                         )}
                         {r.has_password && (
                             <span className="flex items-center gap-1">· Password
-                                {password ? <span className="font-mono text-foreground font-semibold">{password}</span> : <button onClick={showPassword} className="text-primary font-medium flex items-center gap-1"><Eye size={13} /> Show</button>}
+                                {password ? <span className="font-mono text-foreground font-semibold">{password}</span> : <button onClick={showPassword} className="text-brand-ink font-medium flex items-center gap-1 hover:text-foreground"><Eye size={13} aria-hidden="true" /> Show</button>}
                             </span>
                         )}
                     </p>
@@ -152,8 +152,10 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                     <div className="grid grid-cols-3 gap-2">
                         {['received', 'in_repair', 'ready'].map((s) => (
                             <button key={s} onClick={() => update.mutate({ status: s })} disabled={update.isPending}
-                                className={cn('h-9 rounded-lg border text-[13px] font-medium', r.status === s ? STATUS_STYLE[s] + ' border-transparent' : 'border-border hover:bg-muted')}>
-                                {STATUS_LABEL[s]}
+                                aria-pressed={r.status === s}
+                                className={cn('pressable h-9 rounded-xl border text-[13px] font-medium inline-flex items-center justify-center gap-1.5',
+                                    r.status === s ? cn(STATUS_STYLE[s], 'border-transparent font-semibold') : 'border-border text-ink-2 hover:bg-muted active:bg-muted')}>
+                                <span aria-hidden="true" className={cn('w-1.5 h-1.5 rounded-full', r.status === s ? STATUS_DOT[s] : 'bg-input')} />{STATUS_LABEL[s]}
                             </button>
                         ))}
                     </div>
@@ -163,20 +165,20 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                     </div>
                     {r.status === 'ready' && (
                         <Button className="w-full mt-3" onClick={() => openWhatsApp(r.customer_phone, readyMessage(r, shop))} disabled={!r.customer_phone}>
-                            <MessageCircle className="w-4 h-4 mr-1" /> Send ready message
+                            <MessageCircle aria-hidden="true" /> Send ready message
                         </Button>
                     )}
                 </Card>
             )}
 
-            <Card title="Parts used" action={open && <Button size="sm" variant="outline" onClick={() => setPicker(true)}><Plus className="w-4 h-4 mr-1" /> Add part</Button>}>
+            <Card title="Parts used" action={open && <Button size="sm" variant="outline" onClick={() => setPicker(true)}><Plus aria-hidden="true" /> Add part</Button>}>
                 {r.parts.length === 0 ? <p className="text-sm text-muted-foreground">No parts. {open && 'Add parts from stock if you used any.'}</p> : r.parts.map((p) => (
                     <div key={p.id} className="flex items-center justify-between gap-2 py-2 border-b border-border last:border-0">
                         <div className="min-w-0">
                             <p className="text-sm font-medium truncate">{p.qty > 1 ? `${p.qty} × ` : ''}{p.label}</p>
                             <p className={`text-xs ${p.price_missing ? 'text-warning' : 'text-muted-foreground'}`}>{p.price_missing ? 'No price in the price list' : rupee(p.price)}</p>
                         </div>
-                        {open && <button aria-label="Remove part" onClick={() => removePart.mutate(p.id)} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>}
+                        {open && <button aria-label="Remove part" onClick={() => removePart.mutate(p.id)} className="pressable w-9 h-9 -mr-2 flex-shrink-0 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-muted active:bg-muted"><Trash2 size={16} /></button>}
                     </div>
                 ))}
                 {r.parts.length > 0 && (
@@ -188,7 +190,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
             {!open && (
                 <Card title="Final amount">
                     <div className="space-y-1 text-sm">
-                        <p className="text-2xl font-bold">{rupee(r.total)}</p>
+                        <p className="text-[26px] leading-8 font-bold tabular-nums tracking-[-0.02em]">{rupee(r.total)}</p>
                         {r.paid_now > 0 && <p>Paid {rupee(r.paid_now)} by {r.mode === 'gpay' ? 'GPay' : 'Cash'}</p>}
                         {isRetailer && r.total - r.paid_now > 0 && <p className="text-muted-foreground">{rupee(r.total - r.paid_now)} added to {r.retailer_name}'s account</p>}
                     </div>
@@ -200,7 +202,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                     <Button className="h-11 text-[15px]" onClick={openDeliver}>Deliver</Button>
                     <Button loading={returnPhone.isPending} variant="outline" className="h-11" disabled={returnPhone.isPending}
                         onClick={async () => (await askConfirm({ title: 'Return without repair?', message: 'No charge. The parts used go back to stock.', confirmText: 'Return phone' })) && returnPhone.mutate()}>
-                        <Undo2 className="w-4 h-4 mr-1" /> Return without repair
+                        <Undo2 aria-hidden="true" /> Return without repair
                     </Button>
                     <div className="sm:col-span-2"><DocButtons path={slipPath} fileName={`slip-${r.token}.pdf`} title="Slip" phone={r.customer_phone} /></div>
                 </div>
@@ -210,7 +212,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                         <DocButtons path={`/documents/repair/${id}/receipt`} fileName={`receipt-${r.token}.pdf`} title="Receipt" phone={r.customer_phone} />
                         {isRetailer && r.status === 'delivered' && (
                             <Button variant="outline" className="w-full" onClick={sendAccount} disabled={!r.customer_phone}>
-                                <MessageCircle className="w-4 h-4 mr-1" /> WhatsApp account message
+                                <MessageCircle aria-hidden="true" /> WhatsApp account message
                             </Button>
                         )}
                         {r.status === 'delivered' && (
@@ -220,7 +222,7 @@ export default function RepairDetail({ id: idProp, startDeliver = false }) {
                                     message: 'The amount and any money taken are reversed (the original stays in history). The repair goes back to Ready so you can deliver it again.',
                                     confirmText: 'Undo delivery',
                                 })) && undoDeliver.mutate()}>
-                                <Undo2 className="w-4 h-4 mr-1" /> Undo delivery
+                                <Undo2 aria-hidden="true" /> Undo delivery
                             </Button>
                         )}
                     </div>

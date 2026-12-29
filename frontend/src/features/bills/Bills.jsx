@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FileText, Plus, X } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Avatar, Badge, Chip, DateRangeField, Empty, Loading, PageHeader, SearchBox, StickyTop, rangeText } from '@/shared/components';
+import { Avatar, Badge, Chip, DateRangeField, Empty, FilterPill, Loading, PageHeader, SearchBox, StickyTop, rangeText } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { useSort } from '@/shared/hooks/useSort';
 import { useBillList, useBillTotals } from '@/features/bills/api';
@@ -10,9 +10,8 @@ import { rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 
-
-/** Every sale bill and purchase, with search by bill number or name. */
-/** inSplit: shown beside a bill on a computer (simple rows, chosen row lit).
+/** Every sale bill and purchase, with search by bill number or name.
+ * inSplit: shown beside a bill on a computer (simple rows, chosen row lit).
  * tabFromRoute: on /sales/:id or /purchases/:id, which tab the bill belongs to. */
 export default function Bills({ selectedId, inSplit = false, tabFromRoute = null }) {
     const navigate = useNavigate();
@@ -43,7 +42,7 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
     return (
         <div className="space-y-4">
             <PageHeader title="Sales & purchases" subtitle={totals ? `${totals.count} ${isSale ? 'sales' : 'purchases'} · ${rupee(totals.total)}` : ' '}
-                actions={<Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'Sale' : 'Purchase'}</Button>} />
+                actions={<Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus aria-hidden="true" /> {isSale ? 'Sale' : 'Purchase'}</Button>} />
             <StickyTop className="space-y-3 -mb-1">
             {/* Sales / Purchases, then Cancelled, on one row */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -58,27 +57,24 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
             </div>
             {(from || to) && (
                 <div className="flex">
-                    <button onClick={() => { setFrom(''); setTo(''); }} aria-label={`Remove dates ${rangeText(from, to)}`}
-                        className="pressable flex items-center gap-1 pl-3 pr-2 h-7 rounded-full bg-secondary text-xs font-medium whitespace-nowrap">
-                        {rangeText(from, to)} <X size={13} />
-                    </button>
+                    <FilterPill label={rangeText(from, to)} onClear={() => { setFrom(''); setTo(''); }} />
                 </div>
             )}
             </StickyTop>
 
             {isLoading ? <Loading /> : data.length === 0 ? (
                 <Empty icon={FileText} text={q || from || to || status === 'cancelled' ? 'No bill matches.' : `No ${isSale ? 'sales' : 'purchases'} yet.`}>
-                    {!(q || from || to || status === 'cancelled') && <Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus className="w-4 h-4 mr-1" /> {isSale ? 'New sale' : 'New purchase'}</Button>}
+                    {!(q || from || to || status === 'cancelled') && <Button onClick={() => navigate(isSale ? '/sales/new' : '/purchases/new')}><Plus aria-hidden="true" /> {isSale ? 'New sale' : 'New purchase'}</Button>}
                 </Empty>
             ) : desktop && !inSplit ? (
                 <div className="bg-card border border-border rounded-2xl overflow-hidden">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-xs text-muted-foreground">
+                    <table className="data-table">
+                        <thead>
                             <tr>
                                 {th('bill', 'Bill')}{th('date', 'Date')}{th('party', isSale ? 'Retailer' : 'Supplier')}
-                                {!isSale && <th className="p-3 text-left font-medium">Supplier bill</th>}
-                                {th('total', 'Total', true)}<th className="p-3 text-right font-medium">Paid now</th>{th('due', 'On account', true)}
-                                <th className="p-3 text-left font-medium">Status</th>
+                                {!isSale && <th scope="col">Supplier bill</th>}
+                                {th('total', 'Total', true)}<th scope="col" className="text-right">Paid now</th>{th('due', 'On account', true)}
+                                <th scope="col">Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -86,15 +82,15 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                                 const cancelled = b.status === 'cancelled';
                                 const due = b.total - (b.paid_now || 0);
                                 return (
-                                    <tr key={b.id} onClick={() => navigate(`${path}/${b.id}`)} className={cn('item-in border-t border-border hover:bg-muted/50 cursor-pointer', cancelled && 'text-muted-foreground')}>
-                                        <td className="p-3 font-medium whitespace-nowrap">#{b.bill_no}</td>
-                                        <td className="p-3 whitespace-nowrap">{shortDate(b.date)}</td>
-                                        <td className="p-3"><span className="flex items-center gap-2.5"><Avatar name={party(b)} className="w-8 h-8 text-xs" />{party(b)}</span></td>
-                                        {!isSale && <td className="p-3 whitespace-nowrap">{b.bill_ref || '-'}</td>}
-                                        <td className={cn('p-3 text-right tabular-nums font-semibold', cancelled && 'line-through font-medium')}>{rupee(b.total)}</td>
-                                        <td className="p-3 text-right tabular-nums">{b.paid_now ? rupee(b.paid_now) : '-'}</td>
-                                        <td className={cn('p-3 text-right tabular-nums', !cancelled && due > 0 && 'font-medium text-warning')}>{!cancelled && due > 0 ? rupee(due) : '-'}</td>
-                                        <td className="p-3">
+                                    <tr key={b.id} onClick={() => navigate(`${path}/${b.id}`)} className={cn('item-in transition-colors hover:bg-muted/60 cursor-pointer', cancelled && 'text-muted-foreground')}>
+                                        <td className="font-medium whitespace-nowrap">#{b.bill_no}</td>
+                                        <td className="whitespace-nowrap">{shortDate(b.date)}</td>
+                                        <td className="py-1.5"><span className="flex items-center gap-2.5"><Avatar name={party(b)} className="w-8 h-8 text-xs" />{party(b)}</span></td>
+                                        {!isSale && <td className="whitespace-nowrap">{b.bill_ref || '-'}</td>}
+                                        <td className={cn('text-right tabular-nums font-semibold', cancelled && 'line-through font-medium')}>{rupee(b.total)}</td>
+                                        <td className="text-right tabular-nums">{b.paid_now ? rupee(b.paid_now) : '-'}</td>
+                                        <td className={cn('text-right tabular-nums', !cancelled && due > 0 && 'font-medium text-warning')}>{!cancelled && due > 0 ? rupee(due) : '-'}</td>
+                                        <td>
                                             {cancelled
                                                 ? <Badge>Cancelled</Badge>
                                                 : <Badge tone="success">Active</Badge>}
@@ -113,7 +109,7 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
                         return (
                             <button key={b.id} onClick={() => navigate(`${path}/${b.id}`, { replace: inSplit && !!selectedId })} aria-current={b.id === selectedId ? 'true' : undefined}
                                 className={cn('item-in w-full flex items-center justify-between gap-3 px-3.5 py-2.5 lg:px-4 lg:py-3 text-left transition-colors',
-                                    b.id === selectedId ? 'bg-primary-soft' : 'hover:bg-muted/60 active:bg-muted')}>
+                                    b.id === selectedId ? 'bg-brand-soft' : 'hover:bg-muted active:bg-muted')}>
                                 <span className="flex items-center gap-3 min-w-0">
                                 <Avatar name={isSale ? b.retailer_name : b.supplier_name} />
                                 <span className="min-w-0">
@@ -135,7 +131,7 @@ export default function Bills({ selectedId, inSplit = false, tabFromRoute = null
             )}
             {list.hasNextPage && (
                 <div className="text-center">
-                    <Button variant="outline" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>Load more</Button>
+                    <Button variant="outline" loading={list.isFetchingNextPage} loadingText="Loading…" onClick={() => list.fetchNextPage()}>Load more</Button>
                 </div>
             )}
         </div>

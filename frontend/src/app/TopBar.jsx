@@ -6,6 +6,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Keyboard, LogOut, Plus, Settings } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
+import { BrandMark, IconCircle } from '@/shared/components';
 import { cn } from '@/shared/lib/utils';
 import { GlobalSearch } from './GlobalSearch';
 
@@ -40,7 +41,7 @@ function initialsOf(name) {
 }
 
 const pill = (on) => cn('pressable flex items-center gap-1 h-9 px-3.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors',
-    on ? 'bg-foreground text-white shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-secondary');
+    on ? 'bg-primary text-primary-foreground' : 'text-ink-2 hover:text-foreground');
 
 export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLogout }) {
     const navigate = useNavigate();
@@ -81,20 +82,16 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
     }, [desktop, newOpen, setNewOpen, pathname, navigate]);
 
     return (
-        // Soft white-to-page gradient with a thin line; the inside lines up with the page content
-        <header className="hidden lg:block flex-shrink-0 z-30 bg-gradient-to-b from-white to-background border-b border-border/70">
+        // White bar with a thin line; the inside lines up with the page content
+        <header className="hidden lg:block flex-shrink-0 z-30 bg-card border-b border-border">
             <div className="flex items-center gap-4 h-[68px] px-8 max-w-[1400px] mx-auto">
             <Link to="/" replace aria-label="RepairStock home" title="RepairStock" className="flex-shrink-0 flex items-center gap-2.5">
-                <span className="w-10 h-10 rounded-full bg-foreground flex items-center justify-center shadow-sm">
-                    <svg width="46%" height="46%" viewBox="0 0 32 32" aria-hidden="true">
-                        <polygon points="16,4 28,27 4,27" fill="#fff" />
-                    </svg>
-                </span>
+                <BrandMark className="w-10 h-10" />
                 <span className="text-lg font-bold tracking-tight hidden min-[1360px]:inline">RepairStock</span>
             </Link>
 
-            {/* The pages, as pills in one white capsule */}
-            <nav aria-label="Main" className="flex items-center gap-0.5 p-1 rounded-full bg-card shadow-sm min-w-0">
+            {/* The pages, as pills in one tray */}
+            <nav aria-label="Main" className="flex items-center gap-0.5 p-1 rounded-full bg-primary-soft min-w-0">
                 {nav.map(({ name, href }) => (
                     <Link key={href} to={href} replace aria-current={isActive(pathname, href) ? 'page' : undefined}
                         className={cn(pill(isActive(pathname, href)), !ALWAYS.includes(name) && 'hidden')}>
@@ -106,10 +103,10 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
                         {extraOn ? extraOn.name : 'More'} <ChevronDown size={15} className={cn('transition-transform', more.open && 'rotate-180')} />
                     </button>
                     {more.open && (
-                        <div className="pop-in absolute left-0 top-full mt-2 w-48 bg-popover rounded-2xl shadow-premium-xl p-1.5 z-50">
+                        <div className="pop-in absolute left-0 top-full mt-2 w-48 bg-popover rounded-2xl shadow-float p-1.5 z-50">
                             {extra.map(({ name, href, Icon }) => (
                                 <Link key={href} to={href} replace
-                                    className={cn('flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium', isActive(pathname, href) ? 'bg-secondary font-medium' : 'hover:bg-muted')}>
+                                    className={cn('flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium', isActive(pathname, href) ? 'bg-brand-soft' : 'hover:bg-muted')}>
                                     <Icon size={16} /> {name}
                                 </Link>
                             ))}
@@ -123,15 +120,15 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
 
                 <div ref={newMenu.box} className="relative">
                     <button onClick={() => newMenu.setOpen((v) => !v)} aria-expanded={newMenu.open} title="New (N)"
-                        className="pressable flex items-center gap-1.5 h-10 pl-3 pr-3.5 rounded-full bg-foreground text-white text-sm font-medium shadow-sm hover:bg-foreground/90">
+                        className="pressable flex items-center gap-1.5 h-10 pl-3 pr-3.5 rounded-full bg-brand text-brand-foreground text-sm font-semibold hover:bg-brand/85 active:bg-brand/85">
                         <Plus size={18} strokeWidth={2.5} /> New
                     </button>
                     {newMenu.open && (
-                        <div className="pop-in absolute right-0 top-full mt-2 w-56 bg-popover rounded-2xl shadow-premium-xl p-1.5 z-50">
+                        <div className="pop-in absolute right-0 top-full mt-2 w-56 bg-popover rounded-2xl shadow-float p-1.5 z-50">
                             {quickActions.map(({ name, href, Icon }) => (
                                 <button key={href} onClick={() => { newMenu.setOpen(false); onPick(href); }}
                                     className="w-full flex items-center gap-3 px-2.5 h-10 rounded-xl text-sm font-medium hover:bg-muted text-left">
-                                    <span className="w-7 h-7 rounded-full bg-foreground text-white flex items-center justify-center"><Icon size={14} /></span>
+                                    <IconCircle icon={Icon} size={15} className="w-7 h-7" />
                                     {name}
                                 </button>
                             ))}
@@ -141,14 +138,14 @@ export function DesktopTopBar({ nav, isActive, shop, quickActions, onPick, onLog
 
                 <div ref={shopMenu.box} className="relative">
                     <button onClick={() => shopMenu.setOpen((v) => !v)} aria-expanded={shopMenu.open} aria-label="Shop menu"
-                        className="pressable flex items-center gap-1 h-10 pl-1 pr-2 rounded-full bg-card shadow-sm text-muted-foreground hover:text-foreground">
+                        className="pressable flex items-center gap-1 h-10 pl-1 pr-2 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground hover:border-input">
                         {shop?.logo
-                            ? <img src={shop.logo} alt="" className="w-8 h-8 rounded-full object-cover bg-white" />
-                            : <span className="w-8 h-8 rounded-full bg-secondary text-foreground flex items-center justify-center text-xs font-semibold">{initialsOf(shop?.owner_name || shop?.shop_name)}</span>}
+                            ? <img src={shop.logo} alt="" className="w-8 h-8 rounded-full object-cover bg-white ring-1 ring-border" />
+                            : <span className="w-8 h-8 rounded-full bg-hero text-brand flex items-center justify-center text-xs font-semibold">{initialsOf(shop?.owner_name || shop?.shop_name)}</span>}
                         <ChevronDown size={15} />
                     </button>
                     {shopMenu.open && (
-                        <div className="pop-in absolute right-0 top-full mt-2 w-60 bg-popover rounded-2xl shadow-premium-xl p-1.5 z-50">
+                        <div className="pop-in absolute right-0 top-full mt-2 w-60 bg-popover rounded-2xl shadow-float p-1.5 z-50">
                             <div className="px-3 py-2.5 border-b border-border mb-1">
                                 <p className="font-semibold text-sm truncate">{shop?.shop_name || 'RepairStock'}</p>
                                 <p className="text-xs text-muted-foreground truncate">{shop?.owner_name || 'Owner'}</p>

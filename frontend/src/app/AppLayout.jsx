@@ -12,6 +12,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { useShop } from '@/shared/api/queries';
 import { saveBrand } from '@/shared/lib/brand';
+import { firstScreenShown } from '@/shared/lib/motion';
 import { MenuContext } from '@/shared/hooks/useOpenMenu';
 import { ErrorBoundary, UpdateBanner } from '@/shared/components';
 import BottomBar from './BottomBar';
@@ -74,6 +75,7 @@ export default function AppLayout({ children, onLogout }) {
         return () => clearTimeout(t);
     }, [location.pathname]);
     useEffect(() => { saveBrand(shop); }, [shop]); // shown on the login page
+    useEffect(firstScreenShown, []);
 
     const openMenu = useCallback(() => setMenuOpen(true), []);
 

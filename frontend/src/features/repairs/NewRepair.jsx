@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
-import { AmountInput, ChooseButton, Card, Field, PageHeader, SaveBar } from '@/shared/components';
+import { AmountInput, ChooseButton, Card, Field, PageHeader, SaveBar, Segmented } from '@/shared/components';
 import { PartyPicker } from '@/shared/components/pickers';
-import { cn } from '@/shared/lib/utils';
 import { useCreateRepair } from '@/features/repairs/api';
 import { partyName, toPaise } from '@/shared/lib/format';
 
@@ -34,14 +33,7 @@ export default function NewRepair() {
                     <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-8">
                     <div className="space-y-3 lg:space-y-4">
                     <p className="hidden lg:block text-base font-semibold">Customer</p>
-                    <div className="grid grid-cols-2 gap-2">
-                        {[['direct', 'Direct customer'], ['retailer', 'Retailer']].map(([key, label]) => (
-                            <button key={key} type="button" onClick={() => setType(key)}
-                                className={cn('h-10 rounded-xl border text-sm font-medium transition-colors', type === key ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-input hover:bg-muted')}>
-                                {label}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented label="Who brought the phone" value={type} onChange={setType} options={[['direct', 'Direct customer'], ['retailer', 'Retailer']]} />
                     {type === 'retailer' && (
                         <Field label="Retailer">
                             <ChooseButton value={partyName(retailer)} placeholder="Choose retailer" onClick={() => setPicker(true)} />

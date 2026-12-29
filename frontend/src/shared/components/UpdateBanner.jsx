@@ -15,9 +15,9 @@ export function UpdateBanner() {
     const progress = useUpdateProgress();
     if (!update) return null;
     const step = progress.build === update.build ? progress.step : 'idle';
-    const btn = 'pressable h-8 px-4 rounded-full bg-white text-[#111111] text-xs font-semibold';
+    const btn = 'pressable h-8 px-4 rounded-full bg-brand text-brand-foreground text-xs font-semibold';
     return (
-        <div role="status" className="fade-in mb-3 rounded-2xl dock-gradient text-white p-3 flex items-start gap-3 lg:hidden">
+        <div role="status" className="fade-in mb-3 rounded-2xl surface-hero p-3 flex items-start gap-3 lg:hidden">
             <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0"><Download size={18} /></span>
             <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold">New version {update.version} is ready</p>
@@ -27,7 +27,7 @@ export function UpdateBanner() {
                 </p>
                 {step === 'downloading' ? (
                     <div className="h-1.5 rounded-full bg-white/15 mt-2.5 overflow-hidden">
-                        <div className="h-full rounded-full bg-white transition-[width] duration-300" style={{ width: `${progress.percent}%` }} />
+                        <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${progress.percent}%` }} />
                     </div>
                 ) : (
                     <div className="flex gap-2 mt-2">
@@ -39,7 +39,7 @@ export function UpdateBanner() {
                     </div>
                 )}
             </div>
-            {step !== 'downloading' && <button aria-label="Hide" onClick={remindLater} className="p-1 -m-1 text-white/60"><X size={16} /></button>}
+            {step !== 'downloading' && <button aria-label="Hide" onClick={remindLater} className="p-1 -m-1 text-white/70"><X size={16} /></button>}
         </div>
     );
 }

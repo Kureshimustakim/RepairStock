@@ -33,10 +33,10 @@ export function ImportRow({ kind, label }) {
     return (
         <div className="py-3 border-b border-border last:border-0">
             <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{label}</span>
+                <span className="text-[15px] font-medium">{label}</span>
                 <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => downloadCsv(`/data/sample/${kind}`, `${kind}-sample.csv`)}><Download className="w-4 h-4 mr-1" /> Sample</Button>
-                    <Button size="sm" disabled={busy} onClick={() => input.current?.click()}><Upload className="w-4 h-4 mr-1" /> {busy ? 'Checking...' : 'Import'}</Button>
+                    <Button size="sm" variant="outline" onClick={() => downloadCsv(`/data/sample/${kind}`, `${kind}-sample.csv`)}><Download aria-hidden="true" /> Sample</Button>
+                    <Button size="sm" loading={busy} loadingText="Checking…" onClick={() => input.current?.click()}><Upload aria-hidden="true" /> Import</Button>
                     <input ref={input} type="file" accept=".csv,text/csv" className="hidden" onChange={upload} />
                 </div>
             </div>

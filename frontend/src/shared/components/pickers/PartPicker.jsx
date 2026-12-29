@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
+import { TickBox } from '@/shared/ui/checkbox';
 import { Chip, Empty, Loading, QtyStepper, SearchBox } from '@/shared/components';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { cn } from '@/shared/lib/utils';
@@ -63,7 +64,7 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
                             <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder="Model, mark or quality (e.g. y200 oled)" autoFocus /></div>
                             {allowNew && (
                                 <Button variant="outline" className="h-10 rounded-full px-3.5 flex-shrink-0" onClick={() => setAdding(true)}>
-                                    <Plus className="w-4 h-4" /> New
+                                    <Plus aria-hidden="true" /> New
                                 </Button>
                             )}
                         </div>
@@ -82,14 +83,9 @@ export function PartPicker({ open, onOpenChange, onPick, onPickMany, multi = fal
                                         onClick={() => { if (isTaken) return; if (multi) toggle(row); else { onPick(row); onOpenChange(false); } }}
                                         onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}
                                         className={cn('w-full flex items-center justify-between gap-2 py-3 px-2.5 transition-colors text-left select-none',
-                                            isTaken ? 'opacity-50' : sel ? 'bg-secondary cursor-pointer' : 'hover:bg-muted cursor-pointer')}>
+                                            isTaken ? 'opacity-50' : sel ? 'bg-brand-soft cursor-pointer' : 'hover:bg-muted active:bg-muted cursor-pointer')}>
                                         <span className="flex items-center gap-2.5 min-w-0">
-                                            {multi && (
-                                                <span aria-hidden="true" className={cn('w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0',
-                                                    sel || isTaken ? 'bg-primary border-primary text-primary-foreground' : 'border-input bg-card')}>
-                                                    {(sel || isTaken) && <Check size={13} strokeWidth={3} />}
-                                                </span>
-                                            )}
+                                            {multi && <TickBox on={!!sel || isTaken} />}
                                             <span className="min-w-0">
                                                 <span className="block text-sm font-medium truncate">{row.label}</span>
                                                 {isTaken ? <span className="text-xs text-muted-foreground">Added</span> : priceFor ? (

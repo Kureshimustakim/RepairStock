@@ -1,22 +1,18 @@
 import { Toaster as Sonner, toast } from "sonner"
 
-const Toaster = ({
-  ...props
-}) => {
-  // Always light, like the app, even when the phone is in dark mode
+import { useTheme } from "@/shared/lib/theme"
+
+/** Short messages at the top. The colours come from the tokens (index.css). */
+const Toaster = (props) => {
+  const { dark } = useTheme()
   return (
     <Sonner
-      theme="light"
+      theme={dark ? "dark" : "light"}
       className="toaster group"
       toastOptions={{
         classNames: {
-          toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton:
-            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton:
-            "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+          title: "text-sm font-medium leading-snug",
+          description: "text-[13px] text-muted-foreground",
         },
       }}
       {...props} />

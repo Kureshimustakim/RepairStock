@@ -84,8 +84,8 @@ export default function StockItem({ row, onClose }) {
 
                     {/* Selling price at a glance; tap to see or change it */}
                     <button type="button" onClick={() => setView('price')}
-                        className="pressable flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-left text-sm hover:bg-secondary">
-                        <Tag size={15} className="text-ink-2 flex-shrink-0" aria-hidden="true" />
+                        className="pressable flex items-center gap-2 rounded-xl bg-muted px-3 h-10 text-left text-sm hover:bg-primary-soft active:bg-primary-soft">
+                        <Tag size={15} className="text-brand-ink flex-shrink-0" aria-hidden="true" />
                         {priceEntry ? (
                             <span className="flex-1 min-w-0 truncate">Retailer <b className="font-semibold tabular-nums">{rupee(priceEntry.retailer.part + priceEntry.retailer.fitting)}</b>
                                 <span className="text-muted-foreground"> · </span>Direct <b className="font-semibold tabular-nums">{rupee(priceEntry.direct.part + priceEntry.direct.fitting)}</b></span>
@@ -98,7 +98,7 @@ export default function StockItem({ row, onClose }) {
                         {ACTIONS.map(([k, label, Icon]) => (
                             <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
                                 className={cn('pressable flex flex-col items-center justify-center gap-1 h-14 rounded-xl border text-xs font-medium',
-                                    view === k ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-border text-foreground hover:bg-muted')}>
+                                    view === k ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-ink-2 hover:bg-muted hover:text-foreground active:bg-muted')}>
                                 <Icon size={18} strokeWidth={1.9} aria-hidden="true" />{label}
                             </button>
                         ))}

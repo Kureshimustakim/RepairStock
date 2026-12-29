@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { FileText, Search, Store, Truck, Wrench, X } from 'lucide-react';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { get } from '@/shared/api/client';
+import { IconCircle } from '@/shared/components';
 import { STATUS_LABEL, rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 
@@ -69,19 +70,19 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
     return (
         <div ref={box} className="relative">
             <button onClick={() => setOpen((v) => !v)} aria-label="Search everything" title="Search (/)" aria-expanded={open}
-                className={cn('pressable h-10 flex items-center gap-2 pl-3 pr-2 rounded-full text-sm font-medium shadow-sm transition-colors',
-                    open ? 'bg-foreground text-white' : 'bg-card text-muted-foreground hover:text-foreground')}>
+                className={cn('pressable h-10 flex items-center gap-2 pl-3 pr-2 rounded-full text-sm font-medium border',
+                    open ? 'bg-primary border-primary text-primary-foreground' : 'bg-card border-border text-muted-foreground hover:text-foreground hover:border-input')}>
                 <Search size={17} /> <span className="hidden xl:inline">Search</span>
-                <kbd className={cn('font-sans text-[11px] font-medium rounded-md px-1.5 py-0.5 border', open ? 'border-white/30' : 'border-border bg-muted')}>/</kbd>
+                <kbd className={cn('font-sans text-[11px] font-medium rounded-md px-1.5 py-0.5 border', open ? 'border-primary-foreground/30' : 'border-border bg-muted')}>/</kbd>
             </button>
             {open && (
-                <div className="pop-in absolute right-0 top-full mt-2 w-[540px] bg-popover rounded-3xl shadow-premium-xl p-2 z-50">
+                <div className="pop-in absolute right-0 top-full mt-2 w-[540px] bg-popover rounded-3xl shadow-float p-2 z-50">
                     <div className="relative">
                         <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                         <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
                             onBlur={(e) => { if (!box.current?.contains(e.relatedTarget)) close(); }}
                             placeholder="Search repairs, people, bills…" aria-label="Search everything"
-                            className="w-full h-12 pl-11 pr-10 rounded-2xl bg-muted text-sm outline-none placeholder:text-muted-foreground" />
+                            className="w-full h-12 pl-11 pr-10 rounded-2xl bg-muted text-sm outline-none" />
                         {q && <button aria-label="Clear search" onClick={() => { setQ(''); input.current?.focus(); }} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:text-foreground"><X size={15} /></button>}
                     </div>
                     <div className="max-h-[60vh] overflow-y-auto">
@@ -97,8 +98,8 @@ export const GlobalSearch = forwardRef(function GlobalSearch(_, ref) {
                                 const i = n;
                                 return (
                                     <button key={item.href} onMouseEnter={() => setHi(i)} onClick={() => go(item)}
-                                        className={cn('w-full flex items-center gap-3 px-2.5 py-2 rounded-2xl text-left', hi === i ? 'bg-secondary' : 'hover:bg-muted')}>
-                                        <span className="w-8 h-8 rounded-full bg-foreground text-white flex items-center justify-center flex-shrink-0"><Icon size={15} /></span>
+                                        className={cn('w-full flex items-center gap-3 px-2.5 py-2 rounded-2xl text-left', hi === i ? 'bg-muted' : '')}>
+                                        <IconCircle icon={Icon} size={15} className="w-8 h-8" />
                                         <span className="min-w-0">
                                             <span className="block text-sm font-medium truncate">{item.label}</span>
                                             <span className="block text-xs text-muted-foreground truncate">{item.sub}</span>

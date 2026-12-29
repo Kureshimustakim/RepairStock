@@ -7,7 +7,7 @@ export default function TopLoader() {
     useEffect(() => onBusy(setBusy), []);
     return (
         <div aria-hidden="true" className={`fixed top-0 inset-x-0 z-[101] h-0.5 overflow-hidden pointer-events-none transition-opacity duration-300 ${busy ? 'opacity-100' : 'opacity-0'}`}>
-            <div className="top-loader h-full w-1/3 rounded-full bg-primary" />
+            <div className="top-loader h-full w-1/3 rounded-full bg-brand" />
         </div>
     );
 }

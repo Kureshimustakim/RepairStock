@@ -22,7 +22,7 @@ export default function RepairProgress({ status }) {
                                 i <= current ? (returned && i === 3 ? 'bg-destructive/40' : 'bg-primary') : 'bg-border')} />
                         )}
                         <span className={cn('relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-colors duration-300',
-                            returned && i === 3 ? 'bg-destructive text-white'
+                            returned && i === 3 ? 'bg-destructive text-destructive-foreground'
                                 : done ? 'bg-primary text-primary-foreground'
                                     : now ? 'bg-card text-primary ring-2 ring-primary'
                                         : 'bg-muted text-muted-foreground')}>

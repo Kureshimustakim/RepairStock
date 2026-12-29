@@ -4,7 +4,9 @@ import "@fontsource-variable/inter";
 import "@/index.css";
 import App from "@/app/App";
 import { setupKeyboard } from "@/shared/native/keyboard";
+import { setupTheme } from "@/shared/lib/theme";
 
+setupTheme();
 setupKeyboard();
 
 const root = ReactDOM.createRoot(document.getElementById("root"));

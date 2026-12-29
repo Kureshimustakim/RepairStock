@@ -1,21 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
-import { Card, Chip, DateRangeField, Empty, Loading, PageHeader, StockLevel } from '@/shared/components';
+import { Bar, Card, Chip, DateRangeField, Empty, Loading, PageHeader, StockLevel, cardAction } from '@/shared/components';
 import { monthName, rupee } from '@/shared/lib/format';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
 import { useExpenseReport, useLossReport, useLowStock, useOutstanding, useStockValue } from '@/features/reports/api';
 import { cn } from '@/shared/lib/utils';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
-
-/** Thin bar showing a share of the biggest value (one colour; the amount is written beside it). */
-function ShareBar({ value, max }) {
-    return (
-        <span className="block h-1.5 mt-1 rounded-full bg-muted overflow-hidden" title={rupee(value)}>
-            <span className="block h-full rounded-full bg-primary/70" style={{ width: `${max > 0 ? Math.max(2, (value / max) * 100) : 0}%` }} />
-        </span>
-    );
-}
 
 /** Computer: the main totals at the top; click one to open its report. */
 function Tiles({ tab, pick }) {
@@ -34,8 +25,8 @@ function Tiles({ tab, pick }) {
         <div className="grid grid-cols-4 gap-3">
             {tiles.map(([key, label, value], i) => (
                 <button key={label} onClick={() => pick(key)} aria-pressed={i === litIndex}
-                    className={cn('pressable text-left rounded-2xl p-4 border transition-colors', i === litIndex ? 'bg-primary-soft border-primary/40' : 'bg-card border-border hover:bg-muted/60')}>
-                    <span className={cn('block text-[13px] font-medium', i === litIndex ? 'text-primary' : 'text-ink-2')}>{label}</span>
+                    className={cn('item-in pressable text-left rounded-2xl p-4 border', i === litIndex ? 'bg-brand-soft border-brand' : 'bg-card border-border hover:border-input')}>
+                    <span className="block text-[13px] font-medium text-ink-2">{label}</span>
                     <span className="block text-[22px] leading-7 font-semibold tabular-nums mt-1">{value ?? '…'}</span>
                 </button>
             ))}
@@ -60,9 +51,9 @@ function Outstanding() {
     const { data, isLoading } = useOutstanding();
     if (isLoading || !data) return <Loading />;
     const list = (rows, path) => rows.length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : rows.map((r) => (
-        <Link key={r.id} to={`${path}/${r.id}`} className="block py-2 border-b border-border last:border-0 group">
-            <span className="flex justify-between gap-3"><span className="truncate group-hover:underline">{r.name}</span><span className="font-medium tabular-nums">{rupee(r.balance)}</span></span>
-            {desktop && <ShareBar value={r.balance} max={Math.max(...rows.map((x) => x.balance))} />}
+        <Link key={r.id} to={`${path}/${r.id}`} className="block py-2.5 border-b border-border last:border-0 transition-opacity hover:opacity-70 active:opacity-60">
+            <span className="flex justify-between gap-3 text-[15px] lg:text-sm"><span className="truncate">{r.name}</span><span className="font-medium tabular-nums">{rupee(r.balance)}</span></span>
+            {desktop && <span className="block mt-1.5"><Bar value={r.balance} total={Math.max(...rows.map((x) => x.balance))} /></span>}
         </Link>
     ));
     return (
@@ -78,7 +69,8 @@ function StockValue() {
     if (isLoading || !data) return <Loading />;
     return (
         <div className="space-y-3">
-            <Card><p className="text-[13px] font-medium text-ink-2">Total stock value at cost price</p><p className="text-[30px] leading-9 font-bold tabular-nums tracking-[-0.02em] mt-0.5">{rupee(data.total)}</p></Card>
+            {/* The computer has this figure in the tiles above */}
+            <Card hero className="lg:hidden"><p className="text-[13px] font-medium text-brand">Total stock value at cost price</p><p className="text-[32px] leading-10 font-bold tabular-nums tracking-[-0.025em] mt-0.5">{rupee(data.total)}</p></Card>
             {data.part_types.length === 0 ? <Empty text="No stock." /> : <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{data.part_types.map((pt) => (
                 <Card key={pt.part_type} title={<span className="tabular-nums">{pt.label} · {rupee(pt.value)}</span>} action={<span className="text-[13px] text-muted-foreground tabular-nums">{pt.count} pcs</span>}>
                     {pt.marks.map((m) => (
@@ -103,8 +95,8 @@ function Loss() {
     return (
         <div className="space-y-3">
             <DateRange from={from} to={to} setFrom={setFrom} setTo={setTo} />
-            <Card><p className="text-sm text-muted-foreground">Total loss at cost</p><p className="text-2xl font-bold">{rupee(data.total_amount)} <span className="text-base font-medium text-muted-foreground">· {data.total_qty} pcs</span></p>
-                {data.waiting.length > 0 && <Link to="/stock?tab=damaged" className="text-sm text-primary font-medium">{data.waiting.length} waiting for replacement (not a loss yet)</Link>}</Card>
+            <Card><p className="text-[13px] font-medium text-ink-2">Total loss at cost</p><p className="text-[26px] leading-8 font-bold tabular-nums tracking-[-0.02em] mt-0.5">{rupee(data.total_amount)} <span className="text-base font-medium tracking-normal text-muted-foreground">· {data.total_qty} pcs</span></p>
+                {data.waiting.length > 0 && <Link to="/stock?tab=damaged" className="inline-block mt-1 text-sm text-brand-ink font-medium hover:underline">{data.waiting.length} waiting for replacement (not a loss yet)</Link>}</Card>
             {months.length === 0 ? <Empty text="No loss in these dates." /> : <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{months.map((m) => (
                 <Card key={m} title={monthName(m)}>
                     {data.rows.filter((r) => r.month === m).map((r) => (
@@ -133,8 +125,8 @@ function Expenses() {
             <Card title={`All categories · ${rupee(data.total)}`}>
                 {cats.map(([c, v]) => (
                     <div key={c} className="text-sm py-1.5 border-b border-border last:border-0">
-                        <div className="flex justify-between"><span>{c}</span><b className="tabular-nums">{rupee(v)}</b></div>
-                        {desktop && <ShareBar value={v} max={cats[0][1]} />}
+                        <div className="flex justify-between"><span>{c}</span><b className="font-semibold tabular-nums">{rupee(v)}</b></div>
+                        {desktop && <span className="block mt-1.5 mb-0.5"><Bar value={v} total={cats[0][1]} /></span>}
                     </div>
                 ))}
                 {data.total === 0 && <p className="text-sm text-muted-foreground">No expenses.</p>}
@@ -190,7 +182,7 @@ export default function Reports() {
                 <span className="w-px h-5 bg-border mx-1 flex-shrink-0" aria-hidden="true" />
                 {TABS.filter(([k]) => LINKS.includes(k)).map(([k, label]) => (
                     <button key={k} type="button" onClick={() => pick(k)}
-                        className="h-8 px-2.5 rounded-full text-[13px] font-medium text-primary whitespace-nowrap inline-flex items-center gap-0.5 hover:bg-primary-soft">
+                        className={cn(cardAction, 'm-0 h-8 rounded-full whitespace-nowrap flex-shrink-0')}>
                         {label} <ChevronRight size={15} aria-hidden="true" />
                     </button>
                 ))}

@@ -49,10 +49,10 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
         return (
             <NavLink key={href} to={href} replace end={href === '/'}
                 className={cn('pressable flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium',
-                    on ? 'bg-primary-soft text-primary' : 'text-foreground hover:bg-muted')}>
-                <Icon size={18} strokeWidth={1.9} className={on ? 'text-white/85' : 'text-muted-foreground'} />
+                    on ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted active:bg-muted')}>
+                <Icon size={18} strokeWidth={1.9} className={on ? undefined : 'text-muted-foreground'} />
                 <span className="flex-1 truncate">{LABEL[name] || name}</span>
-                {h && <span className={cn('text-xs tabular-nums', on ? 'text-white/80' : h[1] || 'text-muted-foreground')}>{h[0]}</span>}
+                {h && <span className={cn('text-xs tabular-nums', on ? 'opacity-80' : h[1] || 'text-muted-foreground')}>{h[0]}</span>}
             </NavLink>
         );
     };
@@ -72,8 +72,7 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="right" aria-describedby={undefined}
-                className="w-[300px] max-w-[85vw] p-0 bg-card flex flex-col gap-0 [&>button.absolute]:hidden">
+            <SheetContent hideClose aria-describedby={undefined} className="w-[300px] max-w-[85vw] bg-popover flex flex-col">
                 {/* The shop: tap to open its profile in Settings */}
                 <div className="flex items-center gap-2.5 pl-4 pr-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-3.5 border-b border-border">
                     <button type="button" onClick={() => navigate('/settings', { replace: true })} className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
@@ -85,7 +84,7 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
                             </span>
                         </span>
                     </button>
-                    <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="p-1.5 text-muted-foreground"><X size={18} /></button>
+                    <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="pressable w-9 h-9 -mr-1 rounded-full flex items-center justify-center text-muted-foreground active:bg-muted"><X size={18} /></button>
                 </div>
 
                 <nav aria-label="Pages" className="flex-1 overflow-y-auto px-2.5 py-1.5">
@@ -99,7 +98,7 @@ export default function PhoneMenu({ open, onOpenChange, pages, isActive, pathnam
 
                 <div className="border-t border-border px-2.5 pt-2 pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
                     {settings && row(settings)}
-                    <button type="button" onClick={logout} className="pressable w-full flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium text-destructive hover:bg-destructive-soft">
+                    <button type="button" onClick={logout} className="pressable w-full flex items-center gap-3 h-10 px-3 rounded-full text-sm font-medium text-destructive hover:bg-destructive-soft active:bg-destructive-soft">
                         <LogOut size={18} strokeWidth={1.9} /> Logout
                     </button>
                     <div className="flex items-center justify-between px-3 pt-1.5 text-[11.5px] text-muted-foreground">

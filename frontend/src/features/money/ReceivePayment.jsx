@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, ChooseButton, Card, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
+import { AmountInput, ChooseButton, Card, Chip, Field, ModeToggle, PageHeader, SaveBar } from '@/shared/components';
 import { PartyPicker } from '@/shared/components/pickers';
 import { partyName, rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
@@ -51,7 +51,7 @@ export default function ReceivePayment({ type }) {
                             <Button disabled={!done.party.mobile} onClick={() => openWhatsApp(done.party.mobile, accountMessage({
                                 retailerName: done.party.name, title: 'Payment received', shop,
                                 entries: [], paidNow: done.payment.amount, previous: done.balance_before, outstanding: done.balance_after,
-                            }))}><MessageCircle className="w-4 h-4 mr-1" /> Send on WhatsApp</Button>
+                            }))}><MessageCircle aria-hidden="true" /> Send on WhatsApp</Button>
                         )}
                         <Button variant="outline" onClick={() => navigate(`${isRetailer ? '/retailers' : '/suppliers'}/${done.party.id}`, { replace: true })}>Open ledger</Button>
                     </div>
@@ -71,8 +71,7 @@ export default function ReceivePayment({ type }) {
                     <Field label="Amount">
                         <AmountInput value={amount} onChange={setAmount} autoFocus />
                         {party && party.balance > 0 && (
-                            <button type="button" className="pressable mt-2 h-8 px-3 rounded-full bg-primary-soft text-primary text-[13px] font-medium tabular-nums hover:bg-primary/15"
-                                onClick={() => setAmount(String(party.balance / 100))}>Full balance {rupee(party.balance)}</button>
+                            <Chip className="mt-2 tabular-nums" active={paise === party.balance} onClick={() => setAmount(String(party.balance / 100))}>Full balance {rupee(party.balance)}</Chip>
                         )}
                     </Field>
                     <ModeToggle value={mode} onChange={setMode} />

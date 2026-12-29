@@ -1,28 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
+import { appOpening, lessMotion } from '@/shared/lib/motion';
 
-const APP_START = typeof performance !== 'undefined' ? performance.now() : 0;
-// Counts only while the app is opening (first few seconds), not on every
-// visit to Home; and never with the phone's "reduce motion" setting.
-const reduceMotion = () => (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-    || performance.now() - APP_START > 4000;
-
-/** A number that counts up quickly (about half a second) to its value when
- * the app opens, then
- * stays exact. `format` turns the number into text (e.g. rupeeShort);
- * `step` rounds while counting (100 for paise, so it counts whole rupees). */
+/** A number that counts up from 0 when the app opens, and from the old amount
+ * to the new one when it changes while the owner looks at it; otherwise it is
+ * just there. It always ends on the exact value. `format` turns the number into
+ * text (e.g. rupee); `step` rounds while counting (100 for paise, so it counts
+ * whole rupees). */
 export function CountUp({ value, format = (n) => n, duration = 600, step = 1 }) {
     const target = Number(value) || 0;
-    const [shown, setShown] = useState(reduceMotion() ? target : 0);
-    const from = useRef(reduceMotion() ? target : 0);
+    const [shown, setShown] = useState(() => (appOpening() ? 0 : target));
+    const from = useRef(shown);
 
     useEffect(() => {
-        if (reduceMotion() || from.current === target) {
-            from.current = target;
+        const begin = from.current;
+        from.current = target;
+        if (begin === target || lessMotion()) {
             setShown(target);
             return undefined;
         }
         const start = performance.now();
-        const begin = from.current;
         let frame;
         const tick = (now) => {
             const t = Math.min(1, (now - start) / duration);
@@ -31,7 +27,6 @@ export function CountUp({ value, format = (n) => n, duration = 600, step = 1 }) 
             if (t < 1) frame = requestAnimationFrame(tick);
         };
         frame = requestAnimationFrame(tick);
-        from.current = target;
         return () => cancelAnimationFrame(frame);
     }, [target, duration, step]);
 

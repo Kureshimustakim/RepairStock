@@ -4,7 +4,7 @@ import { ArrowLeftRight, Banknote, ChevronDown, ReceiptIndianRupee, Truck, Walle
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
-import { AmountInput, Badge, Card, Chip, DateRangeField, Empty, Field, Loading, LoadError, ModeToggle, PageHeader, rangeText } from '@/shared/components';
+import { AmountInput, Badge, Bar, Card, Chip, CountUp, DateRangeField, Empty, Field, Loading, LoadError, ModeToggle, PageHeader, Segmented, cardAction, rangeText } from '@/shared/components';
 import { useSort } from '@/shared/hooks/useSort';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { cn } from '@/shared/lib/utils';
@@ -18,19 +18,6 @@ const PURPOSE = {
     supplier_payment: 'Payment paid', expense: 'Expense', opening: 'Opening balance', opening_fix: 'Opening balance corrected', reversal: 'Cancelled',
     owner_in: 'Owner added money', owner_out: 'Owner took money', transfer: 'Transfer',
 };
-
-/** Two choices side by side (like the Cash / GPay switch). */
-function TwoWay({ label, options, value, onChange }) {
-    return (
-        <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
-            {options.map(([key, text]) => (
-                <button key={key} type="button" role="radio" aria-checked={value === key} onClick={() => onChange(key)}
-                    className={cn('h-10 rounded-xl border text-sm font-medium transition-colors',
-                        value === key ? 'bg-primary-soft text-primary border-primary' : 'bg-card border-input hover:bg-muted')}>{text}</button>
-            ))}
-        </div>
-    );
-}
 
 /** Under a turned-off Save button: what is still missing. */
 function Missing({ text }) {
@@ -51,7 +38,7 @@ function OwnerMoneyDialog({ open, onOpenChange }) {
             <DialogContent className="sm:max-w-sm">
                 <DialogHeader><DialogTitle>Owner money</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                    <TwoWay label="Add or take money" options={[['in', 'Add money'], ['out', 'Take money']]} value={f.direction} onChange={(direction) => setF({ ...f, direction })} />
+                    <Segmented label="Add or take money" options={[['in', 'Add money'], ['out', 'Take money']]} value={f.direction} onChange={(direction) => setF({ ...f, direction })} />
                     <p className="text-[13px] text-muted-foreground">{f.direction === 'in' ? 'Your own money put into the shop.' : 'Money you take out of the shop for yourself.'} Not counted as income or expense.</p>
                     <ModeToggle value={f.mode} onChange={(mode) => setF({ ...f, mode })} />
                     <Field label="Amount"><AmountInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} /></Field>
@@ -80,7 +67,7 @@ function TransferDialog({ open, onOpenChange }) {
             <DialogContent className="sm:max-w-sm">
                 <DialogHeader><DialogTitle>Transfer</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                    <TwoWay label="Which way" options={[['cash', 'Cash → GPay'], ['gpay', 'GPay → Cash']]} value={f.from_mode} onChange={(from_mode) => setF({ ...f, from_mode })} />
+                    <Segmented label="Which way" options={[['cash', 'Cash → GPay'], ['gpay', 'GPay → Cash']]} value={f.from_mode} onChange={(from_mode) => setF({ ...f, from_mode })} />
                     <p className="text-[13px] text-muted-foreground">{f.from_mode === 'cash' ? 'Cash deposited into the bank / GPay.' : 'Money withdrawn from the bank as cash.'}</p>
                     <Field label="Amount"><AmountInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} /></Field>
                     <Field label="Note (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
@@ -94,13 +81,9 @@ function TransferDialog({ open, onOpenChange }) {
     );
 }
 
-// "Where the money went" bar: black and grey shades (not the green / amber / red
-// that mean good / warning / problem). Every part also has its name and amount.
-const OUT_COLOURS = ['hsl(var(--foreground))', 'hsl(var(--foreground) / 0.65)', 'hsl(var(--foreground) / 0.42)', 'hsl(var(--foreground) / 0.25)', 'hsl(var(--foreground) / 0.12)'];
-const REST_COLOUR = 'hsl(var(--input))';
-
-/** Computer: money in hand and one bar showing where the money went in these
- * dates (added up on the server, so every entry counts, not just those loaded). */
+/** Computer: money in hand on the midnight card, and beside it where the money
+ * went in these dates, biggest first (added up on the server, so every entry
+ * counts, not just those loaded). Each bar is its share of all the money out. */
 function MoneyHero({ summary, rangeLabel }) {
     const inHand = summary.modes.cash.balance + summary.modes.gpay.balance;
     const groups = {};
@@ -109,37 +92,40 @@ function MoneyHero({ summary, rangeLabel }) {
         groups[key] = (groups[key] || 0) + o.amount;
     });
     const sorted = Object.entries(groups).sort((a, b) => b[1] - a[1]);
-    const parts = sorted.slice(0, 5).map(([label, value], i) => ({ label, value, colour: OUT_COLOURS[i] }));
     const rest = sorted.slice(5).reduce((s, [, v]) => s + v, 0);
-    if (rest > 0) parts.push({ label: 'Everything else', value: rest, colour: REST_COLOUR });
-    const out = parts.reduce((s, p) => s + p.value, 0);
+    const parts = [...sorted.slice(0, 5), ...(rest > 0 ? [['Everything else', rest]] : [])];
+    const out = parts.reduce((s, [, v]) => s + v, 0);
     return (
-        <section className="item-in bg-card border border-border rounded-2xl p-6 grid grid-cols-[minmax(220px,auto)_1fr] gap-10 items-center">
-            <div>
-                <p className="text-[13px] text-muted-foreground font-medium">Cash + GPay in hand</p>
-                <p className={cn('text-4xl leading-[44px] font-bold tabular-nums tracking-[-0.02em] mt-0.5', balanceClass(inHand), inHand === 0 && 'text-muted-foreground')}>{rupee(inHand)}</p>
-                <p className="text-sm text-ink-2 mt-1 tabular-nums">Cash {rupee(summary.modes.cash.balance)} · GPay {rupee(summary.modes.gpay.balance)}</p>
-            </div>
-            <div className="min-w-0">
-                <div className="flex items-baseline justify-between mb-2">
-                    <p className="text-sm font-medium">Where the money went <span className="text-muted-foreground font-normal">· {rangeLabel}</span></p>
-                    <p className="text-sm font-semibold tabular-nums">{rupee(out)}</p>
+        <div className="grid grid-cols-[minmax(300px,380px)_minmax(0,1fr)] gap-5">
+            <Card hero className="lg:p-6 flex flex-col justify-between gap-5">
+                <div>
+                    <p className="text-[13px] font-medium text-brand">Cash + GPay in hand</p>
+                    <p className={cn('text-[36px] leading-[44px] font-bold tabular-nums tracking-[-0.025em] mt-0.5', balanceClass(inHand), inHand === 0 && 'text-muted-foreground')}>
+                        <CountUp value={inHand} format={rupee} step={100} />
+                    </p>
                 </div>
-                {out === 0 ? <p className="text-sm text-muted-foreground">No money went out in these dates.</p> : <>
-                    <div className="flex h-3 rounded-full overflow-hidden gap-0.5 bg-muted" role="img" aria-label={parts.map((p) => `${p.label} ${rupee(p.value)}`).join(', ')}>
-                        {parts.map((p) => <span key={p.label} title={`${p.label}: ${rupee(p.value)}`} style={{ width: `${(p.value / out) * 100}%`, background: p.colour }} className="h-full first:rounded-l-full last:rounded-r-full" />)}
-                    </div>
-                    <div className="flex flex-wrap gap-x-5 gap-y-1.5 mt-3">
-                        {parts.map((p) => (
-                            <span key={p.label} className="flex items-center gap-1.5 text-[13px]">
-                                <span className="w-2.5 h-2.5 rounded-full" style={{ background: p.colour }} aria-hidden="true" />
-                                <span className="text-ink-2">{p.label}</span> <b className="tabular-nums font-semibold">{rupee(p.value)}</b>
-                            </span>
+                <div className="grid grid-cols-2 border-t border-border pt-3.5">
+                    {['cash', 'gpay'].map((m) => (
+                        <div key={m}>
+                            <p className="text-[13px] text-muted-foreground">{MODE_LABEL[m]}</p>
+                            <p className={cn('text-base font-semibold tabular-nums', balanceClass(summary.modes[m].balance))}>{rupee(summary.modes[m].balance)}</p>
+                        </div>
+                    ))}
+                </div>
+            </Card>
+            <Card title="Where the money went" action={<span className="text-[13px] text-muted-foreground">{rangeLabel} · <b className="font-semibold text-foreground tabular-nums">{rupee(out)}</b></span>}>
+                {out === 0 ? <p className="text-sm text-muted-foreground">No money went out in these dates.</p> : (
+                    <div className="grid grid-cols-2 gap-x-8 gap-y-3.5">
+                        {parts.map(([label, value]) => (
+                            <div key={label} className="min-w-0">
+                                <p className="flex justify-between gap-3 text-sm mb-1.5"><span className="truncate text-ink-2">{label}</span><span className="font-medium tabular-nums">{rupee(value)}</span></p>
+                                <Bar value={value} total={out} />
+                            </div>
                         ))}
                     </div>
-                </>}
-            </div>
-        </section>
+                )}
+            </Card>
+        </div>
     );
 }
 
@@ -160,22 +146,23 @@ function Figure({ value, tone, strong }) {
     );
 }
 
-/** Phone: Cash and GPay balances side by side in one card; opening, in and out on tap. */
+/** Phone: Cash and GPay balances side by side on the midnight card; opening, in and out on tap. */
 function PhoneBalances({ summary }) {
     const [open, setOpen] = useState(false);
     return (
-        <Card title={<span className="flex items-center gap-2"><Wallet size={18} className="text-ink-2" aria-hidden="true" /> Cash and GPay</span>}
-            action={<button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-                className="-my-2 -mr-2 h-9 px-2 rounded-lg text-[13px] font-medium text-primary inline-flex items-center gap-0.5 hover:bg-primary-soft">
-                {open ? 'Hide' : 'Details'} <ChevronDown size={15} className={cn('transition-transform', open && 'rotate-180')} aria-hidden="true" />
+        <Card hero title={<span className="flex items-center gap-1.5 text-[13px] font-medium text-brand"><Wallet size={14} aria-hidden="true" /> Cash and GPay in hand</span>}
+            action={<button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={cn(cardAction, 'text-foreground hover:bg-muted active:bg-muted')}>
+                {open ? 'Hide' : 'Details'} <ChevronDown size={15} className={cn('transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
             </button>}>
             <div className="grid grid-cols-2 gap-2">
                 {['cash', 'gpay'].map((m) => {
                     const x = summary.modes[m];
                     return (
-                        <div key={m} className="rounded-xl bg-muted px-3 py-2.5">
+                        <div key={m} className="rounded-xl bg-muted px-3 py-2.5 min-w-0">
                             <p className="text-xs text-ink-2 font-medium">{MODE_LABEL[m]}</p>
-                            <p className={cn('text-[22px] leading-7 font-semibold tabular-nums', balanceClass(x.balance), x.balance === 0 && 'text-muted-foreground')}>{rupee(x.balance)}</p>
+                            <p className={cn('text-[22px] leading-7 font-semibold tabular-nums', balanceClass(x.balance), x.balance === 0 && 'text-muted-foreground')}>
+                                <CountUp value={x.balance} format={rupee} step={100} />
+                            </p>
                             {x.balance < 0 && <p className="text-xs text-destructive">Below zero</p>}
                             {open && (
                                 <div className="mt-2 pt-2 border-t border-border grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[13px]">
@@ -235,8 +222,8 @@ export default function Money() {
             <div className="grid grid-cols-4 gap-2">
                 {ACTIONS.map(([key, label, Icon]) => (
                     <button key={key} type="button" onClick={runAction[key]}
-                        className="pressable flex flex-col lg:flex-row items-center justify-center gap-1.5 lg:gap-2 rounded-2xl lg:rounded-xl bg-card border border-border pt-3 pb-2.5 lg:py-0 lg:h-10 hover:border-primary/40 lg:hover:bg-muted">
-                        <span className="w-10 h-10 lg:w-auto lg:h-auto rounded-full bg-primary-soft lg:bg-transparent text-primary lg:text-ink-2 flex items-center justify-center">
+                        className="pressable flex flex-col lg:flex-row items-center justify-center gap-1.5 lg:gap-2 rounded-2xl lg:rounded-xl bg-card border border-border pt-3 pb-2.5 lg:py-0 lg:h-10 hover:border-input hover:bg-muted active:bg-muted">
+                        <span className="w-10 h-10 lg:w-auto lg:h-auto rounded-full bg-brand-soft lg:bg-transparent text-brand-ink flex items-center justify-center">
                             <Icon size={19} className="lg:w-4 lg:h-4" aria-hidden="true" />
                         </span>
                         <span className="text-xs lg:text-sm font-medium text-center leading-tight">{label}</span>
@@ -252,7 +239,7 @@ export default function Money() {
                     {['cash', 'gpay'].map((m) => {
                         const s = summary.modes[m];
                         return (
-                            <Card key={m} title={<span className="flex items-center gap-2">{m === 'cash' ? <Banknote size={18} className="text-ink-2" aria-hidden="true" /> : <Wallet size={18} className="text-ink-2" aria-hidden="true" />}{MODE_LABEL[m]}</span>}>
+                            <Card key={m} title={<span className="flex items-center gap-2">{m === 'cash' ? <Banknote size={18} className="text-brand-ink" aria-hidden="true" /> : <Wallet size={18} className="text-brand-ink" aria-hidden="true" />}{MODE_LABEL[m]}</span>}>
                                 <div className="grid grid-cols-2 gap-y-1.5 text-sm">
                                     <span className="text-ink-2">Opening</span><Figure value={s.opening} tone={balanceClass(s.opening)} />
                                     <span className="text-ink-2">Money in</span><Figure value={s.in} tone="text-success" />
@@ -270,26 +257,25 @@ export default function Money() {
             )}
             {summary?.days?.length > 0 && (
                 <Card title="By day" className={!desktop && !daysOpen ? "pb-1" : undefined} action={!desktop && (
-                    <button type="button" onClick={() => setDaysOpen((v) => !v)} aria-expanded={daysOpen}
-                        className="-my-2 -mr-2 h-9 px-2 rounded-lg text-[13px] font-medium text-primary inline-flex items-center gap-0.5 hover:bg-primary-soft">
-                        {daysOpen ? 'Hide' : `Show ${summary.days.length} ${summary.days.length === 1 ? 'day' : 'days'}`} <ChevronDown size={15} className={cn('transition-transform', daysOpen && 'rotate-180')} aria-hidden="true" />
+                    <button type="button" onClick={() => setDaysOpen((v) => !v)} aria-expanded={daysOpen} className={cardAction}>
+                        {daysOpen ? 'Hide' : `Show ${summary.days.length} ${summary.days.length === 1 ? 'day' : 'days'}`} <ChevronDown size={15} className={cn('transition-transform duration-200', daysOpen && 'rotate-180')} aria-hidden="true" />
                     </button>
                 )}>
                     {(desktop || daysOpen) && (
                     <div className="-mx-4 lg:-mx-5 -mb-4 lg:-mb-5 overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead className="bg-muted text-[13px] text-ink-2">
+                        <table className="data-table">
+                            <thead>
                                 <tr>
-                                    <th scope="col" className="h-9 pl-4 lg:pl-5 pr-2 text-left font-medium">Date</th>
-                                    <th scope="col" className="px-2 text-right font-medium whitespace-nowrap">Cash in</th>
-                                    <th scope="col" className="px-2 text-right font-medium whitespace-nowrap">Cash out</th>
-                                    <th scope="col" className="px-2 text-right font-medium whitespace-nowrap">GPay in</th>
-                                    <th scope="col" className="pl-2 pr-4 lg:pr-5 text-right font-medium whitespace-nowrap">GPay out</th>
+                                    <th scope="col" className="pl-4 lg:pl-5 pr-2">Date</th>
+                                    <th scope="col" className="px-2 text-right">Cash in</th>
+                                    <th scope="col" className="px-2 text-right">Cash out</th>
+                                    <th scope="col" className="px-2 text-right">GPay in</th>
+                                    <th scope="col" className="pl-2 pr-4 lg:pr-5 text-right">GPay out</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {summary.days.map((d) => (
-                                    <tr key={d.date} className="h-10 border-t border-border tabular-nums">
+                                    <tr key={d.date} className="tabular-nums">
                                         <td className="pl-4 lg:pl-5 pr-2 whitespace-nowrap text-ink-2">{shortDate(d.date).replace(/ \d{4}$/, '')}</td>
                                         {[[d.cash.in, true], [d.cash.out], [d.gpay.in, true], [d.gpay.out]].map(([v, isIn], i) => (
                                             <td key={i} className={cn('px-2 text-right whitespace-nowrap', i === 3 && 'pr-4 lg:pr-5', !v ? 'text-placeholder' : isIn ? 'text-success' : 'text-foreground')}>
@@ -310,20 +296,20 @@ export default function Money() {
                     : list.isLoading ? <Loading rows={3} />
                     : payments.length === 0 ? <Empty icon={Wallet} text="No entries in these dates." /> : desktop ? (
                     <div className="-mx-5 -mb-5 overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead className="bg-muted text-[13px] text-ink-2">
-                                <tr>{th('date', 'Date')}{th('what', 'What')}{th('party', 'Party')}{th('mode', 'Mode')}<th scope="col" className="h-10 px-3 text-left font-medium">Note</th>{th('amount', 'Amount', true)}<th scope="col" className="px-3 w-28"><span className="sr-only">Cancel</span></th></tr>
+                        <table className="data-table">
+                            <thead>
+                                <tr>{th('date', 'Date')}{th('what', 'What')}{th('party', 'Party')}{th('mode', 'Mode')}<th scope="col">Note</th>{th('amount', 'Amount', true)}<th scope="col" className="w-28"><span className="sr-only">Cancel</span></th></tr>
                             </thead>
                             <tbody>
                                 {sorted.map((p) => (
-                                    <tr key={p.id} className="item-in h-11 border-t border-border hover:bg-muted/60">
-                                        <td className="px-3 whitespace-nowrap text-ink-2">{shortDate(p.date)}</td>
-                                        <td className="px-3 font-medium whitespace-nowrap">{what(p)}{cancelledBadge(p)}</td>
-                                        <td className="px-3 whitespace-nowrap">{p.party_name || <span className="text-placeholder">-</span>}</td>
-                                        <td className="px-3"><Badge>{MODE_LABEL[p.mode]}</Badge></td>
-                                        <td className="px-3 text-muted-foreground max-w-[220px] truncate">{p.note || ''}</td>
-                                        <td className="px-3 text-right"><EntryAmount p={p} /></td>
-                                        <td className="px-3 text-right">{canCancel(p) && cancelButton(p)}</td>
+                                    <tr key={p.id} className="item-in transition-colors hover:bg-muted/60">
+                                        <td className="whitespace-nowrap text-ink-2">{shortDate(p.date)}</td>
+                                        <td className="font-medium whitespace-nowrap">{what(p)}{cancelledBadge(p)}</td>
+                                        <td className="whitespace-nowrap">{p.party_name || <span className="text-placeholder">-</span>}</td>
+                                        <td><Badge>{MODE_LABEL[p.mode]}</Badge></td>
+                                        <td className="text-muted-foreground max-w-[220px] truncate">{p.note || ''}</td>
+                                        <td className="text-right"><EntryAmount p={p} /></td>
+                                        <td className="text-right">{canCancel(p) && cancelButton(p)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -348,7 +334,7 @@ export default function Money() {
                 )}
                 {list.hasNextPage && (
                     <div className="text-center mt-4">
-                        <Button variant="outline" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>Load more</Button>
+                        <Button variant="outline" loading={list.isFetchingNextPage} loadingText="Loading…" onClick={() => list.fetchNextPage()}>Load more</Button>
                     </div>
                 )}
             </Card>

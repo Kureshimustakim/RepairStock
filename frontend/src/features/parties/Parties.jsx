@@ -41,7 +41,7 @@ export default function Parties({ type, selectedId, inSplit = false }) {
     return (
         <div>
             <PageHeader title={title} subtitle={`${type === 'retailer' ? 'To collect' : 'To pay'}: ${rupee(total)}`}
-                actions={<Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Add</Button>} />
+                actions={<Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add</Button>} />
             <StickyTop className="space-y-3 mb-1">
                 <SearchBox value={q} onChange={setQ} placeholder={isRetailer ? 'Search shop, owner or mobile' : `Search ${title.toLowerCase()}`} />
                 <div className="flex gap-1.5">
@@ -58,18 +58,18 @@ export default function Parties({ type, selectedId, inSplit = false }) {
             </StickyTop>
             {isError && !data.length ? <LoadError onRetry={refetch} /> : isLoading ? <Loading /> : data.length === 0 ? <Empty icon={type === 'retailer' ? Store : Truck}
                 text={q ? 'Nobody matches your search.' : show === 'inactive' ? `No inactive ${title.toLowerCase()}.` : show === 'due' ? 'Nobody has a balance.' : `No ${title.toLowerCase()} yet.`}>
-                {!q && show === 'all' && <Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1" /> Add {type}</Button>}
+                {!q && show === 'all' && <Button onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add {type}</Button>}
             </Empty> : (
                 <div className="bg-card border border-border rounded-2xl divide-y divide-border">
                     {rows.map((p) => (
                         <button key={p.id} onClick={() => navigate(`${path}/${p.id}`, { replace: inSplit && !!selectedId })} aria-current={p.id === selectedId ? 'true' : undefined}
                             className={cn('item-in w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2.5 lg:py-3 text-left transition-colors first:rounded-t-2xl last:rounded-b-2xl',
-                                p.id === selectedId ? 'bg-primary-soft' : 'hover:bg-muted/60 active:bg-muted')}>
+                                p.id === selectedId ? 'bg-brand-soft' : 'hover:bg-muted active:bg-muted')}>
                             <span className="flex items-center gap-3 min-w-0">
                                 <Avatar name={p.name} />
                                 <span className="min-w-0">
                                     {/* Retailer: "SHOP | Owner", then "Mobile | Address" (what is missing is left out) */}
-                                    <span className={cn('block text-[15px] font-medium leading-snug break-words', p.id === selectedId && 'text-primary')}>
+                                    <span className="block text-[15px] font-medium leading-snug break-words">
                                         {p.name}{isRetailer && p.owner_name && <span className="font-normal text-ink-2"> | {p.owner_name}</span>}
                                     </span>
                                     <span className="block text-[13px] text-muted-foreground tabular-nums truncate">

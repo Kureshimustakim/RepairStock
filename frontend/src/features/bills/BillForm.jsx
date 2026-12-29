@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { AmountInput, ChooseButton, Card, Field, ModeToggle, PageHeader, QtyStepper, SaveBar } from '@/shared/components';
+import { AmountInput, ChooseButton, Card, Chip, Field, ModeToggle, PageHeader, QtyStepper, SaveBar } from '@/shared/components';
 import { PartPicker, PartyPicker } from '@/shared/components/pickers';
 import { paiseToInput, partyName, rupee, toPaise } from '@/shared/lib/format';
 import { getErrorMessage } from '@/shared/lib/errors';
@@ -72,7 +72,7 @@ export default function BillForm({ kind }) {
                 {!isSale && <Field label="Supplier bill no. (optional)" className="mt-3"><Input value={billRef} onChange={(e) => setBillRef(e.target.value)} /></Field>}
             </Card>
 
-            <Card title="Parts" action={<Button size="sm" variant="outline" onClick={() => setPartPicker(true)}><Plus className="w-4 h-4 mr-1" /> Add parts</Button>}>
+            <Card title="Parts" action={<Button size="sm" variant="outline" onClick={() => setPartPicker(true)}><Plus aria-hidden="true" /> Add parts</Button>}>
                 {lines.length === 0 ? <p className="text-sm text-muted-foreground">Tap "Add parts" and tick all the parts at once.</p> : (
                     <div className="space-y-3">
                         {lines.map((l, i) => (
@@ -82,7 +82,7 @@ export default function BillForm({ kind }) {
                                         <p className="font-medium truncate">{l.row.label}</p>
                                         <p className={`text-xs ${isSale && Number(l.qty) > l.row.count ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>{l.row.count} in stock</p>
                                     </div>
-                                    <button aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} className="p-1.5 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>
+                                    <button aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} className="pressable w-9 h-9 -mt-1.5 -mr-2 flex-shrink-0 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-muted active:bg-muted"><Trash2 size={16} /></button>
                                 </div>
                                 <div className="grid grid-cols-[auto_1fr_auto] gap-2 items-center mt-2">
                                     <QtyStepper value={l.qty} onChange={(v) => setLine(i, 'qty', v)} max={isSale ? l.row.count : undefined} />
@@ -99,10 +99,10 @@ export default function BillForm({ kind }) {
 
             <div className="space-y-4 lg:sticky lg:top-0">
             <Card>
-                <div className="flex justify-between items-center mb-4"><span className="font-semibold">Total</span><span className="text-2xl font-bold tabular-nums">{rupee(total)}</span></div>
+                <div className="flex justify-between items-center mb-4"><span className="font-semibold">Total</span><span className="text-[26px] leading-8 font-bold tabular-nums tracking-[-0.02em]">{rupee(total)}</span></div>
                 <Field label="Paid now" hint="The rest goes to the balance.">
                     <AmountInput value={paid} onChange={setPaid} />
-                    {total > 0 && <button type="button" className="text-xs text-primary font-medium mt-1" onClick={() => setPaid(paiseToInput(total))}>Paid in full</button>}
+                    {total > 0 && <Chip className="mt-2" active={paidPaise === total} onClick={() => setPaid(paiseToInput(total))}>Paid in full</Chip>}
                 </Field>
                 {paidPaise > 0 && <div className="mt-3"><ModeToggle value={mode} onChange={setMode} /></div>}
                 {paidPaise > total && <p className="text-sm text-destructive mt-2">Paid now is more than the total.</p>}

@@ -54,7 +54,7 @@ export function PartyPicker({ open, onOpenChange, type = 'retailer', onPick }) {
                         <div className="flex items-center gap-2">
                             <div className="flex-1 min-w-0"><SearchBox value={q} onChange={setQ} placeholder={isRetailer ? 'Shop, owner or mobile' : `Search ${label}s`} autoFocus /></div>
                             <Button variant="outline" className="h-10 rounded-full px-3.5 flex-shrink-0" onClick={() => { setAdding(true); setForm({ name: q, owner_name: '', mobile: '' }); }}>
-                                <Plus className="w-4 h-4" /> New
+                                <Plus aria-hidden="true" /> New
                             </Button>
                         </div>
                         <div className="overflow-y-auto -mx-1 px-1 flex-1 min-h-[120px] -mt-1 divide-y divide-border">

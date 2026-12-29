@@ -24,15 +24,15 @@ export function CategoriesSetting() {
             {cats.map((c) => (
                 <div key={c.key} className="flex items-center justify-between gap-2 py-2 border-b border-border last:border-0">
                     <div className="min-w-0">
-                        <p className="font-medium">{c.label}</p>
+                        <p className="text-[15px] font-medium">{c.label}</p>
                         <p className="text-xs text-muted-foreground">{[c.has_mark && 'Mark', c.has_quality && 'Quality'].filter(Boolean).join(' + ') || 'No mark or quality'}</p>
                     </div>
                     <div className="flex gap-1">
-                        <button type="button" aria-label={`Edit ${c.label}`} onClick={() => setForm({ ...c })} className="w-9 h-9 rounded-full hover:bg-muted flex items-center justify-center text-primary"><Pencil size={16} /></button>
+                        <button type="button" aria-label={`Edit ${c.label}`} onClick={() => setForm({ ...c })} className="pressable w-9 h-9 rounded-full hover:bg-muted active:bg-muted flex items-center justify-center text-ink-2"><Pencil size={16} /></button>
                         <button type="button" aria-label={`Delete ${c.label}`} disabled={c.in_use || remove.isPending}
                             title={c.in_use ? 'Used by stock or prices' : 'Delete'}
                             onClick={async () => (await askConfirm({ title: `Delete ${c.label}?`, message: 'This category is not used by any part.', confirmText: 'Delete' })) && remove.mutate(c.key)}
-                            className="w-9 h-9 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground disabled:opacity-30"><Trash2 size={16} /></button>
+                            className="pressable w-9 h-9 rounded-full hover:bg-muted active:bg-muted flex items-center justify-center text-ink-2 disabled:opacity-30"><Trash2 size={16} /></button>
                     </div>
                 </div>
             ))}
@@ -49,7 +49,7 @@ export function CategoriesSetting() {
                     </div>
                 </div>
             ) : (
-                <Button variant="outline" className="w-full" onClick={() => setForm({ label: '', has_mark: false, has_quality: false })}><Plus className="w-4 h-4 mr-1" /> Add category</Button>
+                <Button variant="outline" className="w-full" onClick={() => setForm({ label: '', has_mark: false, has_quality: false })}><Plus aria-hidden="true" /> Add category</Button>
             )}
         </div>
     );

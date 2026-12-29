@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Plus, ShoppingCart } from 'lucide-react';
+import { Plus, ShoppingCart } from 'lucide-react';
 import { get } from '@/shared/api/client';
-import { CountUp } from '@/shared/components';
+import { Button } from '@/shared/ui/button';
+import { Card, CardLink, CountUp } from '@/shared/components';
 import { rupee, todayISO } from '@/shared/lib/format';
 import { useBillTotals } from '@/features/bills/api';
 import { cn } from '@/shared/lib/utils';
@@ -21,25 +22,17 @@ export default function TodaySales({ rows = 3, className }) {
     const count = totals?.count ?? 0;
 
     return (
-        <section className={cn('item-in bg-card border border-border rounded-2xl p-4 lg:p-5 flex flex-col', className)}>
-            <div className="flex items-center justify-between gap-3 mb-2">
-                <h2 className="text-[15px] lg:text-base font-semibold flex items-center gap-2">
-                    <ShoppingCart size={18} className="text-ink-2" aria-hidden="true" /> Today's sales
-                </h2>
-                <Link to={`/bills?from=${day}&to=${day}`}
-                    className="-my-2 -mr-2 h-9 px-2 rounded-lg text-[13px] font-medium text-primary inline-flex items-center gap-0.5 hover:bg-primary-soft">
-                    See all <ChevronRight size={15} aria-hidden="true" />
-                </Link>
-            </div>
-
-            <p className="text-[22px] leading-7 font-semibold tabular-nums">
+        <Card className={cn('flex flex-col', className)}
+            title={<span className="lg:text-base flex items-center gap-2"><ShoppingCart size={18} className="text-brand-ink" aria-hidden="true" /> Today's sales</span>}
+            action={<CardLink to={`/bills?from=${day}&to=${day}`}>See all</CardLink>}>
+            <p className="-mt-1 text-[22px] leading-7 font-semibold tabular-nums">
                 {totals ? <CountUp value={totals.total} format={rupee} step={100} /> : <span className="text-muted-foreground">…</span>}
                 <span className="ml-2 text-sm font-normal text-muted-foreground">{count} {count === 1 ? 'sale' : 'sales'}</span>
             </p>
 
             <div className="mt-2 divide-y divide-border">
                 {(latest || []).map((s) => (
-                    <Link key={s.id} to={`/sales/${s.id}`} className="flex justify-between items-center gap-3 py-2 text-sm hover:text-primary">
+                    <Link key={s.id} to={`/sales/${s.id}`} className="flex justify-between items-center gap-3 h-10 text-sm transition-opacity hover:opacity-70 active:opacity-60">
                         <span className="truncate"><span className="text-muted-foreground">#{s.bill_no}</span> {s.retailer_name}</span>
                         <span className="tabular-nums font-medium flex-shrink-0">{rupee(s.total)}</span>
                     </Link>
@@ -48,10 +41,9 @@ export default function TodaySales({ rows = 3, className }) {
                 {isError && !latest && <p className="py-2 text-sm text-muted-foreground">Could not load today's sales.</p>}
             </div>
 
-            <Link to="/sales/new"
-                className="pressable mt-3 h-9 rounded-xl border border-border text-sm font-medium flex items-center justify-center gap-1.5 hover:bg-muted">
-                <Plus size={16} aria-hidden="true" /> New sale
-            </Link>
-        </section>
+            <div className="mt-auto pt-3">
+                <Button variant="outline" className="w-full" asChild><Link to="/sales/new"><Plus aria-hidden="true" /> New sale</Link></Button>
+            </div>
+        </Card>
     );
 }

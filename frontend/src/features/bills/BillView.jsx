@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { MessageCircle, Printer, Share2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Card, Loading, PageHeader } from '@/shared/components';
+import { Badge, Card, Loading, PageHeader } from '@/shared/components';
 import { MODE_LABEL, dateTime, rupee } from '@/shared/lib/format';
 import { useShop } from '@/shared/api/queries';
 import { useBill, useCancelBill } from '@/features/bills/api';
@@ -37,7 +37,7 @@ export default function BillView({ kind }) {
     return (
         <div className="max-w-2xl space-y-4">
             <PageHeader title={`${isSale ? 'Bill' : 'Purchase'} #${bill.bill_no}`} subtitle={`${isSale ? bill.retailer_name : bill.supplier_name} · ${dateTime(bill.created_at)}`} back
-                actions={cancelled && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-destructive-soft text-destructive">Cancelled</span>} />
+                actions={cancelled && <Badge tone="danger">Cancelled</Badge>} />
             <Card>
                 {bill.bill_ref && <p className="text-sm text-muted-foreground mb-2">Supplier bill no. {bill.bill_ref}</p>}
                 <div className="divide-y divide-border">
@@ -59,14 +59,14 @@ export default function BillView({ kind }) {
             <div className="flex items-center gap-1.5">
                 {isSale && (
                     <>
-                        <Button size="icon" onClick={sendWhatsApp} disabled={cancelled} aria-label="WhatsApp" title="WhatsApp" className="h-10 w-10 flex-shrink-0"><MessageCircle className="w-5 h-5" /></Button>
-                        <Button size="icon" variant="outline" onClick={() => sharePdf(pdfPath, `bill-${bill.bill_no}.pdf`, 'Bill')} aria-label="Share bill" title="Share bill" className="h-10 w-10 flex-shrink-0"><Share2 className="w-5 h-5" /></Button>
-                        <Button size="icon" variant="outline" onClick={() => printPdf(pdfPath, `bill-${bill.bill_no}.pdf`)} aria-label="Print" title="Print" className="h-10 w-10 flex-shrink-0"><Printer className="w-5 h-5" /></Button>
+                        <Button size="icon" onClick={sendWhatsApp} disabled={cancelled} aria-label="WhatsApp" title="WhatsApp" className="h-10 w-10 flex-shrink-0"><MessageCircle aria-hidden="true" /></Button>
+                        <Button size="icon" variant="outline" onClick={() => sharePdf(pdfPath, `bill-${bill.bill_no}.pdf`, 'Bill')} aria-label="Share bill" title="Share bill" className="h-10 w-10 flex-shrink-0"><Share2 aria-hidden="true" /></Button>
+                        <Button size="icon" variant="outline" onClick={() => printPdf(pdfPath, `bill-${bill.bill_no}.pdf`)} aria-label="Print" title="Print" className="h-10 w-10 flex-shrink-0"><Printer aria-hidden="true" /></Button>
                     </>
                 )}
                 <Button variant="outline" className="flex-1 min-w-0 h-10 px-1.5 text-[13px] sm:text-sm" onClick={() => navigate(`${isSale ? '/retailers' : '/suppliers'}/${partyId}`)}>Open ledger</Button>
                 {!cancelled && (
-                    <Button variant="outline" className="flex-1 min-w-0 h-10 px-1.5 text-[13px] sm:text-sm text-destructive border-destructive/40 hover:text-destructive" disabled={cancel.isPending}
+                    <Button variant="outline" className="flex-1 min-w-0 h-10 px-1.5 text-[13px] sm:text-sm text-destructive border-destructive/40 hover:bg-destructive-soft active:bg-destructive-soft" disabled={cancel.isPending}
                         onClick={async () => (await askConfirm({ title: `Cancel this ${isSale ? 'bill' : 'purchase'}?`, message: 'Stock, ledger and money will be reversed. The original stays in history.', confirmText: `Cancel ${isSale ? 'bill' : 'purchase'}` })) && cancel.mutate()}>
                         Cancel {isSale ? 'bill' : 'purchase'}
                     </Button>

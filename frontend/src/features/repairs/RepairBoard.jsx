@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Avatar, Loading } from '@/shared/components';
+import { Store } from 'lucide-react';
+import { Avatar, Loading, StatusBadge } from '@/shared/components';
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet';
-import { STATUS_STYLE, rupee, shortDate } from '@/shared/lib/format';
+import { rupee, shortDate } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import RepairDetail from '@/features/repairs/RepairDetail';
 import { useBoardColumn, useMoveRepair } from '@/features/repairs/api';
@@ -19,7 +20,7 @@ function BoardCard({ r, onOpen }) {
     return (
         <button draggable={open} onClick={() => onOpen(r.id)}
             onDragStart={(e) => { e.dataTransfer.setData('text/plain', JSON.stringify({ id: r.id, status: r.status })); e.dataTransfer.effectAllowed = 'move'; }}
-            className={cn('item-in w-full text-left bg-card border border-border rounded-xl p-3 hover:border-primary/40 hover:shadow-sm transition-shadow',
+            className={cn('item-in lift w-full text-left bg-card border border-border rounded-xl p-3 hover:border-input',
                 open && 'cursor-grab active:cursor-grabbing')}>
             <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-sm">#{r.token}</span>
@@ -30,7 +31,8 @@ function BoardCard({ r, onOpen }) {
             <div className="flex items-center justify-between gap-2 mt-2">
                 <span className="flex items-center gap-1.5 min-w-0 text-xs">
                     <Avatar name={r.retailer_name || r.customer_name || r.phone_model} className="w-6 h-6 text-[10px]" />
-                    <span className="truncate">{r.retailer_name ? `🏪 ${r.retailer_name}` : r.customer_name || '-'}</span>
+                    {r.retailer_name && <Store size={12} className="flex-shrink-0 text-muted-foreground" aria-label="Retailer" />}
+                    <span className="truncate">{r.retailer_name || r.customer_name || '-'}</span>
                 </span>
                 <span className="text-xs font-medium tabular-nums whitespace-nowrap">{r.total ? rupee(r.total) : r.estimate ? `Est. ${rupee(r.estimate)}` : ''}</span>
             </div>
@@ -45,9 +47,9 @@ function Column({ col, q, onOpen, onDrop }) {
     return (
         <section onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
             onDrop={(e) => { e.preventDefault(); setOver(false); try { onDrop(JSON.parse(e.dataTransfer.getData('text/plain')), col.status); } catch { /* not a card */ } }}
-            className={cn('flex flex-col min-h-0 rounded-2xl bg-muted/40 border-2 transition-colors', over ? 'border-primary/50 bg-secondary' : 'border-transparent')}>
+            className={cn('flex flex-col min-h-0 rounded-2xl border-2 transition-colors', over ? 'border-brand bg-brand-soft' : 'border-transparent bg-muted')}>
             <header className="flex items-center justify-between px-3 pt-3 pb-2">
-                <span className={cn('text-xs font-semibold px-2.5 py-1 rounded-full', STATUS_STYLE[col.status])}>{col.title}</span>
+                <StatusBadge status={col.status} label={col.title} />
                 <span className="text-xs text-muted-foreground font-medium">{col.hint || data.length}</span>
             </header>
             <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-2">
@@ -77,7 +79,7 @@ export default function RepairBoard({ q }) {
                 {COLUMNS.map((col) => <Column key={col.status} col={col} q={q} onOpen={setOpenId} onDrop={drop} />)}
             </div>
             <Sheet open={!!openId} onOpenChange={(v) => !v && close()}>
-                <SheetContent side="right" aria-describedby={undefined} className="w-[min(720px,92vw)] sm:max-w-none overflow-y-auto bg-background p-6 pt-12 [&_button[aria-label='Back']]:hidden">
+                <SheetContent aria-describedby={undefined} className="w-[min(720px,92vw)] sm:max-w-none overflow-y-auto bg-background p-6 pt-12 [&_button[aria-label='Back']]:hidden">
                     <SheetTitle className="sr-only">Repair</SheetTitle>
                     {openId && <RepairDetail key={openId} id={openId} startDeliver={deliverId === openId} />}
                 </SheetContent>

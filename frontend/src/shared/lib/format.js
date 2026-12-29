@@ -64,7 +64,7 @@ export const MODE_LABEL = { cash: 'Cash', gpay: 'GPay' };
 
 // Repair status badges (DESIGN.md): soft background + strong text from the tokens
 export const STATUS_STYLE = {
-    received: 'bg-primary-soft text-primary',
+    received: 'bg-primary-soft text-foreground',
     in_repair: 'bg-warning-soft text-warning',
     ready: 'bg-success-soft text-success',
     delivered: 'bg-muted text-ink-2',
@@ -73,10 +73,10 @@ export const STATUS_STYLE = {
 
 /** The solid colour of each status, for dots and bars. */
 export const STATUS_DOT = {
-    received: 'bg-primary',
+    received: 'bg-foreground',
     in_repair: 'bg-warning',
     ready: 'bg-success',
-    delivered: 'bg-ink-2',
+    delivered: 'bg-muted-foreground',
     returned: 'bg-destructive',
 };
 
