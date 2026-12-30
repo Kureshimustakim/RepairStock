@@ -114,6 +114,10 @@ screen should not need its own version.
 - **Tables** (`.data-table`, computer): grey head that stays in view, rows 44px, numbers on
   the right. Where two texts can be long, both get `max-w-0`, a share of the width and
   `truncate`, so the table never grows out of its card.
+- **Parts** (`lib/parts.js`): a model stands in a list once, its marks (or qualities, in
+  the price list) in plain lines below it. No box inside a box. Stock opens a model with a
+  tap; where a part is picked, all marks are open and each has its +. A model with one mark
+  is one line. A form for several marks asks for the model once, then one line per mark.
 - **Details of an entry** (`EntrySheet`): tap the entry. Cancel is in there, away from the
   amounts, and asks once more.
 - **Pop-ups** (`ui/dialog.jsx`): a sheet from below on the phone, a window in the middle on

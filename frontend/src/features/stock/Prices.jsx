@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Plus, Tags, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -8,6 +8,7 @@ import { useDebounced } from '@/shared/hooks/useDebounced';
 import { useSort } from '@/shared/hooks/useSort';
 import { useIsDesktop } from '@/shared/hooks/useMedia';
 import { paiseToInput, rupee, toPaise } from '@/shared/lib/format';
+import { byModel, modelName } from '@/shared/lib/parts';
 import { partTypeLabel, useMeta } from '@/shared/api/queries';
 import { usePriceActions, usePrices } from '@/features/stock/api';
 import { CompanyModelFields } from '@/shared/components/pickers';
@@ -17,7 +18,8 @@ import StockTabs from '@/features/stock/StockTabs';
 const empty = { company: '', model_name: '', part_type: 'display', quality: '', rp: '', rf: '', dp: '', df: '' };
 
 /** Price list per company + model, category and quality: Retailer and Direct, each
- * part price + fitting. Repairs and sales use it; only the total is shown. */
+ * part price + fitting. Repairs and sales use it; only the total is shown. A model
+ * stands there once, with its qualities below. */
 export default function Prices() {
     const { data: meta } = useMeta();
     const [q, setQ] = useState('');
@@ -40,12 +42,16 @@ export default function Prices() {
     const bad = form && ['rp', 'rf', 'dp', 'df'].some((k) => Number.isNaN(toPaise(form[k])));
     const desktop = useIsDesktop();
     const types = (meta?.part_types || []).map((p) => [p.key, p.label]);
-    const name = (p) => [p.company, p.model_name].filter(Boolean).join(' ');
     const newPrice = () => setForm({ ...empty, part_type: meta?.part_types?.[0]?.key || 'display' });
     const { rows, th } = useSort(data, {
-        model: (p) => name(p).toLowerCase(), cat: (p) => partTypeLabel(meta, p.part_type), quality: (p) => (p.quality || '').toLowerCase(),
+        model: (p) => modelName(p).toLowerCase(), cat: (p) => partTypeLabel(meta, p.part_type), quality: (p) => (p.quality || '').toLowerCase(),
         retailer: (p) => p.retailer.part + p.retailer.fitting, direct: (p) => p.direct.part + p.direct.fitting,
     }, ['model', 'cat', 'quality']);
+    const sameModel = (a, b) => !!b && a.company === b.company && a.model_name === b.model_name && a.part_type === b.part_type;
+    // Phone: the total, and what it is made of
+    const amount = (side) => (
+        <td className="py-2 text-right tabular-nums"><p className="font-semibold">{rupee(side.part + side.fitting)}</p><p className="text-xs text-muted-foreground">{rupee(side.part)} + {rupee(side.fitting)}</p></td>
+    );
 
     return (
         <div className="space-y-3 lg:[--head-top:60px]">
@@ -84,12 +90,12 @@ export default function Prices() {
                             </tr>
                         </thead>
                         <tbody className="tabular-nums">
-                            {rows.map((p) => (
+                            {rows.map((p, i) => (
                                 <tr key={p.id} onClick={() => edit(p)} className="item-in transition-colors hover:bg-muted cursor-pointer">
-                                    {/* Keyboard: Enter on the model opens the price, like a click on the row */}
-                                    <td className="font-medium"><button type="button" className="rounded text-left" onClick={(e) => { e.stopPropagation(); edit(p); }}>{name(p)}</button></td>
-                                    <td>{partTypeLabel(meta, p.part_type)}</td>
-                                    <td className="text-muted-foreground">{p.quality || '-'}</td>
+                                    {/* The name only on the first of its rows. Keyboard: Enter on the quality opens the price, like a click on the row */}
+                                    <td className="font-semibold">{sameModel(p, rows[i - 1]) ? <span className="sr-only">{modelName(p)}</span> : modelName(p)}</td>
+                                    <td className="text-ink-2">{!sameModel(p, rows[i - 1]) && partTypeLabel(meta, p.part_type)}</td>
+                                    <td><button type="button" className="rounded text-left" onClick={(e) => { e.stopPropagation(); edit(p); }}>{p.quality || <span className="text-placeholder">-</span>}</button></td>
                                     <td className="text-right border-l border-border text-muted-foreground">{rupee(p.retailer.part)}</td>
                                     <td className="text-right text-muted-foreground">{rupee(p.retailer.fitting)}</td>
                                     <td className="text-right font-semibold">{rupee(p.retailer.part + p.retailer.fitting)}</td>
@@ -104,15 +110,24 @@ export default function Prices() {
             ) : (
                 <div className="bg-card border border-border rounded-2xl overflow-hidden">
                     <table className="data-table">
-                        <thead><tr><th>Part</th><th className="text-right">Retailer</th><th className="text-right">Direct</th></tr></thead>
+                        <thead><tr><th>Model</th><th className="text-right">Retailer</th><th className="text-right">Direct</th></tr></thead>
                         <tbody>
-                            {data.map((p) => (
-                                <tr key={p.id} onClick={() => edit(p)} className="item-in transition-colors active:bg-muted cursor-pointer">
-                                    <td className="py-2.5"><p className="font-medium">{[p.company, p.model_name].filter(Boolean).join(' ')}</p><p className="text-xs text-muted-foreground">{partTypeLabel(meta, p.part_type)}{p.quality ? ` · ${p.quality}` : ''}</p></td>
-                                    <td className="py-2.5 text-right tabular-nums"><p className="font-semibold">{rupee(p.retailer.part + p.retailer.fitting)}</p><p className="text-xs text-muted-foreground">{rupee(p.retailer.part)} + {rupee(p.retailer.fitting)}</p></td>
-                                    <td className="py-2.5 text-right tabular-nums"><p className="font-semibold">{rupee(p.direct.part + p.direct.fitting)}</p><p className="text-xs text-muted-foreground">{rupee(p.direct.part)} + {rupee(p.direct.fitting)}</p></td>
+                            {byModel(data).map(({ key, rows: [first, ...more] }) => (more.length === 0 ? (
+                                <tr key={key} onClick={() => edit(first)} className="item-in transition-colors active:bg-muted cursor-pointer">
+                                    <td className="py-2.5"><p className="font-semibold">{modelName(first)}</p><p className="text-xs text-muted-foreground">{[partTypeLabel(meta, first.part_type), first.quality].filter(Boolean).join(' · ')}</p></td>
+                                    {amount(first.retailer)}{amount(first.direct)}
                                 </tr>
-                            ))}
+                            ) : (
+                                <Fragment key={key}>
+                                    <tr><td colSpan={3} className="h-auto pt-2.5 pb-0.5 text-[15px] font-semibold">{modelName(first)}<span className="font-normal text-ink-2"> · {partTypeLabel(meta, first.part_type)}</span></td></tr>
+                                    {[first, ...more].map((p) => (
+                                        <tr key={p.id} onClick={() => edit(p)} className="border-t-0 transition-colors active:bg-muted cursor-pointer">
+                                            <td className="py-2 text-ink-2">{p.quality || 'No quality'}</td>
+                                            {amount(p.retailer)}{amount(p.direct)}
+                                        </tr>
+                                    ))}
+                                </Fragment>
+                            )))}
                         </tbody>
                     </table>
                 </div>

@@ -299,3 +299,12 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Checked on phone and computer: wrong password, server asleep or away, keep me signed in, timed-out session, keyboard, 20 screen sizes, long shop name and logo, reduced motion, a slowed-down processor, and every daily task afterwards
 - [x] Two smaller ones before it: the number of retailers and suppliers under the title; the app asks for a new version each time it comes back to the screen
 - [ ] To confirm on a real phone: how smoothly the phone closes in the Android WebView, the bar colours on the login, the keyboard over the form
+
+## Several marks of one model (2026-12-30; approved from drawn pictures, simple version; prices, average cost, bills and history unchanged)
+- [x] Stock, phone and computer: a model once with its total, tap for its marks with average cost and pieces, "+ Add mark"
+- [x] Add part: the model once, one line per mark, saved together (new `POST /catalog/stock/many`, all or nothing; the old one stays)
+- [x] Sale, purchase and repair choose from the same list: the model once, + on each mark
+- [x] Price list: the model once, its qualities below
+- [x] Checked in local test shops on phone and computer, light and dark, 360px to 1280px: several marks added together, the same mark twice refused, bought, sold and used in a repair with the right average for each mark, Battery and Middle, CSV file, sorting, keyboard only
+- [x] Pushed 2026-12-30, server and app together
+- [ ] To confirm on a real phone: Add part with the keyboard open, choosing marks in a sale

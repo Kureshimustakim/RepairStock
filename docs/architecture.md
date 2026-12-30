@@ -132,7 +132,8 @@ shared/components/    building blocks used everywhere (index.js exports them):
                       form), ConfirmDialog, WhatsAppChooser, banners
 shared/hooks/         useDebounced, useMedia (useIsDesktop), useOpenMenu, useSort
 shared/lib/           plain helpers: format, money, errors, confirm, brand, utils,
-                      theme (light / dark), motion (the few movements in code)
+                      parts (names, and the marks of a model together), theme
+                      (light / dark), motion (the few movements in code)
 shared/native/        phone features through Capacitor: files (share / print PDFs),
                       saveFile, shareFile, whatsapp, keyboard, backNav, appUpdate
 shared/ui/            base UI pieces (button, input, dialog, sheet...)

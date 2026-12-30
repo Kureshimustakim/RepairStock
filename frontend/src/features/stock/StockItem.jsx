@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpDown, Bell, ChevronRight, History, PackageX, PencilLine, Tag } from 'lucide-react';
+import { ArrowUpDown, Bell, ChevronRight, History, PackageX, PencilLine, Plus, Tag } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
@@ -22,8 +22,9 @@ const ACTIONS = [
 ];
 
 /** One stock row: numbers at the top, six actions as icon buttons (low limit,
- * selling price, name, count correction, damaged entry, history). */
-export default function StockItem({ row, onClose }) {
+ * selling price, name, count correction, damaged entry, history). onAddMark: opens the
+ * form for another mark of this model. */
+export default function StockItem({ row, onClose, onAddMark }) {
     const { data: meta } = useMeta();
     const [view, setView] = useState('history');
     const [price, setPrice] = useState(null); // edit form; null = showing the price
@@ -65,7 +66,14 @@ export default function StockItem({ row, onClose }) {
                 <DialogContent className="sm:max-w-md overflow-y-auto gap-3">
                     <DialogHeader className="space-y-0.5">
                         <DialogTitle className="text-base leading-snug pr-6">{r.label}</DialogTitle>
-                        <p className="text-xs text-muted-foreground">{[partTypeLabel(meta, r.part_type), r.company].filter(Boolean).join(' · ')}</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-3">
+                            {[partTypeLabel(meta, r.part_type), r.company].filter(Boolean).join(' · ')}
+                            {(spec.has_mark || spec.has_quality) && (
+                                <button type="button" onClick={() => onAddMark(r)} className="-my-2 py-2 inline-flex items-center gap-1 rounded text-[13px] font-medium text-brand-ink hover:text-foreground active:opacity-60">
+                                    <Plus size={14} aria-hidden="true" /> Add mark
+                                </button>
+                            )}
+                        </p>
                     </DialogHeader>
 
                     {/* The numbers, in one strip */}

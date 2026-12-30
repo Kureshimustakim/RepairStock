@@ -39,7 +39,7 @@ export default function BillForm({ kind }) {
         else setPartyPicker(true);
     }, [params, partyType]);
 
-    // Parts ticked in the picker (each with its quantity), with the usual price filled in.
+    // Parts chosen in the picker (each with its quantity), with the usual price filled in.
     const addLines = async (picked) => {
         const fresh = picked.filter(({ row }) => !lines.some((l) => l.row.id === row.id));
         const added = await Promise.all(fresh.map(async ({ row, qty }) => {
@@ -80,7 +80,7 @@ export default function BillForm({ kind }) {
             </Card>
 
             <Card title="Parts" action={<Button size="sm" variant="outline" onClick={() => setPartPicker(true)}><Plus aria-hidden="true" /> Add parts</Button>}>
-                {lines.length === 0 ? <p className="text-sm text-muted-foreground">Tap "Add parts" and tick all the parts at once.</p> : (
+                {lines.length === 0 ? <p className="text-sm text-muted-foreground">Tap "Add parts" and choose all the parts at once.</p> : (
                     <div className="space-y-3">
                         {lines.map((l, i) => (
                             <div key={l.row.id} className="border-b border-border pb-3 last:border-0">

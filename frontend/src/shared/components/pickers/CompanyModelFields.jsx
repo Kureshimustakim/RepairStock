@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Input } from '@/shared/ui/input';
 import { Field } from '@/shared/components';
+import { cn } from '@/shared/lib/utils';
 import { get } from '@/shared/api/client';
 import { useMeta } from '@/shared/api/queries';
 
@@ -12,7 +13,7 @@ export function splitCompanyModel(text, companies = []) {
 }
 
 /** Company and Model inputs, each suggesting names already used. */
-export function CompanyModelFields({ company, model, onChange, disabled = false, autoFocus = false }) {
+export function CompanyModelFields({ company, model, onChange, disabled = false, autoFocus = false, className }) {
     const { data: meta } = useMeta();
     const { data: models = [] } = useQuery({
         queryKey: ['/catalog/models', company],
@@ -20,7 +21,7 @@ export function CompanyModelFields({ company, model, onChange, disabled = false,
         enabled: !!company.trim(),
     });
     return (
-        <div className="grid grid-cols-2 gap-2">
+        <div className={cn('grid grid-cols-2 gap-2', className)}>
             <Field label="Company">
                 <Input value={company} onChange={(e) => onChange({ company: e.target.value, model })} list="companies-list"
                     placeholder="e.g. Vivo" disabled={disabled} autoFocus={autoFocus} />

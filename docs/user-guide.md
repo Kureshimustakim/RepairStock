@@ -26,7 +26,10 @@ A short guide for the shop owner.
 
 - **Stock** shows every part as a List or a Table. Filter by category or company, sort, and
   export the list to Excel.
-- **+ Part** adds a part; you can set its selling price at the same time.
+- A model is listed once with its total. Tap it to see each mark with its average cost and
+  pieces.
+- **+ Part** adds a model with all its marks at once: one line per mark. You can set the
+  selling price at the same time. **+ Add mark** under a model adds one more mark to it.
 - Tap a part to see its history, correct the count, mark it damaged, or set its price.
 - Categories (Display, Battery, Middle…) are managed in **Settings → Categories**.
 

@@ -4,6 +4,11 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Stock shows a model once, with the total of all its marks. Tap it to see each mark with its average cost and pieces, and "+ Add mark" at the end. The same on the phone and in the computer's table, for Display and Battery. A model with one mark looks as before.
+- Add part: category, company and model once, then one line for each mark (mark, quality, pieces, cost), saved together. The selling price and the low limit are folded below. The same form is behind "+ New" in a purchase.
+- Sales, purchases and repairs choose parts from one kind of list: the model once, its marks below, and + on the mark you want. In a bill the + becomes the quantity.
+- Price list: a model stands there once, with its qualities below.
+- Prices, average cost, bills and history work as before: the average is kept for each mark, the price for each model and quality.
 - New login page: a phone in its parts, with the shop's name above it and the form below (beside it on a computer), in light and dark. When you sign in, the parts close up, the phone turns to you and its screen becomes the app. Logging out plays it backwards.
 - Login: the server line says what is going on ("Waking the server, up to a minute"), a wrong password marks the two fields, and Show password keeps the keyboard open.
 - Phone: the login page offers a new version of the app too, with Update, before you sign in.

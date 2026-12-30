@@ -18,7 +18,7 @@ from app.core.errors import BusinessError
 from app.utils.dates import now_iso
 from app.utils.ids import new_id
 from app.utils.text import clean, norm_key, part_label
-from app.schemas.catalog import StockDetails, CategoryIn, CategoryUpdate, ModelIn, PriceIn, StockAdjust, StockIn, StockUpdate
+from app.schemas.catalog import StockDetails, CategoryIn, CategoryUpdate, ModelIn, PartsIn, PriceIn, StockAdjust, StockIn, StockUpdate
 
 
 async def normalise_part(db, part_type: str, mark: str = "", quality: str = "", session=None):
@@ -213,7 +213,7 @@ async def list_stock(db, q: str, model: str, part_type: str, low: bool, in_stock
     return rows
 
 
-async def add_stock(db, body: StockIn):
+async def _refuse_second_count(db, body: StockIn):
     # A part that is already in stock keeps its count: adding it again with
     # pieces would count them twice. With no pieces it just picks that part.
     if body.count and clean(body.company) and clean(body.model_name):
@@ -222,15 +222,47 @@ async def add_stock(db, body: StockIn):
                                       {"_id": 0, "label": 1})
         if old:
             raise BusinessError(f"{old['label']} is already in stock. Add pieces with a purchase or Correct count.")
+
+
+async def _save_part(db, body: StockIn, s) -> str:
+    row = await find_or_create_stock(db, body.company, body.model_name, body.part_type, body.mark, body.quality, body.low_limit, s)
+    if body.low_limit and body.low_limit != row["low_limit"]:
+        await db.stock.update_one({"id": row["id"]}, {"$set": {"low_limit": body.low_limit}}, session=s)
+    if body.count:
+        await stock_service.change_stock(
+            db, row["id"], body.count, cost=body.count * body.unit_cost, reason="opening", note="Opening stock", session=s,
+        )
+    return row["id"]
+
+
+async def add_stock(db, body: StockIn):
+    await _refuse_second_count(db, body)
     async with transaction() as s:
-        row = await find_or_create_stock(db, body.company, body.model_name, body.part_type, body.mark, body.quality, body.low_limit, s)
-        if body.low_limit and body.low_limit != row["low_limit"]:
-            await db.stock.update_one({"id": row["id"]}, {"$set": {"low_limit": body.low_limit}}, session=s)
-        if body.count:
-            await stock_service.change_stock(
-                db, row["id"], body.count, cost=body.count * body.unit_cost, reason="opening", note="Opening stock", session=s,
-            )
-    return stock_service.with_avg(await stock_service.get_row(db, row["id"]))
+        stock_id = await _save_part(db, body, s)
+    return stock_service.with_avg(await stock_service.get_row(db, stock_id))
+
+
+async def add_parts(db, body: PartsIn):
+    """Several marks of one model, with the selling price of their qualities:
+    all of it is saved, or nothing. Every check comes before the first write."""
+    parts, seen = [], set()
+    for line in body.lines:
+        cat, mark, quality = await normalise_part(db, body.part_type, line.mark, line.quality)
+        key = (norm_key(mark), norm_key(quality))
+        if key in seen:
+            name = part_label(clean(body.company), clean(body.model_name), cat["label"], mark, quality)
+            raise BusinessError(f"{name} is there twice. Put its pieces on one line.")
+        seen.add(key)
+        part = StockIn(company=body.company, model_name=body.model_name, part_type=body.part_type, mark=mark, quality=quality,
+                       low_limit=body.low_limit, count=line.count, unit_cost=line.unit_cost)
+        await _refuse_second_count(db, part)
+        parts.append(part)
+    async with transaction() as s:
+        ids = [await _save_part(db, part, s) for part in parts]
+        for p in body.prices:
+            await save_price(db, PriceIn(company=body.company, model_name=body.model_name, part_type=body.part_type,
+                                         quality=p.quality, retailer=p.retailer, direct=p.direct), s)
+    return [stock_service.with_avg(await stock_service.get_row(db, stock_id)) for stock_id in ids]
 
 
 async def get_stock(db, stock_id: str):
@@ -360,9 +392,9 @@ async def lookup_price(db, company: str, model_name: str, part_type: str, qualit
     return await db.prices.find_one({"key": price_key(model_key_of(company, model_name), part_type, quality)}, {"_id": 0})
 
 
-async def save_price(db, body: PriceIn):
-    cat, _, quality = await normalise_part(db, body.part_type, "", body.quality)
-    m = await ensure_model(db, body.company, body.model_name)
+async def save_price(db, body: PriceIn, session=None):
+    cat, _, quality = await normalise_part(db, body.part_type, "", body.quality, session)
+    m = await ensure_model(db, body.company, body.model_name, session)
     key = price_key(m["key"], body.part_type, quality)
     doc = {
         "key": key, "model_id": m["id"], "company": m["company"], "model_name": m["model"], "model_key": m["key"],
@@ -372,7 +404,7 @@ async def save_price(db, body: PriceIn):
     }
     return await db.prices.find_one_and_update(
         {"key": key}, {"$set": doc, "$setOnInsert": {"id": new_id()}}, upsert=True,
-        projection={"_id": 0}, return_document=ReturnDocument.AFTER,
+        projection={"_id": 0}, return_document=ReturnDocument.AFTER, session=session,
     )
 
 
