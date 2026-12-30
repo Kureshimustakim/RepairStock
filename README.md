@@ -1,23 +1,49 @@
 # RepairStock
 
-A phone repair shop app for one shop owner: repairs with token and slip, stock by
-model / mark / quality, retailer and supplier ledgers, Cash and GPay, expenses and
-reports. It runs as an Android app and as a website from the same code.
+A shop management app for a phone repair shop. It handles repairs, spare parts, retailer
+and supplier credit, Cash and GPay, expenses and reports. The same code runs as an Android
+app and as a website.
 
-- Spec: [docs/plan.md](docs/plan.md)
-- Build progress: [docs/progress.md](docs/progress.md)
-- Architecture: [docs/architecture.md](docs/architecture.md) · Code conventions: [docs/conventions.md](docs/conventions.md)
-- Deployment: [docs/deployment.md](docs/deployment.md) · Runbook: [docs/runbook.md](docs/runbook.md) · User guide: [docs/user-guide.md](docs/user-guide.md)
-- Changes: [CHANGELOG.md](CHANGELOG.md)
+![Home screen on a computer](docs/screenshots/home.png)
+
+*All names and amounts in the screenshots are made-up sample data.*
+
+## The problem
+
+A repair shop sells parts to other retailers on credit, repairs phones for walk-in
+customers and takes money in both cash and GPay. The owner needs quick answers to
+three questions: how much is in hand, who still has to pay, and which parts are running out.
+
+## What it does
+
+- **Repairs:** a token and slip for each phone, status from Received to Delivered, parts taken from stock
+- **Stock:** parts by company, model, mark and quality, with average cost and low-stock warnings
+- **Retailers and suppliers:** a ledger for each, with the balance after every entry
+- **Money:** Cash and GPay kept separately, with expenses, transfers and a daily view
+- **Reports:** stock value, outstanding amounts, losses and expenses, with CSV export for Excel
+- **WhatsApp:** the token, ready message, bill and account summary, ready to send
+
+| Stock | Money |
+| --- | --- |
+| ![Stock list](docs/screenshots/stock.png) | ![Cash and GPay](docs/screenshots/money.png) |
+
+![Home, repairs and stock on a phone](docs/screenshots/phone.png)
+
+## My role
+
+- Collected the requirements from the shop owner and turned them into a [32-point plan](docs/plan.md)
+- Set the business rules for stock, credit and money that every entry follows
+- Built, tested and deployed the app
 
 ## How it is built
 
 | Part | Tech | Where it runs |
 | --- | --- | --- |
-| Backend | FastAPI, Motor (MongoDB), Pydantic, JWT | Render (free plan), `render.yaml` |
-| Database | MongoDB | Atlas (free cluster), database `repairstock` |
-| Frontend | React 18 (CRA + craco), TanStack Query, Tailwind, Radix | Inside the APK; also a website |
-| Android | Capacitor 7 | APK built by GitHub Actions (`.github/workflows/android-apk.yml`) |
+| Backend | Python, FastAPI, Pydantic, JWT login | Render |
+| Database | MongoDB | MongoDB Atlas |
+| Frontend | React 18, TanStack Query, Tailwind | Website, and inside the Android app |
+| Android | Capacitor 7 | APK built by GitHub Actions |
+| Tests | pytest, 48 tests | Local, on a throwaway database |
 
 ## Rules that keep the numbers right
 
@@ -85,3 +111,9 @@ GitHub Actions builds a signed APK on every push to `main` that changes `fronten
 
 The key lives outside the repo. Keep a backup of it: every update must be signed with
 the same key, or Android refuses to install it over the old app.
+
+## Documents
+
+[Plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Code conventions](docs/conventions.md) ·
+[Deployment](docs/deployment.md) · [Runbook](docs/runbook.md) · [User guide](docs/user-guide.md) ·
+[Build progress](docs/progress.md) · [Changelog](CHANGELOG.md)
