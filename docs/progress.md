@@ -292,3 +292,10 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Phase 5 states: loading shapes like the finished page, empty and failed pages with Retry, saved pages with a tick, start picture
 - [x] Phase 6 check on test shops (empty, small, busy): 7 widths in light and dark, every daily task on phone and computer checked against the server, jumps while loading measured before and after, a slowed-down processor, every page with the server down
 - [ ] To confirm on a real phone after the GitHub build: status bar colours, Auto theme, keyboard, swipe, page changes in the Android WebView
+
+## Login page "Parts" (2026-12-30; the owner chose it from several drawn ideas; side menu and bottom bar stay as they are)
+- [x] A phone in its parts on warm cream, in the dark look on midnight. Signing in closes it and its screen becomes the app, log out plays it backwards. Only CSS and the browser's own functions, no new package; signing in itself works as before
+- [x] The login page also offers a new version of the phone app
+- [x] Checked on phone and computer: wrong password, server asleep or away, keep me signed in, timed-out session, keyboard, 20 screen sizes, long shop name and logo, reduced motion, a slowed-down processor, and every daily task afterwards
+- [x] Two smaller ones before it: the number of retailers and suppliers under the title; the app asks for a new version each time it comes back to the screen
+- [ ] To confirm on a real phone: how smoothly the phone closes in the Android WebView, the bar colours on the login, the keyboard over the form

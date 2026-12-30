@@ -74,7 +74,8 @@ words. Comments say *why*, in the same plain words.
 - Every list goes through `ListBody`, and every page has a loading shape from `loading.jsx`
   with the same cards and rows as the finished page.
 - Movement only through the classes in `index.css` and the helpers in `shared/lib/motion.js`.
-  They already respect "reduce motion".
+  They already respect "reduce motion". The phone on the login page has a file of its own,
+  `features/auth/phoneMove.js`.
 
 ## API
 

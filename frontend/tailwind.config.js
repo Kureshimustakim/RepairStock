@@ -27,6 +27,7 @@ module.exports = {
 				brand: { DEFAULT: token('brand'), foreground: token('brand-foreground'), ink: token('brand-ink'), soft: token('brand-soft') },
 				hero: token('hero'), // midnight surfaces: brand mark, main card, phone bottom bar
 				dock: token('dock'),
+				'login-line': token('login-line'),
 				success: { DEFAULT: token('success'), soft: token('success-soft') },
 				warning: { DEFAULT: token('warning'), soft: token('warning-soft') },
 				destructive: { DEFAULT: token('destructive'), foreground: token('destructive-foreground'), soft: token('destructive-soft') },

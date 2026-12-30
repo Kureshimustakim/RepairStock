@@ -117,6 +117,9 @@ features/<area>/      one area: auth, home, repairs, stock, bills, parties, mone
                       useStockList...) and save hooks (useRepairActions...)
   <sums>.js           calculations kept out of the screens (bills/billSums.js,
                       repairs/delivery.js)
+features/auth/        the login. It lies over the app and not in a route: after
+                      signing in it stays for one second, while the app loads
+                      behind it and the drawn phone closes (phoneMove.js)
 shared/config.js      the only place that reads build settings (REACT_APP_*)
 shared/api/           client.js (axios, token, save scope / request id),
                       queries.js (useSave, usePagedList, useShop, useMeta, backup),

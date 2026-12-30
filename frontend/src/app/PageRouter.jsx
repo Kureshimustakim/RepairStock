@@ -92,6 +92,8 @@ export default function PageRouter({ children }) {
             const next = { action, location };
             // A filter or a tab of the same page: nothing to move
             if (from.pathname === location.pathname) { setAt(next); return; }
+            // The login lies over the app and does the moving
+            if (document.querySelector('.login')) { change += 1; setAt(next); return; }
             const show = () => {
                 flushSync(() => setAt(next));
                 scrollTo(action === 'POP' ? places.get(location.key) || 0 : 0);

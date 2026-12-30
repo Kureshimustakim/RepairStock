@@ -9,9 +9,11 @@
   :root {
     color-scheme: light;
 
-    --hero: 224 43% 13.7%;              /* midnight card and login header */
+    --hero: 224 43% 13.7%;              /* midnight card */
     --hero-2: 225 38% 23%;
     --dock: 224 43% 13.7%;              /* phone bottom bar */
+    --login: 42 46% 93%;                /* the login page: warm cream */
+    --login-line: 38 24% 80%;           /* the edge of its fields */
 
     --background: 225 22% 96.5%;        /* page */
     --card: 0 0% 100%;                  /* cards, lists, fields */
@@ -58,6 +60,8 @@
     --hero: 223 35% 15.7%;
     --hero-2: 224 33% 23.5%;
     --dock: 222 28% 18.6%;
+    --login: 223 36% 13.5%;             /* midnight, so its phone's black screen stands out */
+    --login-line: 222 22% 32%;
 
     --shadow-float: 0 0 0 1px hsl(221 22% 26%), 0 16px 40px -12px hsl(222 60% 2% / 0.8);
     --shadow-dialog: 0 0 0 1px hsl(221 22% 24%), 0 28px 80px -12px hsl(222 60% 2% / 0.85);
@@ -158,9 +162,9 @@
 }
 
 @layer components {
-  /* The midnight card with the one big number of a screen, the login header and
-     the update card. Lines, fields and soft fills are see-through white here, so
-     in this card they can't take a "/60" behind their name. */
+  /* The midnight card with the one big number of a screen, and the update card.
+     Lines, fields and soft fills are see-through white here, so in this card they
+     can't take a "/60" behind their name. */
   .surface-hero {
     --card: 0 0% 100% / 0.07;
     --muted: 0 0% 100% / 0.08;
@@ -409,6 +413,61 @@
     *::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.32); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
     *::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / 0.6); }
     *::-webkit-scrollbar-button { display: none; }
+}
+
+/* ---------- Login (features/auth) ----------
+   It lies over the app. After signing in, the phone in the drawing closes up and its
+   screen becomes the app (how it moves: features/auth/phoneMove.js). */
+.login { position: fixed; inset: 0 0 var(--kb, 0px); z-index: 60; overflow: hidden auto; overscroll-behavior: contain; background: hsl(var(--login)); }
+.login-page { min-height: 100%; max-width: 35rem; margin-inline: auto; display: grid; grid-template: 'shop' auto 'phone' minmax(0, 1fr) 'form' auto 'foot' auto / minmax(0, 1fr); }
+.login-shop { grid-area: shop; }
+.login-form { grid-area: form; }
+.login-foot { grid-area: foot; }
+.login-phone { grid-area: phone; position: relative; z-index: 1; min-height: 0; container-type: size; pointer-events: none; }
+/* Computer, or a phone on its side: the form beside the drawing. What opens in the form
+   (an error) makes it grow upwards, so its button stays under the finger. */
+@media (min-width: 1024px), (min-width: 640px) and (max-height: 500px) {
+  .login-page { max-width: 100rem; grid-template: 'shop form' auto 'phone form' minmax(0, 1fr) 'foot foot' auto / minmax(0, 54fr) minmax(21rem, 46fr); }
+  .login-form { justify-self: center; align-self: end; width: min(100%, 420px); margin-bottom: max(0px, 50dvh - 145px); }
+}
+.login .tick-box { border-radius: 6px; }
+/* What the browser fills in by itself gets the field's own colours, not the browser's blue */
+.login input:-webkit-autofill { -webkit-text-fill-color: hsl(var(--foreground)); caret-color: hsl(var(--foreground)); box-shadow: inset 0 0 0 40px hsl(var(--card)); border-radius: 13px; }
+
+/* Its drawing: a phone of 168 by 344 in four layers. In its parts it is 320 wide and 378
+   high. --u is one unit of it, and grows with the room that is left. */
+.parts { --u: clamp(0.3px, (100vh - 400px) / 378, 1.04px); --most: 1.04px; position: absolute; left: 50%; top: calc(50% + 92 * var(--u)); }
+@supports (width: 1cqh) { .parts { --u: min(var(--most), (100cqh - 16px) / 378, (100cqw - 32px) / 320); } }
+@media (min-width: 640px) { .parts { --most: 1.5px; } }
+@media (min-width: 1024px) { .parts { --most: min(2.2px, 70vh / 378); } }
+@container (max-height: 100px) { .parts { display: none; } }
+.parts-turn { transform-style: preserve-3d; transform: translate3d(0, 0, 0) scale3d(1, 1, 1) rotateX(58deg) rotateZ(-38deg); }
+.parts-layer, .parts-screen { position: absolute; left: calc(-84 * var(--u)); top: calc(-172 * var(--u)); width: calc(168 * var(--u)); height: calc(344 * var(--u)); border-radius: calc(28 * var(--u)); transform: translateZ(calc(var(--z) * var(--u))); }
+.parts-layer { transform-style: preserve-3d; }
+.parts-layer svg { position: absolute; inset: 0; }
+.parts-layer::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--side); transform: translateZ(calc(-5 * var(--u))); } /* how thick it is */
+.parts-layer:nth-child(1) { --z: 0; --side: var(--art-side-1); }
+.parts-layer:nth-child(2) { --z: 78; --side: var(--art-side-2); }
+.parts-layer:nth-child(3) { --z: 158; --side: var(--art-side-3); }
+.parts-layer:nth-child(4) { --z: 222; --side: var(--art-side-4); }
+.parts-screen { --z: 26; display: grid; place-items: center; background: hsl(var(--background)); opacity: 0; }
+.parts-mark { width: var(--mark); height: var(--mark); }
+.parts-line { position: absolute; left: calc(-160 * var(--u)); top: calc(-231 * var(--u)); height: calc(189 * var(--u)); border-left: calc(1.2 * var(--u)) dashed var(--art-rim); }
+.parts-line + .parts-line { left: calc(160 * var(--u)); top: calc(-147 * var(--u)); }
+.parts {
+  --art-ground: hsl(var(--login));
+  --art-ink: hsl(224 45% 9%); --art-deep: hsl(224 43% 13.7%); --art-blue: hsl(223 34% 24%); --art-line: hsl(223 26% 36%);
+  --art-screen: hsl(224 43% 13.7%); --art-edge: hsl(223 34% 24%); --art-print: hsl(224 43% 13.7%);
+  --art-gold: hsl(38 55% 66.3%); --art-brass: hsl(38 48% 54%); --art-silver: hsl(222 18% 84%); --art-steel: hsl(222 14% 70%);
+  --art-glass: hsl(42 70% 97% / 0.42); --art-shine: hsl(0 0% 100% / 0.5); --art-rim: hsl(38 36% 60%);
+  --art-side-1: hsl(224 45% 9%); --art-side-2: hsl(222 14% 58%); --art-side-3: hsl(224 30% 22%); --art-side-4: hsl(40 34% 74% / 0.6);
+}
+.dark .parts {
+  --art-ink: hsl(224 45% 7%); --art-deep: hsl(223 32% 20%); --art-blue: hsl(222 24% 37%); --art-line: hsl(221 20% 50%);
+  --art-screen: hsl(224 42% 9%); --art-edge: hsl(222 20% 36%); --art-print: hsl(224 43% 13.7%);
+  --art-gold: hsl(39 56% 69.8%); --art-brass: hsl(38 46% 54%); --art-silver: hsl(222 20% 86%); --art-steel: hsl(222 14% 68%);
+  --art-glass: hsl(42 60% 92% / 0.1); --art-shine: hsl(0 0% 100% / 0.11); --art-rim: hsl(39 44% 60%);
+  --art-side-1: hsl(223 26% 24%); --art-side-2: hsl(222 14% 54%); --art-side-3: hsl(222 22% 27%); --art-side-4: hsl(40 34% 62% / 0.2);
 }
 
 /* Search fields: our own clear button replaces the browser's */

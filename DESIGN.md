@@ -37,8 +37,8 @@ side bar on the computer.
 All of them live in `frontend/src/index.css`, light under `:root`, dark under `.dark`.
 `tailwind.config.js` gives them their class names. No screen names a colour itself, so
 changing these lines changes the whole app. A few places outside the CSS repeat the page
-colour or midnight and must follow by hand: `shared/lib/theme.js`, `public/index.html`,
-`public/manifest.json` and `android/app/src/main/res/values/styles.xml`.
+colour or midnight and must follow by hand: `shared/lib/theme.js` (the login's colour too),
+`public/index.html`, `public/manifest.json` and `android/app/src/main/res/values/styles.xml`.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -59,6 +59,7 @@ colour or midnight and must follow by hand: `shared/lib/theme.js`, `public/index
 | `warning` / `-soft` | #B0440A / #FDEEE3 | #FF9F5F / #37210F | in repair, low, still to pay |
 | `destructive` / `-soft` | #B42218 / #FDE9E7 | #FF8B80 / #3B1A18 | out of stock, cancelled, errors |
 | `chart-1`, `-2`, `-3` | #364B8F, #B0852F, #8D5A9A | #7688CC, #C09139, #AE78B0 | kinds of money in a chart |
+| `login` / `login-line` | #F5F0E5 / #D8CFC0 | #161D2F / #404A64 | the login page / the edge of its fields |
 
 - Text has a contrast of at least 5:1 on every surface it stands on, in both looks.
 - `.surface-hero` is the midnight card. Inside it the tokens change to a dark set, so
@@ -135,6 +136,21 @@ screen should not need its own version.
 - **Saved** (`SavedMark`): the next page says it with a green tick, or a short message at
   the top. Never both.
 
+### The login
+
+The one page with a drawing: a phone in its parts, between the shop's name and the form, or
+beside the form on a computer. It stands on warm cream, in the dark look on midnight. Its two
+fields are 46px high and its button 44px, a little bigger than in the app.
+
+- The drawing is four flat pictures (`features/auth/PhoneParts.jsx`), laid one above the
+  other in `index.css` (`.parts`), with colours of their own (`--art-...`). It takes the room
+  that is left, and is not there when there is none.
+- Signing in closes the phone, it turns to the owner, and its screen becomes the app, which
+  is loading behind it meanwhile. Log out plays this backwards (`phoneMove.js`).
+- Its screen then shows the picture the app starts with. That picture is in three places:
+  `public/index.html`, `StartingUp` in `App.jsx` and `.parts-screen`. Change them together.
+- An error or the help text opens above the button, so nothing moves away under the finger.
+
 ## 7. Money
 
 - In full, Indian grouping: **₹1,25,000**. Paise only when there are any, two digits:
@@ -160,10 +176,13 @@ decoration. CSS transitions and the browser's own functions, no animation librar
 | Sheet (phone) | 300ms in, 200ms out |
 | Page | 240ms, from the right when going into something, from the left on the way back |
 | Numbers counting, bars and rings drawing | 600ms and 500ms, only while the app is opening |
+| Login | the phone closes in 840ms and lets the app through in 160ms; it opens in 900ms, and the form can be used meanwhile |
 
-- Always ease-out. Leaving is faster than coming. Only position and opacity move (a fold is
-  the one exception).
-- Everything can be interrupted. The new page takes taps from its first moment.
+- Always ease-out; only the login's phone, which has a long way to go, also starts softly.
+  Leaving is faster than coming. Only position and opacity move (a fold is the one
+  exception).
+- Everything can be interrupted. The new page takes taps from its first moment, the app
+  behind the login as soon as it can be seen.
 - A page picked in a menu or a pop-up is simply there; only the menu slides away.
 - A menu opened with a key is there at once, without moving.
 - With the phone's "reduce motion" only short fades stay.

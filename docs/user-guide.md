@@ -4,11 +4,13 @@ A short guide for the shop owner.
 
 ## Signing in
 
-- Open the app. If it says **Waking server…**, wait up to a minute: the free server sleeps
-  when nobody uses it.
+- Open the app. If it says **Starting up** or **Waking the server**, wait up to a minute: the
+  free server sleeps when nobody uses it.
 - Type your password (the username is remembered) and tap **Sign in**.
 - **Keep me signed in** keeps you logged in on this phone. Untick it on a shared computer.
 - Forgot your password? Ask the person who set up RepairStock for you.
+- Phone: when a new version of the app is ready, a line above the username says so. Tap
+  **Update** there; you don't have to sign in first.
 
 ## Repairs
 

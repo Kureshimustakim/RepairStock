@@ -4,6 +4,9 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- New login page: a phone in its parts, with the shop's name above it and the form below (beside it on a computer), in light and dark. When you sign in, the parts close up, the phone turns to you and its screen becomes the app. Logging out plays it backwards.
+- Login: the server line says what is going on ("Waking the server, up to a minute"), a wrong password marks the two fields, and Show password keeps the keyboard open.
+- Phone: the login page offers a new version of the app too, with Update, before you sign in.
 - Retailers and Suppliers show how many there are, under the title ("15 retailers · ₹68,050 to collect"). The number follows the filter and the search.
 - Phone: the app looks for a new version each time it comes back to the screen, not only when it is started, and a new version is offered about a minute after it is released.
 - New look, "Midnight and champagne": deep midnight blue with a little champagne gold instead of plain black. Green, orange and red are only for money and stock.

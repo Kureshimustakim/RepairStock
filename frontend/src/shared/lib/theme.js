@@ -13,7 +13,11 @@ export const THEMES = ['light', 'dark', 'system'];
 
 // The page colours of index.css, for the parts of the screen the page does not
 // draw itself: the browser's address bar and the phone's own top and bottom bars.
-const BARS = { light: '#F4F5F8', dark: '#0B0E15' };
+const BARS = {
+    page: { light: '#F4F5F8', dark: '#0B0E15' },
+    login: { light: '#F5F0E5', dark: '#161D2F' },
+};
+let place = 'page';
 
 const night = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 let phoneIsDark = null; // what Android itself says; null until asked (or on the website)
@@ -42,9 +46,16 @@ function paint() {
         root.classList.toggle('dark', state.dark);
         requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
     }
-    const background = BARS[state.dark ? 'dark' : 'light'];
+    const background = BARS[place][state.dark ? 'dark' : 'light'];
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
     AppTheme?.setBars({ background, dark: state.dark }).catch(() => {});
+}
+
+/** 'login' while the login is on the screen (its ground has another colour), else 'page'. */
+export function setBars(where) {
+    if (where === place) return;
+    place = where;
+    paint();
 }
 
 function update(choice = state.choice) {

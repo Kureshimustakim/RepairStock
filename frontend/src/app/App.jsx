@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -26,6 +27,7 @@ import TopLoader from '@/shared/components/TopLoader';
 import { BrandMark } from '@/shared/components';
 import { useAndroidBack } from '@/shared/native/backNav';
 import { NETWORK_MESSAGE, getErrorMessage } from '@/shared/lib/errors';
+import { meltInto } from '@/shared/lib/motion';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { axiosInstance, wakeServer } from '@/shared/api/client';
 import { checkSessionTimeout, getSecureToken, removeToken } from '@/shared/api/session';
@@ -52,7 +54,8 @@ function BackButton() {
     return null;
 }
 
-/** Goes on with the picture of public/index.html: the mark, at the same place.
+/** Goes on with the picture of public/index.html: the mark, at the same place. The login
+ * comes out of this picture and goes into it (features/auth/phoneMove.js).
  * When it takes longer: a moving line, then the reason. */
 function StartingUp({ slow }) {
     return (
@@ -106,8 +109,11 @@ export default function App() {
 
     const logout = () => {
         removeToken();
-        queryClient.clear();
-        setUser(null);
+        const leave = () => flushSync(() => {
+            queryClient.clear();
+            setUser(null);
+        });
+        if (!meltInto(leave, 'page')) leave();
     };
 
     if (loading) return <StartingUp slow={slow} />;
@@ -126,7 +132,7 @@ export default function App() {
                     <TopLoader />
                     <WakingBanner />
                     <Routes>
-                        <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login setUser={setUser} />} />
+                        <Route path="/login" element={user && <Navigate to="/" replace />} />{/* the login itself: below */}
 
                         <Route path="/" element={page(<Home />)} />
                         {/* List + details side by side on a computer (app/SplitPages.jsx) */}
@@ -150,6 +156,7 @@ export default function App() {
                         <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
                     </Routes>
                 </PageRouter>
+                <Login user={user} onSignedIn={setUser} />
                 <Toaster position="top-center" />
             </QueryClientProvider>
             </ErrorBoundary>
