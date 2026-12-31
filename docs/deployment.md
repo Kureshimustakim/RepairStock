@@ -8,7 +8,7 @@ change gets to the shop.
 | Backend API | Render web service `repairstock-backend` (free), `render.yaml` | Every push to `main` (auto-deploy) |
 | Database | MongoDB Atlas free cluster, database `repairstock` | — |
 | Android app | Signed APK built by GitHub Actions (`.github/workflows/android-apk.yml`) | Every push to `main` that changes `frontend/` |
-| Keep awake | GitHub Actions cron (`.github/workflows/keep-alive.yml`) pings `/health` | Runs on its own |
+| Keep awake | A free cron-job.org job opens `/health` every 10 minutes, 9 AM to 10 PM | Runs on its own |
 
 ## Release flow
 
@@ -30,6 +30,19 @@ change gets to the shop.
 - Free plan limits: 750 instance hours a month per workspace (enough for one service running
   all month), sleeps after 15 minutes without requests (about a minute to wake), no outgoing
   email (SMTP is blocked).
+
+## Keep awake (cron-job.org)
+
+A job in the developer's cron-job.org account opens
+`https://repairstock-backend-z890.onrender.com/health` so the server does not fall asleep
+while the shop is open.
+
+- Schedule `*/10 9-21 * * *`, time zone **Asia/Kolkata** (Advanced tab; it starts as UTC).
+  The server is awake from 9 AM to about 10 PM, about 406 of the 750 hours in a month.
+- The first visit of the day may be listed as failed: the job waits 30 seconds, waking takes
+  about a minute. The next one should say 200 OK.
+- cron-job.org switches a job off when it fails more than 25 times in a row. Switch it on
+  again there after the server is back.
 
 ## Render (website)
 

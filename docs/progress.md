@@ -315,3 +315,7 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Lists sort without looking at capitals; suggestions and the report by mark show a name once
 - [x] Tests in `test_name_capitals.py`, run with and without transactions; by hand on the phone screen in a local test shop
 - Names that were split before are not changed by themselves: open the part with the wrong spelling, Edit name, change the capitals
+
+## Server awake in shop hours (2026-12-31)
+- [x] cron-job.org opens `/health` every 10 minutes from 9 AM to 10 PM; checked that the server was still awake 25 minutes after the last other visit
+- [x] Old GitHub job removed: it ran 3 to 5 times a day instead of every 10 minutes, and often failed

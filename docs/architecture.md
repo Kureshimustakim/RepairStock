@@ -23,7 +23,7 @@ frontend/           React app (CRA + craco), also the Android project (Capacitor
   src/              the application (see below)
   android/          Capacitor Android project (package com.repairstock.app)
 docs/               plan, progress, architecture, conventions, deployment, runbook, user guide
-.github/workflows/  APK build, keep-awake ping
+.github/workflows/  APK build
 render.yaml         Render blueprint for the backend
 ```
 

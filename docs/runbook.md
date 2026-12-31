@@ -7,7 +7,11 @@ there only while you run the script, and never paste them in chat or commit them
 ## The app says "Waking server…" for a long time
 
 The free Render server sleeps after 15 minutes without requests and takes about a minute
-to wake. If it takes longer than two minutes:
+to wake. From 9 AM to about 10 PM a cron-job.org job keeps it awake
+([deployment.md](deployment.md)). If the app is slow to open in those hours again and again,
+look at the job's History on cron-job.org first: it should be enabled and say 200 OK.
+
+If waking takes longer than two minutes:
 
 1. Open `https://repairstock-backend-z890.onrender.com/health` in a browser.
 2. If it does not answer, open the Render dashboard → repairstock-backend → **Logs**.

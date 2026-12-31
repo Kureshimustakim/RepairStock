@@ -4,6 +4,7 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- The server is kept awake from 9 AM to about 10 PM, so the app opens without the one-minute wait in shop hours. A timer on cron-job.org does it; the GitHub job that ran only a few times a day is removed.
 - Capital letters no longer make a second name: "oppo", "mercury" or "aaa" is saved as the Oppo, Mercury or AAA the shop has already, in Add part, purchases, the price list and the stock import.
 - Edit name: changing only the capital letters is saved now, and puts the name right on every part and price that has it. Old bills, repairs and history keep the name they were saved with.
 - Stock and prices sort A to Z without looking at capital letters, and suggestions show each name once.
