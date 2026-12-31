@@ -31,6 +31,9 @@ A short guide for the shop owner.
 - **+ Part** adds a model with all its marks at once: one line per mark. You can set the
   selling price at the same time. **+ Add mark** under a model adds one more mark to it.
 - Tap a part to see its history, correct the count, mark it damaged, or set its price.
+- Small or capital letters make no difference when you type a name: "mercury" is saved as the
+  Mercury you have already. To change how a name is written, open a part, tap **Edit name**,
+  change only the capital letters and save: it changes on every part with that name.
 - Categories (Display, Battery, Middle…) are managed in **Settings → Categories**.
 
 ## Sales, purchases, retailers and suppliers

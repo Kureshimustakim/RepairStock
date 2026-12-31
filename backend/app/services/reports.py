@@ -4,6 +4,7 @@ from app.services import categories as cat_service
 from datetime import date, timedelta
 
 from app.utils.dates import today
+from app.utils.text import norm_key
 
 
 # Money taken in from customers and retailers (not opening, owner money or transfers)
@@ -73,7 +74,7 @@ async def stock_value(db):
             "count": 0, "value": 0, "marks": {},
         })
         mark_name = r["mark"] or "-"
-        mk = pt["marks"].setdefault(mark_name, {"mark": mark_name, "count": 0, "value": 0})
+        mk = pt["marks"].setdefault(norm_key(mark_name), {"mark": mark_name, "count": 0, "value": 0})
         for g in (pt, mk):
             g["count"] += r["count"]
             g["value"] += r["total_cost"]
@@ -95,7 +96,7 @@ async def loss_report(db, date_from: str, date_to: str):
     total_qty = total_amount = 0
     async for d in db.damaged_parts.find(query, {"_id": 0}):
         month = (d.get("loss_date") or d["date"])[:7]
-        key = (month, d["part_type"], d["mark"], d["quality"])
+        key = (month, d["part_type"], norm_key(d["mark"]), norm_key(d["quality"]))
         row = rows.setdefault(key, {
             "month": month, "part_type": d["part_type"],
             "part_label": cat_service.label_of(cats, d["part_type"]),

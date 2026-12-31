@@ -308,3 +308,10 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 - [x] Checked in local test shops on phone and computer, light and dark, 360px to 1280px: several marks added together, the same mark twice refused, bought, sold and used in a repair with the right average for each mark, Battery and Middle, CSV file, sorting, keyboard only
 - [x] Pushed 2026-12-30, server and app together
 - [ ] To confirm on a real phone: Add part with the keyboard open, choosing marks in a sale
+
+## Capital letters in names (2026-12-31; server only, the phone app needs no update)
+- [x] A name the shop has already keeps its spelling when typed again in other capitals: company, mark, quality (Add part, purchase, price list, CSV import)
+- [x] Edit name with only the capitals changed: saved, and put right on every part and price; old bills, repairs and history stay
+- [x] Lists sort without looking at capitals; suggestions and the report by mark show a name once
+- [x] Tests in `test_name_capitals.py`, run with and without transactions; by hand on the phone screen in a local test shop
+- Names that were split before are not changed by themselves: open the part with the wrong spelling, Edit name, change the capitals

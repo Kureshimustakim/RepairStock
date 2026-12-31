@@ -12,7 +12,7 @@ from app.schemas.limits import MAX_AMOUNT, MAX_QTY
 from app.schemas.parties import PartyIn
 from app.services import categories as cat_service
 from app.services import stock as stock_service
-from app.services.catalog import find_or_create_stock, model_key_of, normalise_part, stock_key
+from app.services.catalog import find_or_create_stock, known_names, model_key_of, normalise_part, stock_key
 from app.services.parties import create_party
 from app.utils.csvfile import csv_bytes
 from app.utils.money import rupees_to_paise
@@ -158,8 +158,9 @@ async def import_rows(db, kind: str, raw: bytes) -> dict:
     if errors:
         return {"saved": 0, "errors": errors[:50]}
     async with transaction() as s:
+        names = await known_names(db, s)
         for company, model, part_type, mark, quality, count, cost, low in parsed:
-            row = await find_or_create_stock(db, company, model, part_type, mark, quality, low, s)
+            row = await find_or_create_stock(db, company, model, part_type, mark, quality, low, s, names)
             if low:
                 await db.stock.update_one({"id": row["id"]}, {"$set": {"low_limit": low}}, session=s)
             if count:

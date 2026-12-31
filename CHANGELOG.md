@@ -4,6 +4,9 @@ What changed in each release. The APK version is `1.0.<build number>` (the GitHu
 Actions run number), shown at the bottom of the login page.
 
 ## Unreleased
+- Capital letters no longer make a second name: "oppo", "mercury" or "aaa" is saved as the Oppo, Mercury or AAA the shop has already, in Add part, purchases, the price list and the stock import.
+- Edit name: changing only the capital letters is saved now, and puts the name right on every part and price that has it. Old bills, repairs and history keep the name they were saved with.
+- Stock and prices sort A to Z without looking at capital letters, and suggestions show each name once.
 - Stock shows a model once, with the total of all its marks. Tap it to see each mark with its average cost and pieces, and "+ Add mark" at the end. The same on the phone and in the computer's table, for Display and Battery. A model with one mark looks as before.
 - Add part: category, company and model once, then one line for each mark (mark, quality, pieces, cost), saved together. The selling price and the low limit are folded below. The same form is behind "+ New" in a purchase.
 - Sales, purchases and repairs choose parts from one kind of list: the model once, its marks below, and + on the mark you want. In a bill the + becomes the quantity.

@@ -4,11 +4,16 @@ Stock item = company + model + category + mark + quality. Which of mark and
 quality a category uses is set per category (Display: both, Battery: mark).
 Price = company + model + category + quality (not mark), with separate
 Retailer and Direct prices, each part price + fitting.
+
+Capital letters never make a second name: "mercury" is saved as "Mercury" when
+the shop has that already (known_names), and Edit name puts the capitals right
+on every part (_fix_capitals).
 """
 import re
 from typing import Optional
 
-from pymongo import ReturnDocument
+from pymongo import ReturnDocument, UpdateOne
+from pymongo.collation import Collation
 
 from app.db.session import transaction
 from app.services import categories as cat_service
@@ -19,6 +24,10 @@ from app.utils.dates import now_iso
 from app.utils.ids import new_id
 from app.utils.text import clean, norm_key, part_label
 from app.schemas.catalog import StockDetails, CategoryIn, CategoryUpdate, ModelIn, PartsIn, PriceIn, StockAdjust, StockIn, StockUpdate
+
+
+# For sorting: "iPhone" stands between "Infinix" and "Oppo", not after "Vivo"
+ANY_CAPITALS = Collation(locale="en", strength=2)
 
 
 async def normalise_part(db, part_type: str, mark: str = "", quality: str = "", session=None):
@@ -33,13 +42,39 @@ def model_key_of(company: str, model: str) -> str:
     return norm_key(f"{company} {model}")
 
 
-async def ensure_model(db, company: str, model: str, session=None) -> dict:
+async def known_names(db, session=None) -> dict:
+    """How the shop writes its names: {"company": {"oppo": "Oppo"}, "mark": {...},
+    "quality": {...}}. Of two spellings the older one counts."""
+    names = {"company": {}, "mark": {}, "quality": {}}
+    for coll, fields in ((db.phone_models, ["company"]), (db.stock, ["mark", "quality"]), (db.prices, ["quality"])):
+        groups = coll.aggregate([
+            {"$group": {"_id": {f: f"${f}" for f in fields}, "first": {"$min": "$created_at"}}},
+            {"$sort": {"first": 1, "_id": 1}},
+        ], session=session)
+        async for g in groups:
+            for f in fields:
+                as_known(names, f, g["_id"].get(f))
+    return names
+
+
+def as_known(names: dict, field: str, value) -> str:
+    """The spelling the shop has already. A new name stays as typed, and counts
+    as known for the rest of this save."""
+    value = clean(value)
+    return names[field].setdefault(norm_key(value), value) if value else ""
+
+
+async def ensure_model(db, company: str, model: str, session=None, names=None) -> dict:
     company, model = clean(company), clean(model)
     if not company:
         raise BusinessError("Company is needed (e.g. Vivo)")
     if not model:
         raise BusinessError("Model is needed (e.g. Y200)")
     key = model_key_of(company, model)
+    known = await db.phone_models.find_one({"key": key}, {"_id": 0}, session=session)
+    if known:
+        return known
+    company = as_known(names or await known_names(db, session), "company", company)
     return await db.phone_models.find_one_and_update(
         {"key": key},
         {"$setOnInsert": {"id": new_id(), "company": company, "company_key": norm_key(company), "model": model,
@@ -59,9 +94,15 @@ def price_key(model_key, part_type, quality):
     return "|".join([model_key, part_type, norm_key(quality)])
 
 
-async def find_or_create_stock(db, company, model, part_type, mark="", quality="", low_limit=0, session=None) -> dict:
+async def find_or_create_stock(db, company, model, part_type, mark="", quality="", low_limit=0, session=None, names=None) -> dict:
+    """names: known_names(), given by a save of many parts so it is read once."""
     cat, mark, quality = await normalise_part(db, part_type, mark, quality, session)
-    m = await ensure_model(db, company, model, session)
+    row = await db.stock.find_one({"key": stock_key(model_key_of(company, model), part_type, mark, quality)}, {"_id": 0}, session=session)
+    if row:
+        return row
+    names = names or await known_names(db, session)
+    m = await ensure_model(db, company, model, session, names)
+    mark, quality = as_known(names, "mark", mark), as_known(names, "quality", quality)
     key = stock_key(m["key"], part_type, mark, quality)
     return await db.stock.find_one_and_update(
         {"key": key},
@@ -96,9 +137,8 @@ async def part_price_for(db, row: dict, customer_type: str) -> Optional[int]:
 
 
 async def meta(db):
-    marks = sorted(m for m in await db.stock.distinct("mark") if m)
-    qualities = sorted(q for q in await db.stock.distinct("quality") if q)
-    companies = sorted({c for c in await db.phone_models.distinct("company") if c}, key=str.lower)
+    names = await known_names(db)
+    companies, marks, qualities = (sorted(names[f].values(), key=str.lower) for f in ("company", "mark", "quality"))
     return {
         "part_types": await cat_service.list_categories(db),
         "expense_categories": EXPENSE_CATEGORIES,
@@ -179,7 +219,7 @@ async def list_models(db, q: str, company: str):
         query["key"] = {"$regex": re.escape(norm_key(q))}
     if company:
         query["company_key"] = norm_key(company)
-    return [m async for m in db.phone_models.find(query, {"_id": 0}).sort("name", 1).limit(500)]
+    return [m async for m in db.phone_models.find(query, {"_id": 0}).sort("name", 1).collation(ANY_CAPITALS).limit(500)]
 
 
 async def add_model(db, body: ModelIn):
@@ -201,7 +241,7 @@ async def list_stock(db, q: str, model: str, part_type: str, low: bool, in_stock
     if q:
         words = [w for w in norm_key(q).split() if w]
         query["$and"] = [{"label": {"$regex": re.escape(w), "$options": "i"}} for w in words]
-    cursor = db.stock.find(query, {"_id": 0}).sort([("company", 1), ("model_name", 1), ("part_type", 1), ("mark", 1), ("quality", 1)])
+    cursor = db.stock.find(query, {"_id": 0}).sort([("company", 1), ("model_name", 1), ("part_type", 1), ("mark", 1), ("quality", 1)]).collation(ANY_CAPITALS)
     rows = [stock_service.with_avg(r) async for r in cursor.skip(skip).limit(limit)]
     if price_for_type in ("direct", "retailer") and rows:
         keys = {price_key(r["model_key"], r["part_type"], r.get("quality", "")) for r in rows}
@@ -224,8 +264,8 @@ async def _refuse_second_count(db, body: StockIn):
             raise BusinessError(f"{old['label']} is already in stock. Add pieces with a purchase or Correct count.")
 
 
-async def _save_part(db, body: StockIn, s) -> str:
-    row = await find_or_create_stock(db, body.company, body.model_name, body.part_type, body.mark, body.quality, body.low_limit, s)
+async def _save_part(db, body: StockIn, s, names=None) -> str:
+    row = await find_or_create_stock(db, body.company, body.model_name, body.part_type, body.mark, body.quality, body.low_limit, s, names)
     if body.low_limit and body.low_limit != row["low_limit"]:
         await db.stock.update_one({"id": row["id"]}, {"$set": {"low_limit": body.low_limit}}, session=s)
     if body.count:
@@ -258,10 +298,11 @@ async def add_parts(db, body: PartsIn):
         await _refuse_second_count(db, part)
         parts.append(part)
     async with transaction() as s:
-        ids = [await _save_part(db, part, s) for part in parts]
+        names = await known_names(db, s)
+        ids = [await _save_part(db, part, s, names) for part in parts]
         for p in body.prices:
             await save_price(db, PriceIn(company=body.company, model_name=body.model_name, part_type=body.part_type,
-                                         quality=p.quality, retailer=p.retailer, direct=p.direct), s)
+                                         quality=p.quality, retailer=p.retailer, direct=p.direct), s, names)
     return [stock_service.with_avg(await stock_service.get_row(db, stock_id)) for stock_id in ids]
 
 
@@ -280,14 +321,30 @@ async def edit_stock_details(db, stock_id: str, body: StockDetails):
     history keep the name they were saved with. Refused when another part
     already has these details. The selling price follows the new name: if
     the new name has no price yet, the old one moves to it (or is copied when
-    another part, e.g. another mark, still uses the old name)."""
+    another part, e.g. another mark, still uses the old name). When only capital
+    letters were changed it is the same name, so it is put right everywhere."""
     row = await stock_service.get_row(db, stock_id)
     async with transaction() as s:
         cat, mark, quality = await normalise_part(db, row["part_type"], body.mark, body.quality, s)
-        m = await ensure_model(db, body.company, body.model_name, s)
+        names = await known_names(db, s)
+        capitals = {}  # names that differ from this part's only in capital letters
+        for field, typed in (("company", clean(body.company)), ("model_name", clean(body.model_name)), ("mark", mark), ("quality", quality)):
+            if norm_key(typed) != norm_key(row.get(field)):
+                continue
+            if field in names:
+                names[field][norm_key(typed)] = typed  # as it is on this part now, also when another spelling is older
+            if typed != (row.get(field) or ""):
+                capitals[field] = typed
+        if model_key_of(body.company, body.model_name) != row["model_key"]:
+            capitals.pop("model_name", None)  # it moves to another model, the old one keeps its name
+        m = await ensure_model(db, body.company, body.model_name, s, names)
+        mark, quality = as_known(names, "mark", mark), as_known(names, "quality", quality)
         key = stock_key(m["key"], row["part_type"], mark, quality)
         if await db.stock.find_one({"key": key, "id": {"$ne": stock_id}}, {"_id": 1}, session=s):
             raise BusinessError("A part with these details already exists. Correct the count on that part instead.")
+        if capitals:
+            await _fix_capitals(db, row, capitals, s)
+            m = await db.phone_models.find_one({"id": m["id"]}, {"_id": 0}, session=s)
         old_price_key = price_key(row["model_key"], row["part_type"], row.get("quality", ""))
         new_price_key = price_key(m["key"], row["part_type"], quality)
         if old_price_key != new_price_key:
@@ -298,6 +355,31 @@ async def edit_stock_details(db, stock_id: str, body: StockDetails):
             "label": part_label(m["company"], m["model"], cat["label"], mark, quality), "updated_at": now_iso(),
         }}, session=s)
     return stock_service.with_avg(await stock_service.get_row(db, stock_id))
+
+
+async def _fix_capitals(db, row, names: dict, s):
+    """names: {"mark": "Mercury"} for a part that has "mercury". Every part and price
+    with that name gets the new spelling; a model name only within its own model."""
+    cats = await cat_service.category_map(db, s)
+    for field, name in names.items():
+        if field == "model_name":
+            same, of_model = {"model_key": row["model_key"]}, {"key": row["model_key"]}
+        else:
+            same = {field: {"$regex": f"^{re.escape(name)}$", "$options": "i"}}
+            of_model = same if field == "company" else None
+        for coll in (db.stock, db.prices):
+            changes = []
+            async for r in coll.find(same, {"_id": 0}, session=s):
+                r[field] = name
+                label = part_label(r.get("company", ""), r["model_name"], cat_service.label_of(cats, r["part_type"]), r.get("mark", ""), r.get("quality", ""))
+                changes.append(UpdateOne({"id": r["id"]}, {"$set": {field: name, "label": label}}))
+            if changes:
+                await coll.bulk_write(changes, session=s)
+        if of_model:
+            async for p in db.phone_models.find(of_model, {"_id": 0}, session=s):
+                p["company" if field == "company" else "model"] = name
+                await db.phone_models.update_one({"id": p["id"]}, {"$set": {
+                    "company": p["company"], "model": p["model"], "name": f"{p['company']} {p['model']}"}}, session=s)
 
 
 async def _move_price(db, row, stock_id, old_key, new_key, m, cat, quality, s):
@@ -379,7 +461,7 @@ async def list_prices(db, q: str, part_type: str):
         query["part_type"] = part_type
     if q:
         query["model_key"] = {"$regex": re.escape(norm_key(q))}
-    cursor = db.prices.find(query, {"_id": 0}).sort([("company", 1), ("model_name", 1), ("part_type", 1), ("quality", 1)])
+    cursor = db.prices.find(query, {"_id": 0}).sort([("company", 1), ("model_name", 1), ("part_type", 1), ("quality", 1)]).collation(ANY_CAPITALS)
     return [p async for p in cursor.limit(2000)]
 
 
@@ -392,9 +474,11 @@ async def lookup_price(db, company: str, model_name: str, part_type: str, qualit
     return await db.prices.find_one({"key": price_key(model_key_of(company, model_name), part_type, quality)}, {"_id": 0})
 
 
-async def save_price(db, body: PriceIn, session=None):
+async def save_price(db, body: PriceIn, session=None, names=None):
     cat, _, quality = await normalise_part(db, body.part_type, "", body.quality, session)
-    m = await ensure_model(db, body.company, body.model_name, session)
+    names = names or await known_names(db, session)
+    m = await ensure_model(db, body.company, body.model_name, session, names)
+    quality = as_known(names, "quality", quality)
     key = price_key(m["key"], body.part_type, quality)
     doc = {
         "key": key, "model_id": m["id"], "company": m["company"], "model_name": m["model"], "model_key": m["key"],
