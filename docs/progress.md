@@ -319,6 +319,7 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 ## Server awake in shop hours (2026-12-31)
 - [x] cron-job.org opens `/health` every 10 minutes from 9 AM to 10 PM; checked that the server was still awake 25 minutes after the last other visit
 - [x] Old GitHub job removed: it ran 3 to 5 times a day instead of every 10 minutes, and often failed
+- The timer cannot wake a sleeping server (503 on 2027-01-01 until the app was opened). The owner accepts one wait each morning, so the schedule stays
 
 ## Import says what happened (2027-01-01; the client saw "Checking" and then nothing)
 - [x] The result of an import stays on the page, on the phone and on the computer: added, wrong rows, wrong file, or not sure because the server did not answer

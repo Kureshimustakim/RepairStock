@@ -38,11 +38,13 @@ A job in the developer's cron-job.org account opens
 while the shop is open.
 
 - Schedule `*/10 9-21 * * *`, time zone **Asia/Kolkata** (Advanced tab; it starts as UTC).
-  The server is awake from 9 AM to about 10 PM, about 406 of the 750 hours in a month.
-- The first visit of the day may be listed as failed: the job waits 30 seconds, waking takes
-  about a minute. The next one should say 200 OK.
-- cron-job.org switches a job off when it fails more than 25 times in a row. Switch it on
-  again there after the server is back.
+  Once somebody has opened the app in the morning, the server stays awake until about 10 PM:
+  at most about 406 of the 750 hours in a month.
+- The job keeps the server awake but did not wake it: on 2027-01-01 its visits from 9 AM on
+  got 503 until the app was opened at 11:30. So the first opening of the day waits up to
+  about a minute, and 503 in the History before that is expected.
+- cron-job.org can switch a job off when it fails more than 25 times in a row, which is about
+  1:10 PM on a day when nobody opens the app. Switch **Enable job** on again there.
 
 ## Render (website)
 

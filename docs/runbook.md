@@ -7,9 +7,10 @@ there only while you run the script, and never paste them in chat or commit them
 ## The app says "Waking server…" for a long time
 
 The free Render server sleeps after 15 minutes without requests and takes about a minute
-to wake. From 9 AM to about 10 PM a cron-job.org job keeps it awake
-([deployment.md](deployment.md)). If the app is slow to open in those hours again and again,
-look at the job's History on cron-job.org first: it should be enabled and say 200 OK.
+to wake. The first opening of the day always waits for that. Afterwards a cron-job.org job
+keeps it awake until about 10 PM ([deployment.md](deployment.md)). If the app is slow to open
+several times a day, look at that job first: it should be enabled and say 200 OK since the
+first opening. It can be switched off by itself after a day when the shop was closed.
 
 If waking takes longer than two minutes:
 

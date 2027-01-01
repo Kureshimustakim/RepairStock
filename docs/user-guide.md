@@ -5,7 +5,8 @@ A short guide for the shop owner.
 ## Signing in
 
 - Open the app. If it says **Starting up** or **Waking the server**, wait up to a minute: the
-  free server sleeps at night. From 9 AM to about 10 PM it is kept awake.
+  free server sleeps at night, and the first opening in the morning wakes it. After that it is
+  kept awake until about 10 PM.
 - Type your password (the username is remembered) and tap **Sign in**.
 - **Keep me signed in** keeps you logged in on this phone. Untick it on a shared computer.
 - Forgot your password? Ask the person who set up RepairStock for you.

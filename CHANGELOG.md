@@ -7,7 +7,7 @@ Actions run number), shown at the bottom of the login page.
 - Import from CSV: the result stays on the page, under its Import button: how many parts came in, how many pieces and what they cost, the file and the time, with a link to Stock. If something is wrong it says "Nothing was saved" and why; an Excel file is told how to become a CSV file.
 - After an import Stock, Retailers and Suppliers show the new entries at once.
 - Importing is much faster: a file with hundreds of parts used to take longer than the app waited. If the server does not answer, the app says to look in Stock before importing again.
-- The server is kept awake from 9 AM to about 10 PM, so the app opens without the one-minute wait in shop hours. A timer on cron-job.org does it; the GitHub job that ran only a few times a day is removed.
+- After the first opening in the morning, which still wakes the server (up to a minute), the server is kept awake until about 10 PM, so the app opens without that wait for the rest of the day. A timer on cron-job.org does it; the GitHub job that ran only a few times a day is removed.
 - Capital letters no longer make a second name: "oppo", "mercury" or "aaa" is saved as the Oppo, Mercury or AAA the shop has already, in Add part, purchases, the price list and the stock import.
 - Edit name: changing only the capital letters is saved now, and puts the name right on every part and price that has it. Old bills, repairs and history keep the name they were saved with.
 - Stock and prices sort A to Z without looking at capital letters, and suggestions show each name once.
