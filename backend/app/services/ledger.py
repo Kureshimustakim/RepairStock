@@ -35,6 +35,28 @@ def require_active(party: dict) -> dict:
     return party
 
 
+def new_line(party_type: str, party_id: str, party_name: str, amount: int, balance_after: int, *, kind: str,
+             ref_type: str = None, ref_id: str = None, note: str = None, mode: str = None, reversal: bool = False) -> dict:
+    """One ledger line, as it is stored."""
+    return {
+        "id": new_id(),
+        "party_type": party_type,
+        "party_id": party_id,
+        "party_name": party_name,
+        "amount": amount,
+        "balance_after": balance_after,
+        "kind": kind,  # opening, sale, repair, purchase, payment, reversal
+        "mode": mode,
+        "ref_type": ref_type,
+        "ref_id": ref_id,
+        "note": note,
+        "reversal": reversal,
+        "reversed": False,
+        "date": today(),
+        "created_at": now_iso(),
+    }
+
+
 async def add_line(
     db,
     party_type: str,
@@ -58,22 +80,7 @@ async def add_line(
     )
     if not party:
         raise BusinessError(f"{party_type.title()} not found", 404)
-    line = {
-        "id": new_id(),
-        "party_type": party_type,
-        "party_id": party_id,
-        "party_name": party.get("name"),
-        "amount": amount,
-        "balance_after": party["balance"],
-        "kind": kind,  # opening, sale, repair, purchase, payment, reversal
-        "mode": mode,
-        "ref_type": ref_type,
-        "ref_id": ref_id,
-        "note": note,
-        "reversal": reversal,
-        "reversed": False,
-        "date": today(),
-        "created_at": now_iso(),
-    }
+    line = new_line(party_type, party_id, party.get("name"), amount, party["balance"], kind=kind,
+                    ref_type=ref_type, ref_id=ref_id, note=note, mode=mode, reversal=reversal)
     await db.ledger_lines.insert_one(dict(line), session=session)
     return line

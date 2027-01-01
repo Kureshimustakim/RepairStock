@@ -35,6 +35,10 @@ A short guide for the shop owner.
   Mercury you have already. To change how a name is written, open a part, tap **Edit name**,
   change only the capital letters and save: it changes on every part with that name.
 - Categories (Display, Battery, Middle…) are managed in **Settings → Categories**.
+- Many parts at once: **Settings → Import from CSV**. Download the sample, fill it in, save it as
+  CSV and import it. The result stands below the button: how many parts were added, or which rows
+  to correct. If one row is wrong, nothing is saved. A part that is in stock already is never added
+  twice. Retailers and suppliers work the same way.
 
 ## Sales, purchases, retailers and suppliers
 

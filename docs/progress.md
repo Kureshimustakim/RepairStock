@@ -319,3 +319,10 @@ Audit report (2026-12-08). Order agreed: 5. leftovers, then 4. UI/UX, then the r
 ## Server awake in shop hours (2026-12-31)
 - [x] cron-job.org opens `/health` every 10 minutes from 9 AM to 10 PM; checked that the server was still awake 25 minutes after the last other visit
 - [x] Old GitHub job removed: it ran 3 to 5 times a day instead of every 10 minutes, and often failed
+
+## Import says what happened (2027-01-01; the client saw "Checking" and then nothing)
+- [x] The result of an import stays on the page, on the phone and on the computer: added, wrong rows, wrong file, or not sure because the server did not answer
+- [x] All lists are fresh after an import
+- [x] The server reads and writes an import many rows at a time: about 10 database calls for a file instead of 10 for each row. Same rules and same records as before, compared file by file with the old import
+- [x] Tests in `test_import.py`, run with and without transactions; by hand in a local test shop on phone and computer, light and dark, also with the answer of the server lost on the way
+- [ ] To confirm on a real phone: choosing the file from Downloads or Google Drive in the Android app

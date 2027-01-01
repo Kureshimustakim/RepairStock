@@ -1,5 +1,6 @@
 """Stock service. Stock changes only through change_stock(), which also
-writes a stock_history line, so every count can be explained.
+writes a stock_history line, so every count can be explained. (The CSV import
+adds new parts many at a time and writes the same history_line for each.)
 
 Each stock row keeps `count` and `total_cost` (paise). The average cost per
 piece is total_cost / count, worked out when needed, so it never drifts.
@@ -32,6 +33,27 @@ async def check_available(db, needs: dict, session=None):
         row = await get_row(db, stock_id, session)
         if row["count"] < qty:
             raise BusinessError(f"Only {row['count']} left of {row['label']}")
+
+
+def history_line(stock_id: str, label: str, qty: int, cost: int, count_after: int, *, reason: str,
+                 ref_type: str = None, ref_id: str = None, note: str = None, reversal: bool = False) -> dict:
+    """One line of a part's history, as it is stored."""
+    return {
+        "id": new_id(),
+        "stock_id": stock_id,
+        "label": label,
+        "qty": qty,
+        "cost": cost,
+        "count_after": count_after,
+        "reason": reason,
+        "ref_type": ref_type,
+        "ref_id": ref_id,
+        "note": note,
+        "reversal": reversal,
+        "reversed": False,
+        "date": today(),
+        "created_at": now_iso(),
+    }
 
 
 async def change_stock(
@@ -80,21 +102,7 @@ async def change_stock(
     else:
         raise BusinessError("Stock is busy, please try again", 409)
 
-    line = {
-        "id": new_id(),
-        "stock_id": stock_id,
-        "label": row["label"],
-        "qty": qty,
-        "cost": cost_change,
-        "count_after": new_count,
-        "reason": reason,
-        "ref_type": ref_type,
-        "ref_id": ref_id,
-        "note": note,
-        "reversal": reversal,
-        "reversed": False,
-        "date": today(),
-        "created_at": now_iso(),
-    }
+    line = history_line(stock_id, row["label"], qty, cost_change, new_count, reason=reason,
+                        ref_type=ref_type, ref_id=ref_id, note=note, reversal=reversal)
     await db.stock_history.insert_one(dict(line), session=session)
     return line

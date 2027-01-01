@@ -13,16 +13,22 @@ from app.utils.money import paise_to_rupees
 from app.utils.text import clean, norm_key
 
 
-async def create_party(db, party_type: str, body: PartyIn, session=None) -> dict:
-    coll = ledger.party_collection(db, party_type)
+def new_party(body: PartyIn) -> dict:
+    """A new retailer or supplier, as it is stored. The opening balance is not in `balance` yet."""
     name = clean(body.name)
-    if await coll.find_one({"name_key": norm_key(name)}, {"_id": 1}, session=session):
-        raise BusinessError(f"A {party_type} named {name} already exists")
-    doc = {
+    return {
         "id": new_id(), "name": name, "name_key": norm_key(name), "owner_name": clean(body.owner_name), "mobile": clean(body.mobile),
         "address": clean(body.address), "balance": 0, "opening_balance": body.opening_balance,
         "created_at": now_iso(),
     }
+
+
+async def create_party(db, party_type: str, body: PartyIn, session=None) -> dict:
+    coll = ledger.party_collection(db, party_type)
+    doc = new_party(body)
+    name = doc["name"]
+    if await coll.find_one({"name_key": doc["name_key"]}, {"_id": 1}, session=session):
+        raise BusinessError(f"A {party_type} named {name} already exists")
     try:
         await coll.insert_one(dict(doc), session=session)
     except DuplicateKeyError:  # the same name saved a moment ago

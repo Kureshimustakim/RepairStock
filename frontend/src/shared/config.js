@@ -37,3 +37,5 @@ export const API_URL = `${BACKEND_URL}/api/v1`;
 
 /** The free server sleeps after ~15 minutes; waking can take up to a minute. */
 export const API_TIMEOUT_MS = 60000;
+/** A file to import: waking, checking and saving thousands of rows on a slow connection. */
+export const IMPORT_TIMEOUT_MS = 180000;

@@ -33,9 +33,11 @@ ANY_CAPITALS = Collation(locale="en", strength=2)
 async def normalise_part(db, part_type: str, mark: str = "", quality: str = "", session=None):
     """Drops mark / quality when the category does not use them."""
     cat = await cat_service.get_category(db, part_type, session)
-    mark = clean(mark) if cat["has_mark"] else ""
-    quality = clean(quality) if cat["has_quality"] else ""
-    return cat, mark, quality
+    return cat, *used_names(cat, mark, quality)
+
+
+def used_names(cat: dict, mark: str, quality: str) -> tuple:
+    return clean(mark) if cat["has_mark"] else "", clean(quality) if cat["has_quality"] else ""
 
 
 def model_key_of(company: str, model: str) -> str:
@@ -64,6 +66,12 @@ def as_known(names: dict, field: str, value) -> str:
     return names[field].setdefault(norm_key(value), value) if value else ""
 
 
+def new_model(company: str, model: str) -> dict:
+    """A new phone model, as it is stored."""
+    return {"id": new_id(), "company": company, "company_key": norm_key(company), "model": model,
+            "name": f"{company} {model}", "key": model_key_of(company, model), "created_at": now_iso()}
+
+
 async def ensure_model(db, company: str, model: str, session=None, names=None) -> dict:
     company, model = clean(company), clean(model)
     if not company:
@@ -77,8 +85,7 @@ async def ensure_model(db, company: str, model: str, session=None, names=None) -
     company = as_known(names or await known_names(db, session), "company", company)
     return await db.phone_models.find_one_and_update(
         {"key": key},
-        {"$setOnInsert": {"id": new_id(), "company": company, "company_key": norm_key(company), "model": model,
-                          "name": f"{company} {model}", "key": key, "created_at": now_iso()}},
+        {"$setOnInsert": new_model(company, model)},
         upsert=True,
         projection={"_id": 0},
         return_document=ReturnDocument.AFTER,
@@ -94,6 +101,16 @@ def price_key(model_key, part_type, quality):
     return "|".join([model_key, part_type, norm_key(quality)])
 
 
+def new_stock(m: dict, cat: dict, mark: str, quality: str, low_limit=0) -> dict:
+    """A new part of model m, as it is stored, still without pieces."""
+    return {
+        "id": new_id(), "key": stock_key(m["key"], cat["key"], mark, quality), "model_id": m["id"], "company": m["company"],
+        "company_key": m["company_key"], "model_name": m["model"], "model_key": m["key"], "part_type": cat["key"],
+        "mark": mark, "quality": quality, "label": part_label(m["company"], m["model"], cat["label"], mark, quality),
+        "count": 0, "total_cost": 0, "low_limit": max(0, int(low_limit or 0)), "created_at": now_iso(),
+    }
+
+
 async def find_or_create_stock(db, company, model, part_type, mark="", quality="", low_limit=0, session=None, names=None) -> dict:
     """names: known_names(), given by a save of many parts so it is read once."""
     cat, mark, quality = await normalise_part(db, part_type, mark, quality, session)
@@ -103,15 +120,10 @@ async def find_or_create_stock(db, company, model, part_type, mark="", quality="
     names = names or await known_names(db, session)
     m = await ensure_model(db, company, model, session, names)
     mark, quality = as_known(names, "mark", mark), as_known(names, "quality", quality)
-    key = stock_key(m["key"], part_type, mark, quality)
+    doc = new_stock(m, cat, mark, quality, low_limit)
     return await db.stock.find_one_and_update(
-        {"key": key},
-        {"$setOnInsert": {
-            "id": new_id(), "key": key, "model_id": m["id"], "company": m["company"], "company_key": m["company_key"],
-            "model_name": m["model"], "model_key": m["key"], "part_type": part_type, "mark": mark, "quality": quality,
-            "label": part_label(m["company"], m["model"], cat["label"], mark, quality),
-            "count": 0, "total_cost": 0, "low_limit": max(0, int(low_limit or 0)), "created_at": now_iso(),
-        }},
+        {"key": doc["key"]},
+        {"$setOnInsert": doc},
         upsert=True,
         projection={"_id": 0},
         return_document=ReturnDocument.AFTER,
